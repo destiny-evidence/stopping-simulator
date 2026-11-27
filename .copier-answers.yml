@@ -1,0 +1,7 @@
+_commit: v0.2.0
+_src_path: gh:pik-ecs/ecs-repo-template
+project_description: Stopping criteria simulator
+projectname: stopping-sim
+python_version: '3.14'
+use_dvc: false
+use_vscode: true
