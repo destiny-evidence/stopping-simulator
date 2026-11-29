@@ -122,7 +122,7 @@ recall_frontier(seen_documents, df.shape[0])
 
 # %%
 # Retrospective stopping criteria
-# ------------------------
+# -------------------------------
 #
 # The package also includes a helper function to calculate the stopping criteria
 # at each point on a curve that has already been seen. By default we calculate

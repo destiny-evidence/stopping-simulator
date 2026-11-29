@@ -31,6 +31,7 @@ apidoc_module_dir = "../../src/buscarpy/"
 apidoc_output_dir = "reference"
 apidoc_excluded_paths = ["tests"]
 apidoc_separate_modules = True
+apidoc_toc_file = False
 
 sphinx_gallery_conf = {
     "examples_dirs": "examples",  # path to your example scripts
@@ -46,11 +47,11 @@ sphinx_gallery_conf = {
 }
 
 templates_path = ["_templates"]
-exclude_patterns = []
+# Gallery header, read by sphinx-gallery
+exclude_patterns = ["examples/README.rst"]
 
 
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
 html_theme = "alabaster"
-html_static_path = ["_static"]
