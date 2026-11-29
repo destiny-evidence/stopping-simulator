@@ -22,7 +22,8 @@ uvx prek run --all-files
 It estimates how many records a review screens before the buscar stopping criterion fires,
 given the number of records, prevalence, ranking quality, target recall and confidence level.
 It shows an estimate from the expected recall curve as soon as an input changes,
-and replaces it with the median and 10th–90th percentile of 200 simulated reviews,
+and replaces it with the median and a range of 200 simulated reviews,
+between the percentiles set by the confidence level (5th–95th at 95%),
 run in a Web Worker and updated as they complete.
 The formulas are in `docs/calc.mjs` and the simulation in `docs/sim.mjs`,
 which mirror `src/stopping_sim/theory.py` and `src/stopping_sim/sim.py`.

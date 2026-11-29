@@ -12,29 +12,25 @@ from pathlib import Path
 
 from stopping_sim import sim, theory
 
-# model, AUC, sigma, N, prevalence
-CASES: list[tuple[str, float, float, int, float]] = [
-    ("lehmann", 10 / 11, 1.0, 2000, 0.05),
-    ("lehmann", 0.95, 1.0, 10000, 0.01),
-    ("binormal", 0.95, 1.0, 10000, 0.05),
-    ("binormal", 0.9, 1.0, 1000, 0.02),
-    ("binormal", 0.98, 1.5, 50000, 0.005),
-    ("binormal", 0.95, 0.7, 100000, 0.02),
+# model, AUC, sigma, N, prevalence, hard-to-find share, hard-to-find AUC
+CASES: list[tuple[str, float, float, int, float, float, float]] = [
+    ("lehmann", 10 / 11, 1.0, 2000, 0.05, 0.0, 0.5),
+    ("lehmann", 0.95, 1.0, 10000, 0.01, 0.0, 0.5),
+    ("binormal", 0.95, 1.0, 10000, 0.05, 0.0, 0.5),
+    ("binormal", 0.9, 1.0, 1000, 0.02, 0.0, 0.5),
+    ("binormal", 0.98, 1.5, 50000, 0.005, 0.0, 0.5),
+    ("binormal", 0.95, 0.7, 100000, 0.02, 0.0, 0.5),
+    ("binormal", 0.95, 1.0, 10000, 0.02, 0.1, 0.2),
+    ("lehmann", 0.95, 1.0, 20000, 0.01, 0.05, 0.3),
 ]
-
-
-def make_roc(model: str, auc: float, sigma: float) -> theory.Roc:
-    if model == "lehmann":
-        return theory.Lehmann.from_auc(auc)
-    return theory.Binormal.from_auc(auc, sigma)
 
 
 def build() -> dict:
     tau, alpha = 0.95, 0.05
     probes = [1e-6, 0.01, 0.2, 0.5, 0.9, 0.999]
     out = []
-    for model, auc, sigma, N, p in CASES:
-        roc = make_roc(model, auc, sigma)
+    for model, auc, sigma, N, p, hard_share, hard_auc in CASES:
+        roc = theory.make_roc(model, auc, sigma, hard_share, hard_auc)
         stop, index = theory.plugin_stop(N, p, roc, tau, alpha)
         out.append(
             {
@@ -43,6 +39,8 @@ def build() -> dict:
                 "sigma": sigma,
                 "N": N,
                 "p": p,
+                "hard_share": hard_share,
+                "hard_auc": hard_auc,
                 "tau": tau,
                 "alpha": alpha,
                 "tpr": [roc.tpr(f) for f in probes],
@@ -63,10 +61,9 @@ def build() -> dict:
     ]
     rng = random.Random(3)
     sequences = []
-    for model, auc, sigma, N, p in CASES[:4]:
-        positions = sim.sample_relevant_positions(
-            N, p, make_roc(model, auc, sigma), rng
-        )
+    for model, auc, sigma, N, p, hard_share, hard_auc in CASES[:4] + CASES[6:7]:
+        roc = theory.make_roc(model, auc, sigma, hard_share, hard_auc)
+        positions = sim.sample_relevant_positions(N, p, roc, rng)
         checks = [N // 10, N // 3, N // 2, 3 * N // 4]
         step = sim.default_step(N)
         sequences.append(

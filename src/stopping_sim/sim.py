@@ -10,7 +10,7 @@ import math
 import random
 from dataclasses import dataclass
 
-from stopping_sim.theory import Roc, hypergeom_logcdf, round_half_up
+from stopping_sim.theory import Mixture, Roc, hypergeom_logcdf, round_half_up
 
 
 def sample_relevant_positions(
@@ -19,11 +19,15 @@ def sample_relevant_positions(
     """Screening positions (0-based) of the relevant records in one simulated ranking.
 
     The share of irrelevant records ranked above a relevant record is distributed
-    as roc.fpr_at(U) for uniform U, and the irrelevant records falling between
-    consecutive relevant records are multinomial.
+    as fpr_at(U) for uniform U, using the curve of the record's group, and the
+    irrelevant records falling between consecutive relevant records are multinomial.
     """
     R = round_half_up(N * p)
-    fs = sorted(min(1.0, max(0.0, roc.fpr_at(_open_uniform(rng)))) for _ in range(R))
+    fs = sorted(
+        min(1.0, max(0.0, curve.fpr_at(_open_uniform(rng))))
+        for curve, count in _groups(roc, R)
+        for _ in range(count)
+    )
     positions = []
     remaining = N - R
     above = 0
@@ -36,6 +40,19 @@ def sample_relevant_positions(
         prev = f
         positions.append(above + i)
     return positions
+
+
+def _groups(roc: Roc, R: int) -> list[tuple[Roc, int]]:
+    """ROC curves and numbers of relevant records ranked by each."""
+    if isinstance(roc, Mixture):
+        hard = round_half_up(roc.share * R)
+        return [(roc.hard, hard), (roc.main, R - hard)]
+    return [(roc, R)]
+
+
+def target_count(R: int, tau: float) -> int:
+    """Smallest number of relevant records giving recall of at least tau."""
+    return math.ceil(tau * R - 1e-9)
 
 
 def _open_uniform(rng: random.Random) -> float:
@@ -84,23 +101,29 @@ def default_step(N: int) -> int:
 
 @dataclass(frozen=True)
 class Run:
+    """Records screened and relevant records found at the stop, and records
+    screened when the target recall was reached."""
+
     screened: int
     found: int
+    target: int
 
 
 def stop_point(
     positions: list[int], N: int, tau: float, alpha: float, step: int
 ) -> Run:
-    """Records screened and relevant records found when the criterion first rejects.
+    """Outcome of screening until the criterion first rejects.
 
     The criterion is applied after every `step` records and after the last record.
     """
+    need = target_count(len(positions), tau)
+    target = positions[need - 1] + 1 if need > 0 else 0
     log_alpha = math.log(alpha)
     checks = list(range(step, N, step)) + [N]
     for n in checks:
         if min_log_p(positions, n, N, tau, log_alpha) < log_alpha:
-            return Run(n, bisect.bisect_left(positions, n))
-    return Run(N, len(positions))
+            return Run(n, bisect.bisect_left(positions, n), target)
+    return Run(N, len(positions), target)
 
 
 def simulate(

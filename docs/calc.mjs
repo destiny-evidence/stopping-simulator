@@ -244,8 +244,36 @@ export function pluginStop(N, p, roc, tau, alpha) {
   return { depth: 1, recall: 1, index: -1 };
 }
 
-export function makeRoc(model, auc, sigma = 1) {
-  return model === "lehmann" ? lehmann.fromAuc(auc) : binormal.fromAuc(auc, sigma);
+// ROC curve when a share of relevant records is ranked by a second curve.
+// Simulations give exactly round(share * R) relevant records the second curve.
+export function mixture(main, hard, share) {
+  const tpr = (f) => (1 - share) * main.tpr(f) + share * hard.tpr(f);
+  return {
+    main,
+    hard,
+    share,
+    tpr,
+    slope: (f) => (1 - share) * main.slope(f) + share * hard.slope(f),
+    fprAt: (t) => {
+      let lo = 0;
+      let hi = 1;
+      for (let i = 0; i < 100; i++) {
+        const mid = (lo + hi) / 2;
+        if (tpr(mid) < t) lo = mid;
+        else hi = mid;
+      }
+      return hi;
+    },
+  };
+}
+
+// ROC curve of the main ranking model, mixed with a hard-to-find group that
+// uses the same model family with unit spread.
+export function makeRoc(model, auc, sigma = 1, hardShare = 0, hardAuc = 0.5) {
+  const main = model === "lehmann" ? lehmann.fromAuc(auc) : binormal.fromAuc(auc, sigma);
+  if (!(hardShare > 0)) return main;
+  const hard = model === "lehmann" ? lehmann.fromAuc(hardAuc) : binormal.fromAuc(hardAuc);
+  return mixture(main, hard, hardShare);
 }
 
 // Expected recall curve as [depth, recall] pairs.

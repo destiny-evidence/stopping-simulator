@@ -32,9 +32,9 @@ test("hypergeometric log-CDF matches", () => {
 });
 
 for (const c of fixtures.cases) {
-  const label = `${c.model} auc=${c.auc} sigma=${c.sigma} N=${c.N} p=${c.p}`;
+  const label = `${c.model} auc=${c.auc} sigma=${c.sigma} N=${c.N} p=${c.p} hard=${c.hard_share}@${c.hard_auc}`;
   test(label, () => {
-    const roc = makeRoc(c.model, c.auc, c.sigma);
+    const roc = makeRoc(c.model, c.auc, c.sigma, c.hard_share, c.hard_auc);
     c.probes.forEach((f, i) => {
       close(roc.tpr(f), c.tpr[i], 1e-9, `tpr(${f})`);
       close(roc.slope(f), c.slope[i], 1e-7, `slope(${f})`);

@@ -74,6 +74,51 @@ class Binormal:
 
 
 @dataclass(frozen=True)
+class Mixture:
+    """ROC curve when a share of relevant records is ranked by a second curve.
+
+    Simulations give exactly round(share * R) relevant records the second curve.
+    """
+
+    main: Roc
+    hard: Roc
+    share: float
+
+    def tpr(self, f: float) -> float:
+        return (1 - self.share) * self.main.tpr(f) + self.share * self.hard.tpr(f)
+
+    def slope(self, f: float) -> float:
+        return (1 - self.share) * self.main.slope(f) + self.share * self.hard.slope(f)
+
+    def fpr_at(self, tpr: float) -> float:
+        lo, hi = 0.0, 1.0
+        for _ in range(100):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if self.tpr(mid) < tpr else (lo, mid)
+        return hi
+
+
+def make_roc(
+    model: str,
+    auc: float,
+    sigma: float = 1.0,
+    hard_share: float = 0.0,
+    hard_auc: float = 0.5,
+) -> Roc:
+    """ROC curve of the main ranking model, mixed with a hard-to-find group.
+
+    The hard-to-find group uses the same model family with unit spread.
+    """
+    if model == "lehmann":
+        main: Roc = Lehmann.from_auc(auc)
+        hard: Roc = Lehmann.from_auc(hard_auc)
+    else:
+        main = Binormal.from_auc(auc, sigma)
+        hard = Binormal.from_auc(hard_auc)
+    return Mixture(main, hard, hard_share) if hard_share > 0 else main
+
+
+@dataclass(frozen=True)
 class Estimate:
     depth: float
     recall: float

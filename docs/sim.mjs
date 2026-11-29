@@ -81,11 +81,26 @@ const openUniform = (rng) => {
   }
 };
 
+// ROC curves and numbers of relevant records ranked by each.
+function groups(roc, R) {
+  if (roc.share === undefined) return [[roc, R]];
+  const hard = Math.floor(roc.share * R + 0.5);
+  return [[roc.hard, hard], [roc.main, R - hard]];
+}
+
+// Smallest number of relevant records giving recall of at least tau.
+export const targetCount = (R, tau) => Math.ceil(tau * R - 1e-9);
+
 // Screening positions (0-based) of the relevant records in one simulated ranking.
 export function sampleRelevantPositions(N, p, roc, rng) {
   const R = Math.floor(N * p + 0.5);
   const fs = new Float64Array(R);
-  for (let i = 0; i < R; i++) fs[i] = Math.min(1, Math.max(0, roc.fprAt(openUniform(rng))));
+  let filled = 0;
+  for (const [curve, count] of groups(roc, R)) {
+    for (let j = 0; j < count; j++) {
+      fs[filled++] = Math.min(1, Math.max(0, curve.fprAt(openUniform(rng))));
+    }
+  }
   fs.sort();
   const positions = new Int32Array(R);
   let remaining = N - R;
@@ -134,14 +149,28 @@ export function minLogP(positions, n, N, tau, stopBelow = -Infinity) {
 
 export const defaultStep = (N) => Math.max(1, Math.ceil(N / 500));
 
-// Records screened and relevant records found when the criterion first rejects.
+// Records screened and relevant records found when the criterion first rejects,
+// and records screened when the target recall was reached.
 export function stopPoint(positions, N, tau, alpha, step) {
+  const need = targetCount(positions.length, tau);
+  const target = need > 0 ? positions[need - 1] + 1 : 0;
   const logAlpha = Math.log(alpha);
   for (let n = step; ; n += step) {
     if (n > N) n = N;
     if (minLogP(positions, n, N, tau, logAlpha) < logAlpha) {
-      return { screened: n, found: countBelow(positions, n) };
+      return { screened: n, found: countBelow(positions, n), target };
     }
-    if (n === N) return { screened: N, found: positions.length };
+    if (n === N) return { screened: N, found: positions.length, target };
   }
+}
+
+// Recall after screening each of the given numbers of records (ascending).
+export function recallAt(positions, depths) {
+  const out = new Float64Array(depths.length);
+  let k = 0;
+  depths.forEach((n, i) => {
+    while (k < positions.length && positions[k] < n) k++;
+    out[i] = positions.length ? k / positions.length : 1;
+  });
+  return out;
 }
