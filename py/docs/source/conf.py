@@ -3,8 +3,7 @@
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
-import pathlib
-import sys
+from importlib.metadata import version as _version
 
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
@@ -12,12 +11,11 @@ import sys
 project = "Buscarpy"
 copyright = "2023, Max Callaghan"
 author = "Max Callaghan"
-release = "0.1"
+release = _version("buscarpy")
+version = ".".join(release.split(".")[:2])
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
-
-sys.path.insert(0, (pathlib.Path(__file__).parents[2] / "src").resolve().as_posix())
 
 extensions = [
     "sphinx.ext.autodoc",

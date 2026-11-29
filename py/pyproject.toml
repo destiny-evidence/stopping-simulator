@@ -21,13 +21,19 @@ classifiers = [
 ]
 dynamic = [ "version" ]
 dependencies = [ "matplotlib>=3.5", "numpy>=1.17", "pandas>=2.1.1", "scipy>=1.7.2" ]
-urls."Bug Tracker" = "https://github.com/mcallaghan/buscarpy/issues"
-urls.Homepage = "https://github.com/mcallaghan/buscarpy"
+urls."Bug Tracker" = "https://github.com/pik-ecs/buscarpy/issues"
+urls.Documentation = "https://buscarpy.readthedocs.io/"
+urls.Homepage = "https://github.com/pik-ecs/buscarpy"
 
 [dependency-groups]
 dev = [
   "ruff>=0.15.22",
   "ty>=0.0.94",
+]
+docs = [
+  "sphinx>=9.0.4",
+  "sphinx-gallery>=0.22.1",
+  "sphinxcontrib-apidoc>=0.6",
 ]
 
 [tool.hatch]
