@@ -8,6 +8,11 @@
   :root { --ink: #191919; --muted: #666; --line: #ddd; --accent: #257de0; --stop: #f47230; --oracle: #008a17; }
   body { font: 15px/1.45 system-ui, sans-serif; color: var(--ink); max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
   h1 { font-size: 1.4rem; margin-bottom: 0.2rem; }
+  h2 { font-size: 1.05rem; margin: 1.6rem 0 0.1rem; }
+  h2 + p { margin-top: 0; }
+  :root { --fail: #c62828; }
+  #hist .bar { transition: opacity 0.1s; }
+  #hist .bar:hover { opacity: 0.75; }
   p.lead { color: var(--muted); margin-top: 0; }
   form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.8rem 1.2rem; margin: 1.2rem 0; }
   label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); }
@@ -66,6 +71,13 @@
 <p id="saving"></p>
 
 <svg id="chart" viewBox="0 0 900 340" width="100%" role="img" aria-label="Expected recall against records screened"></svg>
+
+<h2>Where each review stopped, relative to its own target</h2>
+<p class="caveat">
+  Records screened at the stop minus records screened when that review reached the target recall.
+  Reviews left of zero stopped too early; to the right, the distance is the work spent certifying the target.
+</p>
+<svg id="hist" viewBox="0 0 900 240" width="100%" role="img" aria-label="Histogram of stopping point minus target point"></svg>
 
 <p class="caveat">
   The ranking is a fixed model with the given ROC curve.
@@ -147,6 +159,85 @@ function draw(P, curve, target, stop) {
     `<text transform="translate(14 ${(y(0) + y(1)) / 2}) rotate(-90)" text-anchor="middle">Recall</text>`;
 }
 
+// Step of about span / n rounded to 1, 2 or 5 times a power of ten.
+function niceStep(span, n) {
+  const raw = Math.max(span / n, 1);
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const r = raw / mag;
+  return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * mag;
+}
+
+const signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v));
+
+function drawHistogram(P, margins) {
+  const svg = document.getElementById("hist");
+  const W = 900, H = 240, m = { l: 60, r: 20, t: 38, b: 40 };
+  if (!margins) {
+    svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Simulating reviews…</text>`;
+    return;
+  }
+  // Bin width follows the spread of the data; the axis always includes zero.
+  const w = niceStep(Math.max(...margins) - Math.min(...margins), 25);
+  const lo = Math.min(0, ...margins);
+  const hi = Math.max(0, ...margins);
+  const start = Math.floor(lo / w) * w;
+  const end = Math.floor(hi / w) * w + w;
+  const nBins = Math.round((end - start) / w);
+  const counts = new Array(nBins).fill(0);
+  for (const v of margins) counts[Math.floor((v - start) / w)]++;
+  const maxCount = Math.max(...counts);
+
+  const x = (v) => m.l + (v - start) / (end - start) * (W - m.l - m.r);
+  const y = (c) => H - m.b - c / maxCount * (H - m.t - m.b);
+  const binW = x(start + w) - x(start);
+  const gap = Math.min(2, binW * 0.2);
+
+  const bars = counts.map((c, i) => {
+    if (!c) return "";
+    const a = start + i * w;
+    const left = a < 0;
+    const top = y(c);
+    const bw = binW - gap;
+    const r = Math.min(3, bw / 2, (y(0) - top) / 2);
+    const x0 = x(a) + gap / 2;
+    const d = `M${x0},${y(0)} V${top + r} Q${x0},${top} ${x0 + r},${top} H${x0 + bw - r} Q${x0 + bw},${top} ${x0 + bw},${top + r} V${y(0)} Z`;
+    const label = `${c} review${c === 1 ? "" : "s"} stopped ${signed(a)} to ${signed(a + w)} records from their target`;
+    return `<path class="bar" d="${d}" fill="${left ? "var(--fail)" : "var(--stop)"}"><title>${label}</title></path>`;
+  }).join("");
+
+  const xStep = niceStep(end - start, 8);
+  const xTicks = [];
+  for (let t = Math.ceil(start / xStep) * xStep; t <= end; t += xStep) xTicks.push(t);
+  const yStep = niceStep(maxCount, 4);
+  const yTicks = [];
+  for (let t = 0; t <= maxCount; t += yStep) yTicks.push(t);
+
+  const nLeft = margins.filter((v) => v < 0).length;
+  const nRight = margins.length - nLeft;
+  const share = (k) => pct(k / margins.length);
+  const median = quantile(margins, 0.5);
+
+  svg.innerHTML =
+    yTicks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="#eee"/>` +
+      `<text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("") +
+    `<rect x="${m.l}" y="${m.t}" width="${x(0) - m.l}" height="${y(0) - m.t}" fill="var(--fail)" opacity="0.05"/>` +
+    bars +
+    `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="#bbb"/>` +
+    xTicks.map((t) => t === 0
+      ? `<text x="${x(0)}" y="${y(0) + 18}" text-anchor="middle" style="fill:var(--ink);font-weight:600">target</text>`
+      : `<text x="${x(t)}" y="${y(0) + 18}" text-anchor="middle">${signed(t)}</text>`).join("") +
+    `<line x1="${x(0)}" x2="${x(0)}" y1="${m.t - 4}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.5"/>` +
+    `<line x1="${x(median)}" x2="${x(median)}" y1="${m.t - 4}" y2="${y(0)}" stroke="var(--ink)" stroke-dasharray="3 3"/>` +
+    `<rect x="${m.l}" y="6" width="11" height="11" rx="2" fill="var(--fail)"/>` +
+    `<text x="${m.l + 17}" y="16" style="fill:var(--ink)">${nLeft} stopped too early (${share(nLeft)})</text>` +
+    `<rect x="${m.l + 250}" y="6" width="11" height="11" rx="2" fill="var(--stop)"/>` +
+    `<text x="${m.l + 267}" y="16" style="fill:var(--ink)">${nRight} stopped after their target (${share(nRight)})</text>` +
+    `<line x1="${m.l + 530}" x2="${m.l + 530}" y1="5" y2="18" stroke="var(--ink)" stroke-dasharray="3 3"/>` +
+    `<text x="${m.l + 538}" y="16" style="fill:var(--ink)">median ${signed(median)} records</text>` +
+    `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Records screened at the stop, relative to the target point</text>` +
+    `<text transform="translate(14 ${(m.t + y(0)) / 2}) rotate(-90)" text-anchor="middle">Reviews</text>`;
+}
+
 function render(P, curve, target, stop) {
   const R = Math.floor(P.N * P.p + 0.5);
   const qLo = fmt(100 * P.alpha, 1).replace(/\.0$/, "");
@@ -220,6 +311,7 @@ function update() {
     { quick: true, median: recallCurve(P.p, roc) },
     { quick: true, depth: orc.depth, recall: orc.recall },
     { quick: true, depth: quick.depth, recall: quick.recall });
+  drawHistogram(P, null);
 
   timer = setTimeout(() => {
     const R = Math.floor(P.N * P.p + 0.5);
@@ -252,6 +344,7 @@ function update() {
       const at = (q) => data.depths.map((n, i) => [n / P.N, quantile(data.curves.map((c) => c[i]), q)]);
       const curve = { quick: false, median: at(0.5), lo: at(P.alpha), hi: at(1 - P.alpha) };
       render(P, curve, target, stop);
+      drawHistogram(P, data.screened.map((n, i) => n - data.target[i]));
       if (data.done === RUNS) {
         console.log(JSON.stringify({ params: P, stop, target, screened: data.screened, found: data.found, targetScreened: data.target }));
       }
