@@ -27,6 +27,7 @@ urls.Homepage = "https://github.com/pik-ecs/buscarpy"
 
 [dependency-groups]
 dev = [
+  "prek>=0.5.11",
   "ruff>=0.15.22",
   "ty>=0.0.94",
 ]
