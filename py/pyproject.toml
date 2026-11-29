@@ -1,28 +1,54 @@
 [build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
+build-backend = "hatchling.build"
+requires = [ "hatch-vcs", "hatchling" ]
 
 [project]
 name = "buscarpy"
-version = "0.0.2"
-authors = [
-  { name="Max Callaghan", email="callaghan@mcc-berlin.net" },
-]
 description = "Calculate reliable stopping criteria for machine-learning prioritised screening in systematic reviews"
 readme = "README.md"
-requires-python = ">=3.7"
-classifiers = [
-    "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
-    "Operating System :: OS Independent",
+authors = [
+  { name = "Max Callaghan", email = "callaghan@mcc-berlin.net" },
 ]
-dependencies = [
-    "matplotlib>=3.5.0",
-    "scipy>=1.7.2",
-    "numpy>=1.17.0",
-    "pandas>=2.1.1"
+requires-python = ">=3.11"
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+]
+dynamic = [ "version" ]
+dependencies = [ "matplotlib>=3.5", "numpy>=1.17", "pandas>=2.1.1", "scipy>=1.7.2" ]
+urls."Bug Tracker" = "https://github.com/mcallaghan/buscarpy/issues"
+urls.Homepage = "https://github.com/mcallaghan/buscarpy"
+
+[dependency-groups]
+dev = [
+  "ruff>=0.15.22",
+  "ty>=0.0.94",
 ]
 
-[project.urls]
-"Homepage" = "https://github.com/mcallaghan/buscarpy"
-"Bug Tracker" = "https://github.com/mcallaghan/buscarpy/issues"
+[tool.hatch]
+version.source = "vcs"
+build.targets.wheel.packages = [ "src/buscarpy" ]
+
+[tool.uv]
+required-version = ">=0.13.6"
+exclude-newer = "P5D"
+
+[tool.ruff]
+force-exclude = true
+lint.select = [
+  "B",  # flake8-bugbear
+  "E",  # pycodestyle errors
+  "F",  # Pyflakes
+  "I",  # isort
+  "UP", # pyupgrade
+  "W",  # pycodestyle warnings
+]
+lint.per-file-ignores."docs/source/examples/*" = [ "E402" ]
+
+[tool.ty]
+environment.python-version = "3.11"

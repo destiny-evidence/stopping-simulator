@@ -2,3 +2,5 @@ dist/*
 *.egg-info*
 venv/*
 *__pycache__*
+docs/build/
+docs/source/auto_examples/

@@ -30,12 +30,12 @@ Calculate stopping criteria
 # Lets initialise some test data. The `generate_data` function takes a number
 # of documents, as well as the  the prevalence of relevant documents, or uses
 # default values, and simulates a prioritised screening-like
-# process, where we sample documents, where we are `bias` times more likely to select a random
+# process, where we sample documents,
+# where we are `bias` times more likely to select a random
 # relevant document than a random irrelevant document.
 
-import numpy as np
-import pandas as pd
 import matplotlib.pyplot as plt
+
 from buscarpy import generate_dataset
 
 df = generate_dataset(random_seed=12345)
@@ -46,9 +46,10 @@ df.head()
 # When is it safe to stop?
 # ------------------------
 #
-# Let's imagine we've seen just the first 10,000 documents. We can use our stopping criteria
-# to calculate a p score for a null hypothesis that we have missed so many documents that we have
-# not achieved our recall target.
+# Let's imagine we've seen just the first 10,000 documents.
+# We can use our stopping criteria to calculate a p score
+# for a null hypothesis that we have missed so many documents
+# that we have not achieved our recall target.
 #
 # If the p score is low, then we can reject that null hypothesis and stop safely.
 # The lower the score, the more confident we can be about doing this. The p score
@@ -57,8 +58,10 @@ df.head()
 # documents to mean that our recall target had not been achieved.
 #
 # For example, if we have seen 95 relevant documents,
-# and our recall target is 95%, then there would have to be at least 6 relevant documents
-# remaining for us to have missed our target. If we have just observed a sequence of 100 irrelevant
+# and our recall target is 95%,
+# then there would have to be at least 6 relevant documents
+# remaining for us to have missed our target.
+# If we have just observed a sequence of 100 irrelevant
 # document in a row, we ask how likely it would be to observe that by random sampling,
 # if there were 6 relevant documents remaining.
 #
@@ -70,7 +73,8 @@ df.head()
 
 
 from buscarpy import calculate_h0
-seen_documents = df['relevant'][:10000]
+
+seen_documents = df["relevant"][:10000]
 
 fig, ax = plt.subplots()
 seen_documents.cumsum().plot()
@@ -82,7 +86,7 @@ calculate_h0(seen_documents, df.shape[0])
 # Our p score indicates that we are not yet confident enough to stop screening.
 # If we "see" an additional 2,000 documents, this will change
 
-seen_documents = df['relevant'][:12000]
+seen_documents = df["relevant"][:12000]
 
 fig, ax = plt.subplots()
 seen_documents.cumsum().plot()
@@ -162,10 +166,10 @@ fig, ax = plt.subplots()
 
 ax.plot(seen_documents.cumsum())
 ax2 = ax.twinx()
-ax2.scatter(h0_1['batch_sizes'], h0_1['p'], label='Unbiased')
-ax2.scatter(h0_5['batch_sizes'], h0_5['p'], label='Bias==5')
-ax.set_xlabel('Documents screened')
-ax.set_ylabel('Relevant documents identified')
-ax2.set_ylabel('p score for H0 that recall target missed')
+ax2.scatter(h0_1["batch_sizes"], h0_1["p"], label="Unbiased")
+ax2.scatter(h0_5["batch_sizes"], h0_5["p"], label="Bias==5")
+ax.set_xlabel("Documents screened")
+ax.set_ylabel("Relevant documents identified")
+ax2.set_ylabel("p score for H0 that recall target missed")
 
 ax2.legend()
