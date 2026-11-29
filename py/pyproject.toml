@@ -28,6 +28,7 @@ urls.Homepage = "https://github.com/pik-ecs/buscarpy"
 [dependency-groups]
 dev = [
   "prek>=0.5.11",
+  "pytest>=9.2",
   "ruff>=0.15.22",
   "ty>=0.0.94",
 ]
@@ -59,3 +60,7 @@ lint.per-file-ignores."docs/source/examples/*" = [ "E402" ]
 
 [tool.ty]
 environment.python-version = "3.11"
+
+[tool.pytest]
+addopts = [ "-ra" ]
+testpaths = [ "tests" ]
