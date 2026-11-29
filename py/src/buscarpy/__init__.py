@@ -101,28 +101,27 @@ def calculate_h0(
             - urns.cumsum()  # before each urn
         )
     )
+    # Each urn plus all unscreened documents
+    pop_sizes = N - (urns.shape[0] - urn_sizes)
     if bias == 1:
         p = hypergeom.cdf(  # the probability of observing
             urns.cumsum(),  # the number of relevant documents in the sample
-            N
-            - (
-                urns.shape[0] - urn_sizes
-            ),  # In a population made up out of the urn and all remaining docs
+            pop_sizes,  # In a population made up out of the urn and all remaining docs
             k_hat,  # Where K_hat docs in the population are actually relevant
             urn_sizes,  # After observing this many documents
         )
     else:
         p = nchypergeom_wallenius.cdf(
             urns.cumsum(),  # the number of relevant documents in the sample
-            N
-            - (
-                urns.shape[0] - urn_sizes
-            ),  # In a population made up out of the urn and all remaining docs
+            pop_sizes,  # In a population made up out of the urn and all remaining docs
             k_hat,  # Where K_hat docs in the population are actually relevant
             urn_sizes,  # After observing this many documents
             # Where we are bias times more likely to pick a random relevant document
             bias,
         )
+    # Where k_hat exceeds the population, too few documents remain unscreened
+    # to hold the documents h0 says we missed, so h0 is rejected outright
+    p = np.where(k_hat > pop_sizes, 0.0, p)
     return min(p)
 
 
