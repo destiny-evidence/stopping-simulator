@@ -1,0 +1,87 @@
+// Checks docs/calc.mjs against reference values from src/stopping_sim/theory.py.
+// Run with `node --test tests/js/calc.test.mjs`.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+import {
+  fprGrid,
+  hypergeomLogcdf,
+  largeRLimit,
+  makeRoc,
+  oracle,
+  pluginStop,
+} from "../../docs/calc.mjs";
+import { binomial, makeRng, minLogP, sampleRelevantPositions, stopPoint } from "../../docs/sim.mjs";
+
+const fixtures = JSON.parse(
+  readFileSync(new URL("../fixtures/theory.json", import.meta.url), "utf8"),
+);
+
+const close = (a, b, rel, msg) =>
+  assert.ok(Math.abs(a - b) <= rel * Math.max(1e-12, Math.abs(b)), `${msg}: ${a} vs ${b}`);
+
+test("grid matches", () => {
+  assert.equal(fprGrid().length, fixtures.grid_size);
+});
+
+test("hypergeometric log-CDF matches", () => {
+  for (const [k, M, K, n, expected] of fixtures.hypergeom_logcdf) {
+    close(hypergeomLogcdf(k, M, K, n), expected, 1e-9, `k=${k} M=${M} K=${K} n=${n}`);
+  }
+});
+
+for (const c of fixtures.cases) {
+  const label = `${c.model} auc=${c.auc} sigma=${c.sigma} N=${c.N} p=${c.p}`;
+  test(label, () => {
+    const roc = makeRoc(c.model, c.auc, c.sigma);
+    c.probes.forEach((f, i) => {
+      close(roc.tpr(f), c.tpr[i], 1e-9, `tpr(${f})`);
+      close(roc.slope(f), c.slope[i], 1e-7, `slope(${f})`);
+    });
+    close(oracle(c.p, roc, c.tau).depth, c.oracle.depth, 1e-9, "oracle");
+    close(largeRLimit(c.p, roc, c.tau).depth, c.limit.depth, 1e-7, "limit");
+    const stop = pluginStop(c.N, c.p, roc, c.tau, c.alpha);
+    assert.equal(stop.index, c.plugin.index, "plug-in grid index");
+    close(stop.depth, c.plugin.depth, 1e-9, "plug-in depth");
+  });
+}
+
+test("simulated criterion matches", () => {
+  for (const sq of fixtures.sequences) {
+    const pos = Int32Array.from(sq.positions);
+    sq.checks.forEach((n, i) => close(minLogP(pos, n, sq.N, sq.tau), sq.min_log_p[i], 1e-9, `n=${n}`));
+    assert.deepEqual(stopPoint(pos, sq.N, sq.tau, sq.alpha, sq.step), sq.stop);
+  }
+});
+
+test("binomial sampler has the right mean and variance", () => {
+  const rng = makeRng(5);
+  for (const [n, p] of [[50, 0.1], [10000, 0.3], [100000, 0.002]]) {
+    const xs = Array.from({ length: 20000 }, () => binomial(rng, n, p));
+    const mean = xs.reduce((a, b) => a + b) / xs.length;
+    const v = xs.reduce((a, b) => a + (b - mean) ** 2, 0) / xs.length;
+    const sd = Math.sqrt(n * p * (1 - p));
+    assert.ok(Math.abs(mean - n * p) < 5 * sd / Math.sqrt(xs.length), `mean ${mean}`);
+    assert.ok(Math.abs(v / sd ** 2 - 1) < 0.05, `variance ${v}`);
+  }
+});
+
+test("simulated relevant positions follow the expected recall curve", () => {
+  const roc = makeRoc("binormal", 0.9);
+  const rng = makeRng(7);
+  const [N, p, depth] = [20000, 0.02, 0.2];
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const m = (lo + hi) / 2;
+    if (p * roc.tpr(m) + (1 - p) * m < depth) lo = m;
+    else hi = m;
+  }
+  let total = 0;
+  for (let i = 0; i < 200; i++) {
+    const pos = sampleRelevantPositions(N, p, roc, rng);
+    total += pos.filter((q) => q < depth * N).length / pos.length;
+  }
+  close(total / 200, roc.tpr(lo), 0.01, "mean recall at 20% depth");
+});

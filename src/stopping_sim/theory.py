@@ -1,0 +1,189 @@
+"""Closed-form and plug-in estimates of screening effort under the buscar criterion.
+
+Screening follows a fixed ranking whose quality is described by a ROC curve.
+Depths are fractions of the N records; recalls are fractions of the R = N * p
+relevant records.
+`docs/calc.mjs` mirrors this module line by line, and
+`tests/fixtures/theory.json` written by `stopping_sim.fixtures` checks the two
+against each other.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from statistics import NormalDist
+from typing import Protocol
+
+_STD = NormalDist()
+
+
+class Roc(Protocol):
+    def tpr(self, f: float) -> float: ...
+    def slope(self, f: float) -> float: ...
+    def fpr_at(self, tpr: float) -> float: ...
+
+
+@dataclass(frozen=True)
+class Lehmann:
+    """ROC curve TPR = 1 - (1 - FPR)^omega of buscar's biased-urn ranking model.
+
+    omega is the `bias` of `buscarpy.generate_dataset`; AUC = omega / (1 + omega).
+    """
+
+    omega: float
+
+    @classmethod
+    def from_auc(cls, auc: float) -> Lehmann:
+        return cls(auc / (1 - auc))
+
+    def tpr(self, f: float) -> float:
+        return 1 - (1 - f) ** self.omega
+
+    def slope(self, f: float) -> float:
+        return self.omega * (1 - f) ** (self.omega - 1)
+
+    def fpr_at(self, tpr: float) -> float:
+        return 1 - (1 - tpr) ** (1 / self.omega)
+
+
+@dataclass(frozen=True)
+class Binormal:
+    """ROC curve for irrelevant scores N(0, 1) and relevant scores N(mu, sigma^2)."""
+
+    mu: float
+    sigma: float = 1.0
+
+    @classmethod
+    def from_auc(cls, auc: float, sigma: float = 1.0) -> Binormal:
+        return cls(_STD.inv_cdf(auc) * math.sqrt(1 + sigma**2), sigma)
+
+    def tpr(self, f: float) -> float:
+        if f <= 0:
+            return 0.0
+        if f >= 1:
+            return 1.0
+        return _STD.cdf((self.mu + _STD.inv_cdf(f)) / self.sigma)
+
+    def slope(self, f: float) -> float:
+        z = _STD.inv_cdf(f)
+        return _STD.pdf((self.mu + z) / self.sigma) / (self.sigma * _STD.pdf(z))
+
+    def fpr_at(self, tpr: float) -> float:
+        return _STD.cdf(self.sigma * _STD.inv_cdf(tpr) - self.mu)
+
+
+@dataclass(frozen=True)
+class Estimate:
+    depth: float
+    recall: float
+
+
+def round_half_up(x: float) -> int:
+    return math.floor(x + 0.5)
+
+
+def fpr_grid() -> list[float]:
+    """FPR values at which the plug-in criterion is evaluated."""
+    geo = [10 ** (-6 + 6 * i / 200) for i in range(201)]
+    lin = [i / 300 for i in range(301)]
+    return sorted(set(geo + lin))
+
+
+def oracle(p: float, roc: Roc, tau: float) -> Estimate:
+    """Depth at which the ranking reaches recall tau."""
+    return Estimate(p * tau + (1 - p) * roc.fpr_at(tau), tau)
+
+
+def large_r_limit(p: float, roc: Roc, tau: float) -> Estimate:
+    """Stopping point of the criterion as the number of relevant records grows.
+
+    The criterion stops once the local precision times the unscreened records
+    falls below the R * recall * (1 - tau) / tau missing records the null allows.
+    """
+
+    def stops(f: float) -> bool:
+        g = roc.tpr(f)
+        s = roc.slope(f)
+        x = p * g + (1 - p) * f
+        return s / (p * s + 1 - p) * (1 - x) < g * (1 - tau) / tau
+
+    prev = 0.0
+    for f in fpr_grid()[1:-1]:
+        if stops(f):
+            lo, hi = prev, f
+            for _ in range(60):
+                mid = (lo + hi) / 2
+                lo, hi = (lo, mid) if stops(mid) else (mid, hi)
+            g = roc.tpr(hi)
+            return Estimate(p * g + (1 - p) * hi, g)
+        prev = f
+    return Estimate(1.0, 1.0)
+
+
+def _log_comb(n: int, k: int) -> float:
+    return math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1)
+
+
+def hypergeom_logcdf(k: int, M: int, K: int, n: int) -> float:
+    """log P(X <= k) for X ~ Hypergeometric(population M, K successes, n draws)."""
+    lo = max(0, n - (M - K))
+    hi = min(K, n)
+    if k < lo:
+        return -math.inf
+    if k >= hi:
+        return 0.0
+    mode = math.floor((n + 1) * (K + 1) / (M + 2))
+    if k < mode:
+        # Terms decrease from k downwards.
+        log_t = _log_comb(K, k) + _log_comb(M - K, n - k) - _log_comb(M, n)
+        total, t = 1.0, 1.0
+        for i in range(k, lo, -1):
+            t *= i * (M - K - n + i) / ((K - i + 1) * (n - i + 1))
+            total += t
+            if t < total * 1e-17:
+                break
+        return log_t + math.log(total)
+    # Terms decrease from k + 1 upwards; take the complement of the upper tail.
+    j = k + 1
+    log_t = _log_comb(K, j) + _log_comb(M - K, n - j) - _log_comb(M, n)
+    total, t = 1.0, 1.0
+    for i in range(j, hi):
+        t *= (K - i) * (n - i) / ((i + 1) * (M - K - n + i + 1))
+        total += t
+        if t < total * 1e-17:
+            break
+    return math.log1p(-min(1.0, math.exp(log_t) * total))
+
+
+def plugin_stop(
+    N: int, p: float, roc: Roc, tau: float, alpha: float
+) -> tuple[Estimate, int]:
+    """First grid depth at which buscar's test rejects on the expected recall curve.
+
+    Each window [d_i, d_j] is tested as a sample from the urn of the window plus
+    the unscreened records, as in `buscarpy.calculate_h0`.
+    Returns the estimate and its grid index (-1 if the test never rejects).
+    """
+    R = N * p
+    fs = fpr_grid()
+    g = [roc.tpr(f) for f in fs]
+    d = [N * (p * gi + (1 - p) * f) for gi, f in zip(g, fs, strict=True)]
+    r = [round_half_up(R * gi) for gi in g]
+    log_alpha = math.log(alpha)
+    for j in range(1, len(fs)):
+        r_seen = r[j]
+        k_total = math.floor(r_seen / tau + 1)
+        for i in range(j):
+            n = round_half_up(d[j] - d[i])
+            if n < 1:
+                continue
+            M = round_half_up(N - d[i])
+            k = r_seen - r[i]
+            K = min(k_total - r[i], M)
+            if k * M >= n * K:
+                # k is at or above the null mean, so P(X <= k) >= 0.5.
+                continue
+            if hypergeom_logcdf(k, M, K, n) < log_alpha:
+                return Estimate(d[j] / N, g[j]), j
+    return Estimate(1.0, 1.0), -1

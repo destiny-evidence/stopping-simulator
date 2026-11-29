@@ -11,10 +11,13 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
 ]
 dynamic = [ "version" ]
-dependencies = []
+dependencies = [
+  "buscarpy>=0.0.2",
+]
 
 [dependency-groups]
 dev = [
+  "pytest>=9.2",
   "ruff>=0.15.22",
   "ty>=0.0.94",
 ]
