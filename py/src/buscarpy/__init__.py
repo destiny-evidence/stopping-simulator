@@ -1,6 +1,5 @@
 import matplotlib.pyplot as plt
 import numpy as np
-import numpy.typing as npt
 import pandas as pd
 from scipy.stats import hypergeom, nchypergeom_wallenius
 
@@ -57,7 +56,7 @@ def calculate_h0(
     N: int,
     recall_target: float = 0.95,
     bias: float = 1,
-) -> float | None:
+) -> float:
     """
     Calculates a p-score for our null hypothesis h0,
     that we have missed our recall target `recall_target`.
@@ -83,9 +82,7 @@ def calculate_h0(
     :rtype: float
 
     """
-    labels: npt.NDArray[np.int_] = (
-        labels_ if type(labels_) is np.ndarray else np.array(labels_, dtype=np.int8)
-    )
+    labels = np.asarray(labels_, dtype=np.int_)
 
     r_seen = labels.sum()  # how many relevant docs have been seen
     urns = labels[::-1]  # urns of previous 1,2,...,N documents
@@ -122,7 +119,7 @@ def calculate_h0(
     # Where k_hat exceeds the population, too few documents remain unscreened
     # to hold the documents h0 says we missed, so h0 is rejected outright
     p = np.where(k_hat > pop_sizes, 0.0, p)
-    return min(p)
+    return float(p.min())
 
 
 def recall_frontier(
@@ -211,9 +208,7 @@ def retrospective_h0(
 
     """
 
-    labels: npt.NDArray[np.int_] = (
-        labels_ if type(labels_) is np.ndarray else np.array(labels_, dtype=np.int8)
-    )
+    labels = np.asarray(labels_, dtype=np.int_)
 
     batch_sizes = np.arange(labels.shape[0])[batch_size::batch_size]
     batch_sizes = np.append(batch_sizes, labels.shape[0])
@@ -225,7 +220,7 @@ def retrospective_h0(
         p_h0 = calculate_h0(batch_labels, N=N, recall_target=recall_target, bias=bias)
         batch_ps.append(p_h0)
 
-        if p_h0 is not None and p_h0 < (1.0 - confidence_level):
+        if p_h0 < (1.0 - confidence_level):
             break
 
     batch_ps = np.array(batch_ps)
