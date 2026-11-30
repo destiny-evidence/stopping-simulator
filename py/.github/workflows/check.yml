@@ -26,6 +26,8 @@ jobs:
           enable-cache: true
       - run: uv sync --frozen
       - run: uv run prek run --all-files --show-diff-on-failure
+        env:
+          SKIP: no-commit-to-branch
 
   test:
     runs-on: ubuntu-24.04
