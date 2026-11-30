@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import pytest  # noqa: E402
+from scipy.stats import hypergeom, nchypergeom_wallenius  # noqa: E402
 
 import buscarpy  # noqa: E402
 
@@ -70,6 +71,74 @@ def test_calculate_h0_impossible_h0_is_rejected(labels, N, bias):
 
 def test_calculate_h0_nothing_found_yet():
     assert buscarpy.calculate_h0([0, 0, 0], N=100) == pytest.approx(0.97)
+
+
+def unpruned_h0(labels, N, recall_target=0.95, bias=1):
+    """Minimum p over every urn, as calculate_h0 computed it before pruning."""
+    labels = np.asarray(labels, dtype=np.int_)
+    r_seen = labels.sum()
+    urns = labels[::-1]
+    urn_sizes = np.arange(urns.shape[0]) + 1
+    r_urn = urns.cumsum()
+    k_hat = np.floor(r_seen / recall_target + 1 - (r_seen - r_urn))
+    pop_sizes = N - (urns.shape[0] - urn_sizes)
+    if bias == 1:
+        p = hypergeom.cdf(r_urn, pop_sizes, k_hat, urn_sizes)
+    else:
+        p = nchypergeom_wallenius.cdf(r_urn, pop_sizes, k_hat, urn_sizes, bias)
+    return float(np.where(k_hat > pop_sizes, 0.0, p).min())
+
+
+@pytest.mark.parametrize("recall_target", [0.8, 0.95, 0.99])
+@pytest.mark.parametrize("n_screened", [50, 300, 900])
+@pytest.mark.parametrize("bias", [1, 10])
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_calculate_h0_pruning_matches_all_urns(seed, bias, n_screened, recall_target):
+    df = buscarpy.generate_dataset(N=2000, prevalence=0.05, random_seed=seed)
+    labels = df["relevant"].to_numpy()[:n_screened]
+    expected = unpruned_h0(labels, 2000, recall_target, bias)
+    assert buscarpy.calculate_h0(labels, 2000, recall_target, bias) == expected
+
+
+@pytest.mark.parametrize("bias", [1, 3])
+@pytest.mark.parametrize(
+    ("labels", "N"),
+    [
+        ([0] * 30, 100),
+        ([0] * 10 + [1, 0, 1, 1], 100),
+        ([1, 1, 0, 1] + [0] * 20, 60),
+        ([1] * 8, 40),
+        ([0], 10),
+        ([1], 10),
+        ([1] * 20 + [0, 0], 22),
+    ],
+    ids=[
+        "none-relevant",
+        "latest-relevant",
+        "trailing-irrelevant",
+        "all-relevant",
+        "single-irrelevant",
+        "single-relevant",
+        "k-hat-exceeds-pop",
+    ],
+)
+def test_calculate_h0_pruning_edge_cases(labels, N, bias):
+    assert buscarpy.calculate_h0(labels, N, bias=bias) == unpruned_h0(
+        labels, N, bias=bias
+    )
+
+
+@pytest.mark.parametrize(
+    ("urns", "expected"),
+    [
+        ([0, 1, 0, 0, 1], [0, 3, 4]),
+        ([1, 1, 1], [0, 1, 2]),
+        ([0, 0, 0], [2]),
+        ([1], [0]),
+    ],
+)
+def test_candidate_urns(urns, expected):
+    assert buscarpy._candidate_urns(np.array(urns)).tolist() == expected
 
 
 def test_retrospective_h0_stops_below_threshold(screened):
