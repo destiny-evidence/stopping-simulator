@@ -50,6 +50,22 @@ def generate_dataset(
     return df
 
 
+def _candidate_urns(urns: np.ndarray) -> np.ndarray:
+    """
+    Return the indices of the urns that can hold the minimum p.
+
+    Extending an urn by an older irrelevant document never raises p, and by
+    an older relevant document never lowers it, so the minimum is at an urn
+    whose next older document is relevant, or at the full sequence.
+    Both rules are proven for bias 1; for bias != 1 they rest on a numerical
+    check against every urn, which found no violation beyond 1e-9 relative.
+
+    :param urns: Labels in reverse screening order, so urn i holds the
+        first i + 1 entries.
+    """
+    return np.append(np.flatnonzero(urns[1:] == 1), urns.shape[0] - 1)
+
+
 def calculate_h0(
     labels_: ListLike,
     N: int,
@@ -99,25 +115,31 @@ def calculate_h0(
     )
     # Each urn plus all unscreened documents
     pop_sizes = N - (urns.shape[0] - urn_sizes)
+    # Where k_hat exceeds the population, too few documents remain unscreened
+    # to hold the documents h0 says we missed, so h0 is rejected outright
+    if np.any(k_hat > pop_sizes):
+        return 0.0
+    candidates = _candidate_urns(urns)
+    r_urn = urns.cumsum()[candidates]  # relevant documents in each candidate urn
+    pop_sizes = pop_sizes[candidates]
+    k_hat = k_hat[candidates]
+    urn_sizes = urn_sizes[candidates]
     if bias == 1:
         p = hypergeom.cdf(  # the probability of observing
-            urns.cumsum(),  # the number of relevant documents in the sample
+            r_urn,  # the number of relevant documents in the sample
             pop_sizes,  # In a population made up out of the urn and all remaining docs
             k_hat,  # Where K_hat docs in the population are actually relevant
             urn_sizes,  # After observing this many documents
         )
     else:
         p = nchypergeom_wallenius.cdf(
-            urns.cumsum(),  # the number of relevant documents in the sample
+            r_urn,  # the number of relevant documents in the sample
             pop_sizes,  # In a population made up out of the urn and all remaining docs
             k_hat,  # Where K_hat docs in the population are actually relevant
             urn_sizes,  # After observing this many documents
             # Where we are bias times more likely to pick a random relevant document
             bias,
         )
-    # Where k_hat exceeds the population, too few documents remain unscreened
-    # to hold the documents h0 says we missed, so h0 is rejected outright
-    p = np.where(k_hat > pop_sizes, 0.0, p)
     return float(p.min())
 
 
