@@ -7,3 +7,4 @@ docs/source/auto_examples/
 docs/source/reference/
 docs/source/gen_modules/
 docs/source/sg_execution_times.rst
+.benchmarks/
