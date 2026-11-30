@@ -2,6 +2,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 
+import importlib.metadata  # noqa: E402
 import subprocess  # noqa: E402
 import sys  # noqa: E402
 
@@ -36,6 +37,15 @@ def test_generate_dataset():
     assert df["relevant"].sum() == 50
     again = buscarpy.generate_dataset(N=1000, prevalence=0.05, random_seed=2)
     pd.testing.assert_frame_equal(df, again)
+
+
+def test_generate_dataset_unseeded():
+    df = buscarpy.generate_dataset(N=1000, prevalence=0.05)
+    assert df["relevant"].sum() == 50
+
+
+def test_version_matches_metadata():
+    assert buscarpy.__version__ == importlib.metadata.version("buscarpy")
 
 
 def test_calculate_h0_known_values():
