@@ -116,13 +116,15 @@ calculate_h0(seen_documents, N, recall_target=0.99)
 #
 # In many practical cases, we may not be very confident in one target, but much
 # more confident in a target that is only a little smaller. The `recall_frontier`
-# function calculates and plots the p score for several different recall targets,
+# function calculates the p score for several different recall targets,
 # helping to inform and transparently communicate our decision about the safety
 # of stopping screening at any given point.
 
 from buscarpy import recall_frontier
+from buscarpy.plotting import plot_recall_frontier
 
-recall_frontier(seen_documents, N)
+frontier = recall_frontier(seen_documents, N)
+plot_recall_frontier(frontier)
 
 # %%
 # Retrospective stopping criteria
@@ -135,8 +137,10 @@ recall_frontier(seen_documents, N)
 # needs to be made.
 
 from buscarpy import retrospective_h0
+from buscarpy.plotting import plot_retrospective_h0
 
-retrospective_h0(seen_documents, N)
+h0 = retrospective_h0(seen_documents, N)
+plot_retrospective_h0(seen_documents, h0)
 
 # %%
 # Biased urns
@@ -163,8 +167,8 @@ retrospective_h0(seen_documents, N)
 # However, estimating this parameter is non-trivial, and work
 # on how to do this safely is currently ongoing.
 
-h0_1 = retrospective_h0(seen_documents, N, bias=1, plot=False)
-h0_5 = retrospective_h0(seen_documents, N, bias=5, plot=False)
+h0_1 = retrospective_h0(seen_documents, N, bias=1)
+h0_5 = retrospective_h0(seen_documents, N, bias=5)
 
 fig, ax = plt.subplots()
 

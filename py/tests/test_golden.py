@@ -59,9 +59,7 @@ def test_calculate_h0(case):
 @pytest.mark.parametrize("case", GOLDEN["recall_frontier"], ids=case_id)
 def test_recall_frontier(case):
     x = labels(case["dataset"])[: case["n_screened"]]
-    result = buscarpy.recall_frontier(
-        x, haystack(case["dataset"]), bias=case["bias"], plot=False
-    )
+    result = buscarpy.recall_frontier(x, haystack(case["dataset"]), bias=case["bias"])
     assert result["recall_target"] == case["recall_target"]
     np.testing.assert_allclose(result["p"], case["p"], rtol=RTOL, atol=ATOL)
 
@@ -74,7 +72,6 @@ def test_retrospective_h0(case):
         recall_target=case["recall_target"],
         bias=case["bias"],
         batch_size=case["batch_size"],
-        plot=False,
     )
     assert result["batch_sizes"].tolist() == case["batch_sizes"]
     np.testing.assert_allclose(result["p"], case["p"], rtol=RTOL, atol=ATOL)

@@ -9,6 +9,10 @@ You can install buscarpy with pip:
 
 `pip install buscarpy`
 
+The plotting functions in `buscarpy.plotting` need matplotlib, which the `plot` extra installs:
+
+`pip install "buscarpy[plot]"`
+
 Read the full documentation [here](https://buscarpy.readthedocs.io/en/latest/).
 
 An R package is available [here](https://mcallaghan.github.io/buscarR/)

@@ -42,11 +42,15 @@ wheels = [
 name = "buscarpy"
 source = { editable = "." }
 dependencies = [
-    { name = "matplotlib" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+
+[package.optional-dependencies]
+plot = [
+    { name = "matplotlib" },
 ]
 
 [package.dev-dependencies]
@@ -54,6 +58,7 @@ bench = [
     { name = "pytest-benchmark" },
 ]
 dev = [
+    { name = "buscarpy", extra = ["plot"] },
     { name = "pandas" },
     { name = "prek" },
     { name = "pytest" },
@@ -61,6 +66,7 @@ dev = [
     { name = "ty" },
 ]
 docs = [
+    { name = "buscarpy", extra = ["plot"] },
     { name = "sphinx", version = "9.0.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.12.*'" },
     { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
@@ -70,14 +76,16 @@ docs = [
 
 [package.metadata]
 requires-dist = [
-    { name = "matplotlib", specifier = ">=3.6" },
+    { name = "matplotlib", marker = "extra == 'plot'", specifier = ">=3.6" },
     { name = "numpy", specifier = ">=1.23.2" },
     { name = "scipy", specifier = ">=1.9.2" },
 ]
+provides-extras = ["plot"]
 
 [package.metadata.requires-dev]
 bench = [{ name = "pytest-benchmark", specifier = ">=5.3.1" }]
 dev = [
+    { name = "buscarpy", extras = ["plot"] },
     { name = "pandas", specifier = ">=2.1.1" },
     { name = "prek", specifier = ">=0.5.11" },
     { name = "pytest", specifier = ">=9.2" },
@@ -85,6 +93,7 @@ dev = [
     { name = "ty", specifier = ">=0.0.94" },
 ]
 docs = [
+    { name = "buscarpy", extras = ["plot"] },
     { name = "sphinx", specifier = ">=9.0.4" },
     { name = "sphinx-gallery", specifier = ">=0.22.1" },
     { name = "sphinxcontrib-apidoc", specifier = ">=0.6" },

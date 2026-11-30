@@ -13,6 +13,7 @@ import pytest  # noqa: E402
 from scipy.stats import hypergeom, nchypergeom_wallenius  # noqa: E402
 
 import buscarpy  # noqa: E402
+from buscarpy.plotting import plot_recall_frontier, plot_retrospective_h0  # noqa: E402
 
 # Three relevant documents seen first, then 20 irrelevant, out of 25
 SMALL = [1] * 3 + [0] * 20
@@ -151,7 +152,7 @@ def test_candidate_urns(urns, expected):
 
 def test_retrospective_h0_stops_below_threshold(screened):
     result = buscarpy.retrospective_h0(
-        screened, N=len(screened), batch_size=250, confidence_level=0.95, plot=False
+        screened, N=len(screened), batch_size=250, confidence_level=0.95
     )
     p = np.asarray(result["p"])
     assert len(result["batch_sizes"]) == len(p)
@@ -160,7 +161,7 @@ def test_retrospective_h0_stops_below_threshold(screened):
 
 
 def test_recall_frontier_stops_below_threshold(screened):
-    result = buscarpy.recall_frontier(screened[:1500], N=len(screened), plot=False)
+    result = buscarpy.recall_frontier(screened[:1500], N=len(screened))
     p = result["p"]
     assert len(result["recall_target"]) == len(p)
     assert result["recall_target"][0] == 0.99
@@ -169,8 +170,37 @@ def test_recall_frontier_stops_below_threshold(screened):
 
 
 def test_plots_run(screened):
-    buscarpy.retrospective_h0(screened, N=len(screened), batch_size=500)
-    buscarpy.recall_frontier(screened[:1500], N=len(screened))
+    result = buscarpy.retrospective_h0(screened, N=len(screened), batch_size=500)
+    ax, ax_p = plot_retrospective_h0(screened, result)
+    assert len(np.asarray(ax_p.collections[0].get_offsets())) == len(result["p"])
+    result = buscarpy.recall_frontier(screened[:1500], N=len(screened))
+    ax = plot_recall_frontier(result, ax=plt.subplots()[1])
+    assert np.asarray(ax.lines[0].get_xdata()).tolist() == result["recall_target"]
+
+
+@pytest.mark.parametrize("plot", [False, True])
+def test_plot_argument_is_deprecated(plot):
+    with pytest.warns(DeprecationWarning, match="plot_recall_frontier"):
+        buscarpy.recall_frontier(SMALL, N=25, plot=plot)
+    with pytest.warns(DeprecationWarning, match="plot_retrospective_h0"):
+        buscarpy.retrospective_h0(SMALL, N=25, plot=plot)
+
+
+def run_without_matplotlib(code):
+    code = "import sys; sys.modules['matplotlib'] = None\n" + code
+    return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+
+
+def test_calculations_run_without_matplotlib():
+    out = run_without_matplotlib(
+        "import buscarpy; buscarpy.retrospective_h0([1] * 3 + [0] * 20, N=25)"
+    )
+    assert out.returncode == 0, out.stderr
+
+
+def test_plotting_without_matplotlib_names_the_extra():
+    out = run_without_matplotlib("import buscarpy.plotting")
+    assert "buscarpy[plot]" in out.stderr
 
 
 @pytest.mark.parametrize("module", ["matplotlib.pyplot", "pandas"])

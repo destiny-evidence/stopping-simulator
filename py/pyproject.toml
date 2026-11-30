@@ -20,13 +20,15 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
 ]
 dynamic = [ "version" ]
-dependencies = [ "matplotlib>=3.6", "numpy>=1.23.2", "scipy>=1.9.2" ]
+dependencies = [ "numpy>=1.23.2", "scipy>=1.9.2" ]
+optional-dependencies.plot = [ "matplotlib>=3.6" ]
 urls."Bug Tracker" = "https://github.com/pik-ecs/buscarpy/issues"
 urls.Documentation = "https://buscarpy.readthedocs.io/"
 urls.Homepage = "https://github.com/pik-ecs/buscarpy"
 
 [dependency-groups]
 dev = [
+  "buscarpy[plot]",
   "pandas>=2.1.1",
   "prek>=0.5.11",
   "pytest>=9.2",
@@ -34,6 +36,7 @@ dev = [
   "ty>=0.0.94",
 ]
 docs = [
+  "buscarpy[plot]",
   "sphinx>=9.0.4",
   "sphinx-gallery>=0.22.1",
   "sphinxcontrib-apidoc>=0.6",

@@ -41,7 +41,7 @@ def test_recall_frontier(benchmark, labels_5k, bias):
     benchmark.pedantic(
         buscarpy.recall_frontier,
         args=(labels_5k[:1_500], 5_000),
-        kwargs={"bias": bias, "plot": False},
+        kwargs={"bias": bias},
         rounds=3,
     )
 
@@ -52,6 +52,6 @@ def test_retrospective_h0(benchmark, labels_20k, bias):
     benchmark.pedantic(
         buscarpy.retrospective_h0,
         args=(labels_20k, 20_000),
-        kwargs={"bias": bias, "batch_size": 500, "plot": False},
+        kwargs={"bias": bias, "batch_size": 500},
         rounds=3,
     )

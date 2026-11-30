@@ -1,3 +1,4 @@
+import warnings
 from importlib.metadata import version as _version
 
 import numpy as np
@@ -144,8 +145,16 @@ def calculate_h0(
     return float(p.min())
 
 
+def _warn_plot_deprecated(plot_function: str) -> None:
+    warnings.warn(
+        f"The plot argument is deprecated; use buscarpy.plotting.{plot_function}",
+        DeprecationWarning,
+        stacklevel=3,
+    )
+
+
 def recall_frontier(
-    labels_: ArrayLike, N: int, bias: float = 1, plot: bool = True
+    labels_: ArrayLike, N: int, bias: float = 1, plot: bool | None = None
 ) -> dict:
     """
     Calculates a p-score for our null hypothesis h0,
@@ -164,6 +173,8 @@ def recall_frontier(
         this is, the better our ML has worked. When this is different to 1,
         we calculate the p score using biased urns.
     :type bias: float
+    :param plot: Deprecated, use `buscarpy.plotting.plot_recall_frontier`.
+    :type plot: bool|None
     :return: A dictionary containing a list of recall targets: `recall_target`.
         alongside a list of p-scores: `p`.
     :rtype: dict
@@ -181,11 +192,14 @@ def recall_frontier(
         if p < 0.01:
             break
 
-    if plot:
-        import matplotlib.pyplot as plt
+    result = {"recall_target": recall_targets, "p": p_scores}
+    if plot is not None:
+        _warn_plot_deprecated("plot_recall_frontier")
+        if plot:
+            from buscarpy.plotting import plot_recall_frontier
 
-        plt.plot(recall_targets, p_scores, "o-")
-    return {"recall_target": recall_targets, "p": p_scores}
+            plot_recall_frontier(result)
+    return result
 
 
 def retrospective_h0(
@@ -195,7 +209,7 @@ def retrospective_h0(
     bias: float = 1,
     batch_size: int = 1000,
     confidence_level: float = 0.95,
-    plot: bool = True,
+    plot: bool | None = None,
 ) -> dict:
     """
     Calculates a p-score for our null hypothesis h0,
@@ -224,8 +238,8 @@ def retrospective_h0(
     :param confidence_level: The score will be calculated until p is smaller
         than 1-`confidence_level`
     :type batch_size: int
-    :param plot: Whether to do a plot
-    :type plot: bool
+    :param plot: Deprecated, use `buscarpy.plotting.plot_retrospective_h0`.
+    :type plot: bool|None
     :return: A dictionary containing a list of batch sizes: `batch_sizes`.
         alongside a list of p-scores: `p`.
     :rtype: dict
@@ -250,14 +264,11 @@ def retrospective_h0(
     batch_ps = np.array(batch_ps)
     batch_sizes = batch_sizes[: batch_ps.shape[0]]
 
-    if plot:
-        import matplotlib.pyplot as plt
+    result = {"batch_sizes": batch_sizes, "p": batch_ps}
+    if plot is not None:
+        _warn_plot_deprecated("plot_retrospective_h0")
+        if plot:
+            from buscarpy.plotting import plot_retrospective_h0
 
-        fig, ax = plt.subplots()
-        ax.plot(labels.cumsum())
-        ax2 = ax.twinx()
-        ax2.scatter(batch_sizes, batch_ps)
-        ax.set_xlabel("Documents screened")
-        ax.set_ylabel("Relevant documents identified")
-        ax2.set_ylabel("p score for H0 that recall target missed")
-    return {"batch_sizes": batch_sizes, "p": batch_ps}
+            plot_retrospective_h0(labels, result)
+    return result
