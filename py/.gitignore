@@ -2,3 +2,8 @@ dist/*
 *.egg-info*
 venv/*
 *__pycache__*
+docs/build/
+docs/source/auto_examples/
+docs/source/reference/
+docs/source/gen_modules/
+docs/source/sg_execution_times.rst

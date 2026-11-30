@@ -1,0 +1,7 @@
+_commit: v0.2.0
+_src_path: gh:pik-ecs/ecs-repo-template
+project_description: Calculate reliable stopping criteria for machine-learning prioritised screening in systematic reviews
+projectname: buscarpy
+python_version: '3.11'
+use_dvc: false
+use_vscode: true
