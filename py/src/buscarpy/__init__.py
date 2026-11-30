@@ -1,11 +1,11 @@
+import warnings
 from importlib.metadata import version as _version
 
 import numpy as np
-import pandas as pd
+from numpy.typing import ArrayLike
 from scipy.stats import hypergeom, nchypergeom_wallenius
 
-Array = np.ndarray[tuple[int], np.dtype[np.int_]]
-ListLike = Array | list[int] | pd.Series
+Array = np.ndarray[tuple[int], np.dtype[np.int8]]
 
 __version__ = _version("buscarpy")
 
@@ -15,7 +15,7 @@ def generate_dataset(
     prevalence: float = 0.01,
     bias: float = 10,
     random_seed: int | None = None,
-) -> pd.DataFrame:
+) -> Array:
     """
     Generate a dataset resembling the kind created through machine learning
     prioritised screening.
@@ -31,10 +31,9 @@ def generate_dataset(
     :param random_seed: A random seed. Set this to ensure the same sequence of
         documents is drawn each time the code is run.
     :type random_seed: int|None
-    :return: A dataframe with a `N` rows, of which `prevalence`*`N` are relevant.
-        The column `relevant` is made up of 1s and 0s, where 1 represents a
-        relevant, and 0 an irrelevant document
-    :rtype: pd.DataFrame
+    :return: `N` labels in screening order, of which `prevalence`*`N` are 1
+        (relevant) and the rest 0 (irrelevant)
+    :rtype: np.ndarray
 
     """
     sample = np.zeros(N, dtype=np.int8)
@@ -45,10 +44,7 @@ def generate_dataset(
     ps = ps / ps.sum()
 
     rng = np.random.default_rng(seed=random_seed)
-    sample = rng.choice(sample, sample.shape, replace=False, p=ps)
-    df = pd.DataFrame({"relevant": sample})
-    df["id"] = df.index
-    return df
+    return rng.choice(sample, sample.shape, replace=False, p=ps)
 
 
 def _k_hat(r_seen, r_urn: np.ndarray, recall_target: float) -> np.ndarray:
@@ -82,7 +78,7 @@ def _candidate_urns(urns: np.ndarray) -> np.ndarray:
 
 
 def calculate_h0(
-    labels_: ListLike,
+    labels_: ArrayLike,
     N: int,
     recall_target: float = 0.95,
     bias: float = 1,
@@ -149,8 +145,16 @@ def calculate_h0(
     return float(p.min())
 
 
+def _warn_plot_deprecated(plot_function: str) -> None:
+    warnings.warn(
+        f"The plot argument is deprecated; use buscarpy.plotting.{plot_function}",
+        DeprecationWarning,
+        stacklevel=3,
+    )
+
+
 def recall_frontier(
-    labels_: ListLike, N: int, bias: float = 1, plot: bool = True
+    labels_: ArrayLike, N: int, bias: float = 1, plot: bool | None = None
 ) -> dict:
     """
     Calculates a p-score for our null hypothesis h0,
@@ -169,6 +173,8 @@ def recall_frontier(
         this is, the better our ML has worked. When this is different to 1,
         we calculate the p score using biased urns.
     :type bias: float
+    :param plot: Deprecated, use `buscarpy.plotting.plot_recall_frontier`.
+    :type plot: bool|None
     :return: A dictionary containing a list of recall targets: `recall_target`.
         alongside a list of p-scores: `p`.
     :rtype: dict
@@ -186,21 +192,24 @@ def recall_frontier(
         if p < 0.01:
             break
 
-    if plot:
-        import matplotlib.pyplot as plt
+    result = {"recall_target": recall_targets, "p": p_scores}
+    if plot is not None:
+        _warn_plot_deprecated("plot_recall_frontier")
+        if plot:
+            from buscarpy.plotting import plot_recall_frontier
 
-        plt.plot(recall_targets, p_scores, "o-")
-    return {"recall_target": recall_targets, "p": p_scores}
+            plot_recall_frontier(result)
+    return result
 
 
 def retrospective_h0(
-    labels_: ListLike,
+    labels_: ArrayLike,
     N: int,
     recall_target: float = 0.95,
     bias: float = 1,
     batch_size: int = 1000,
     confidence_level: float = 0.95,
-    plot: bool = True,
+    plot: bool | None = None,
 ) -> dict:
     """
     Calculates a p-score for our null hypothesis h0,
@@ -229,8 +238,8 @@ def retrospective_h0(
     :param confidence_level: The score will be calculated until p is smaller
         than 1-`confidence_level`
     :type batch_size: int
-    :param plot: Whether to do a plot
-    :type plot: bool
+    :param plot: Deprecated, use `buscarpy.plotting.plot_retrospective_h0`.
+    :type plot: bool|None
     :return: A dictionary containing a list of batch sizes: `batch_sizes`.
         alongside a list of p-scores: `p`.
     :rtype: dict
@@ -255,14 +264,11 @@ def retrospective_h0(
     batch_ps = np.array(batch_ps)
     batch_sizes = batch_sizes[: batch_ps.shape[0]]
 
-    if plot:
-        import matplotlib.pyplot as plt
+    result = {"batch_sizes": batch_sizes, "p": batch_ps}
+    if plot is not None:
+        _warn_plot_deprecated("plot_retrospective_h0")
+        if plot:
+            from buscarpy.plotting import plot_retrospective_h0
 
-        fig, ax = plt.subplots()
-        ax.plot(labels.cumsum())
-        ax2 = ax.twinx()
-        ax2.scatter(batch_sizes, batch_ps)
-        ax.set_xlabel("Documents screened")
-        ax.set_ylabel("Relevant documents identified")
-        ax2.set_ylabel("p score for H0 that recall target missed")
-    return {"batch_sizes": batch_sizes, "p": batch_ps}
+            plot_retrospective_h0(labels, result)
+    return result

@@ -13,6 +13,7 @@ import pytest  # noqa: E402
 from scipy.stats import hypergeom, nchypergeom_wallenius  # noqa: E402
 
 import buscarpy  # noqa: E402
+from buscarpy.plotting import plot_recall_frontier, plot_retrospective_h0  # noqa: E402
 
 # Three relevant documents seen first, then 20 irrelevant, out of 25
 SMALL = [1] * 3 + [0] * 20
@@ -26,22 +27,20 @@ def _close_figures():
 
 @pytest.fixture(scope="module")
 def screened():
-    df = buscarpy.generate_dataset(N=5000, prevalence=0.02, bias=10, random_seed=1)
-    return df["relevant"].to_numpy()
+    return buscarpy.generate_dataset(N=5000, prevalence=0.02, bias=10, random_seed=1)
 
 
 def test_generate_dataset():
-    df = buscarpy.generate_dataset(N=1000, prevalence=0.05, random_seed=2)
-    assert list(df.columns) == ["relevant", "id"]
-    assert len(df) == 1000
-    assert df["relevant"].sum() == 50
+    labels = buscarpy.generate_dataset(N=1000, prevalence=0.05, random_seed=2)
+    assert labels.shape == (1000,)
+    assert labels.dtype == np.int8
+    assert labels.sum() == 50
     again = buscarpy.generate_dataset(N=1000, prevalence=0.05, random_seed=2)
-    pd.testing.assert_frame_equal(df, again)
+    np.testing.assert_array_equal(labels, again)
 
 
 def test_generate_dataset_unseeded():
-    df = buscarpy.generate_dataset(N=1000, prevalence=0.05)
-    assert df["relevant"].sum() == 50
+    assert buscarpy.generate_dataset(N=1000, prevalence=0.05).sum() == 50
 
 
 def test_version_matches_metadata():
@@ -104,8 +103,8 @@ def unpruned_h0(labels, N, recall_target=0.95, bias=1):
 @pytest.mark.parametrize("bias", [1, 10])
 @pytest.mark.parametrize("seed", [1, 2, 3])
 def test_calculate_h0_pruning_matches_all_urns(seed, bias, n_screened, recall_target):
-    df = buscarpy.generate_dataset(N=2000, prevalence=0.05, random_seed=seed)
-    labels = df["relevant"].to_numpy()[:n_screened]
+    labels = buscarpy.generate_dataset(N=2000, prevalence=0.05, random_seed=seed)
+    labels = labels[:n_screened]
     expected = unpruned_h0(labels, 2000, recall_target, bias)
     assert buscarpy.calculate_h0(labels, 2000, recall_target, bias) == expected
 
@@ -153,7 +152,7 @@ def test_candidate_urns(urns, expected):
 
 def test_retrospective_h0_stops_below_threshold(screened):
     result = buscarpy.retrospective_h0(
-        screened, N=len(screened), batch_size=250, confidence_level=0.95, plot=False
+        screened, N=len(screened), batch_size=250, confidence_level=0.95
     )
     p = np.asarray(result["p"])
     assert len(result["batch_sizes"]) == len(p)
@@ -162,7 +161,7 @@ def test_retrospective_h0_stops_below_threshold(screened):
 
 
 def test_recall_frontier_stops_below_threshold(screened):
-    result = buscarpy.recall_frontier(screened[:1500], N=len(screened), plot=False)
+    result = buscarpy.recall_frontier(screened[:1500], N=len(screened))
     p = result["p"]
     assert len(result["recall_target"]) == len(p)
     assert result["recall_target"][0] == 0.99
@@ -171,12 +170,42 @@ def test_recall_frontier_stops_below_threshold(screened):
 
 
 def test_plots_run(screened):
-    buscarpy.retrospective_h0(screened, N=len(screened), batch_size=500)
-    buscarpy.recall_frontier(screened[:1500], N=len(screened))
+    result = buscarpy.retrospective_h0(screened, N=len(screened), batch_size=500)
+    ax, ax_p = plot_retrospective_h0(screened, result)
+    assert len(np.asarray(ax_p.collections[0].get_offsets())) == len(result["p"])
+    result = buscarpy.recall_frontier(screened[:1500], N=len(screened))
+    ax = plot_recall_frontier(result, ax=plt.subplots()[1])
+    assert np.asarray(ax.lines[0].get_xdata()).tolist() == result["recall_target"]
 
 
-def test_import_does_not_load_pyplot():
-    code = "import sys, buscarpy; print('matplotlib.pyplot' in sys.modules)"
+@pytest.mark.parametrize("plot", [False, True])
+def test_plot_argument_is_deprecated(plot):
+    with pytest.warns(DeprecationWarning, match="plot_recall_frontier"):
+        buscarpy.recall_frontier(SMALL, N=25, plot=plot)
+    with pytest.warns(DeprecationWarning, match="plot_retrospective_h0"):
+        buscarpy.retrospective_h0(SMALL, N=25, plot=plot)
+
+
+def run_without_matplotlib(code):
+    code = "import sys; sys.modules['matplotlib'] = None\n" + code
+    return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+
+
+def test_calculations_run_without_matplotlib():
+    out = run_without_matplotlib(
+        "import buscarpy; buscarpy.retrospective_h0([1] * 3 + [0] * 20, N=25)"
+    )
+    assert out.returncode == 0, out.stderr
+
+
+def test_plotting_without_matplotlib_names_the_extra():
+    out = run_without_matplotlib("import buscarpy.plotting")
+    assert "buscarpy[plot]" in out.stderr
+
+
+@pytest.mark.parametrize("module", ["matplotlib.pyplot", "pandas"])
+def test_import_does_not_load(module):
+    code = f"import sys, buscarpy; print({module!r} in sys.modules)"
     out = subprocess.run(
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )

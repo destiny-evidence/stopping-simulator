@@ -35,7 +35,7 @@ BIASES = [1, 10]
 
 
 def generated_labels(spec: dict) -> np.ndarray:
-    return buscarpy.generate_dataset(**spec)["relevant"].to_numpy()
+    return buscarpy.generate_dataset(**spec)
 
 
 def sha256(labels: np.ndarray) -> str:
@@ -92,7 +92,7 @@ def main() -> None:
     for name in GENERATED:
         for bias in BIASES:
             result = buscarpy.recall_frontier(
-                inputs[name][:600], haystack(name), bias=bias, plot=False
+                inputs[name][:600], haystack(name), bias=bias
             )
             frontier.append(
                 {
@@ -113,7 +113,6 @@ def main() -> None:
                 recall_target=0.95,
                 bias=bias,
                 batch_size=100,
-                plot=False,
             )
             retrospective.append(
                 {

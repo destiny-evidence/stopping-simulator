@@ -7,20 +7,17 @@ import buscarpy
 
 @pytest.fixture(scope="module")
 def labels_20k():
-    df = buscarpy.generate_dataset(N=20_000, random_seed=1)
-    return df["relevant"].to_numpy()
+    return buscarpy.generate_dataset(N=20_000, random_seed=1)
 
 
 @pytest.fixture(scope="module")
 def labels_5k():
-    df = buscarpy.generate_dataset(N=5_000, random_seed=1)
-    return df["relevant"].to_numpy()
+    return buscarpy.generate_dataset(N=5_000, random_seed=1)
 
 
 @pytest.fixture(scope="module")
 def labels_2m():
-    df = buscarpy.generate_dataset(N=2_000_000, prevalence=0.002, random_seed=1)
-    return df["relevant"].to_numpy()
+    return buscarpy.generate_dataset(N=2_000_000, prevalence=0.002, random_seed=1)
 
 
 @pytest.mark.parametrize("n_screened", [1_000, 3_000, 6_000, 12_000])
@@ -44,7 +41,7 @@ def test_recall_frontier(benchmark, labels_5k, bias):
     benchmark.pedantic(
         buscarpy.recall_frontier,
         args=(labels_5k[:1_500], 5_000),
-        kwargs={"bias": bias, "plot": False},
+        kwargs={"bias": bias},
         rounds=3,
     )
 
@@ -55,6 +52,6 @@ def test_retrospective_h0(benchmark, labels_20k, bias):
     benchmark.pedantic(
         buscarpy.retrospective_h0,
         args=(labels_20k, 20_000),
-        kwargs={"bias": bias, "batch_size": 500, "plot": False},
+        kwargs={"bias": bias, "batch_size": 500},
         rounds=3,
     )
