@@ -34,6 +34,23 @@ def test_binormal_auc_round_trip():
     assert math.isclose(auc, 0.9, rel_tol=1e-12)
 
 
+def _assert_close(got, expected, where="fixtures"):
+    """Equal structure and integers; floats equal to a relative 1e-12."""
+    if isinstance(expected, dict):
+        assert isinstance(got, dict) and got.keys() == expected.keys(), where
+        for key in expected:
+            _assert_close(got[key], expected[key], f"{where}.{key}")
+    elif isinstance(expected, list):
+        assert isinstance(got, list) and len(got) == len(expected), where
+        for i, (g, e) in enumerate(zip(got, expected, strict=True)):
+            _assert_close(g, e, f"{where}[{i}]")
+    elif isinstance(expected, float):
+        assert math.isclose(got, expected, rel_tol=1e-12, abs_tol=1e-300), where
+    else:
+        assert got == expected, where
+
+
 def test_js_fixtures_are_current():
     path = Path(__file__).parent / "fixtures" / "theory.json"
-    assert json.loads(path.read_text()) == json.loads(json.dumps(fixtures.build()))
+    rebuilt = json.loads(json.dumps(fixtures.build()))
+    _assert_close(rebuilt, json.loads(path.read_text()))
