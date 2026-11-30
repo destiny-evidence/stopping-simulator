@@ -1,6 +1,6 @@
 """Monte Carlo simulation of prioritised screening stopped with the buscar criterion.
 
-`docs/sim.mjs` mirrors this module.
+`web/sim.mjs` mirrors this module.
 """
 
 from __future__ import annotations

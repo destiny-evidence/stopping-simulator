@@ -3,7 +3,7 @@
 Screening follows a fixed ranking whose quality is described by a ROC curve.
 Depths are fractions of the N records; recalls are fractions of the R = N * p
 relevant records.
-`docs/calc.mjs` mirrors this module line by line, and
+`web/calc.mjs` mirrors this module line by line, and
 `tests/fixtures/theory.json` written by `stopping_sim.fixtures` checks the two
 against each other.
 """

@@ -26,6 +26,8 @@
   legend { font-size: 0.85rem; color: var(--ink); padding: 0 0.3rem; }
   fieldset p { grid-column: 1 / -1; margin: 0; }
   #coverage.warn { color: #b3261e; font-weight: 600; }
+  .share { display: flex; align-items: center; gap: 0.6rem; margin: -0.4rem 0 0.6rem; font-size: 0.85rem; color: var(--muted); }
+  .share button { font: inherit; padding: 0.2rem 0.6rem; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -61,6 +63,10 @@
     </p>
   </fieldset>
 </form>
+<div class="share">
+  <button id="copy-link" type="button">Copy link to this scenario</button>
+  <span id="copy-status" aria-live="polite"></span>
+</div>
 
 <table>
   <thead><tr><th></th><th>Records screened</th><th>Share of N</th><th>Hours</th><th>Recall</th></tr></thead>
@@ -345,19 +351,54 @@ function update() {
       const curve = { quick: false, median: at(0.5), lo: at(P.alpha), hi: at(1 - P.alpha) };
       render(P, curve, target, stop);
       drawHistogram(P, data.screened.map((n, i) => n - data.target[i]));
-      if (data.done === RUNS) {
-        console.log(JSON.stringify({ params: P, stop, target, screened: data.screened, found: data.found, targetScreened: data.target }));
-      }
     };
     w.postMessage({ ...P, runs: RUNS, seed: SEED });
   }, 150);
 }
 
-form.addEventListener("input", () => {
+// The URL hash holds the non-empty inputs, so a scenario can be shared as a link.
+function writeHash() {
+  const params = new URLSearchParams();
+  for (const [name, value] of new FormData(form)) if (value !== "") params.set(name, value);
+  history.replaceState(null, "", `#${params}`);
+}
+
+// Inputs missing from the hash take their default values.
+function readHash() {
+  form.reset();
+  const params = new URLSearchParams(location.hash.slice(1));
+  for (const [name, value] of params) {
+    const el = form.elements.namedItem(name);
+    if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.value = value;
+  }
+}
+
+function onChange() {
   form.elements.sigma.disabled = form.elements.model.value !== "binormal";
   update();
+}
+
+form.addEventListener("input", () => {
+  writeHash();
+  onChange();
 });
-update();
+window.addEventListener("hashchange", () => {
+  readHash();
+  onChange();
+});
+document.getElementById("copy-link").addEventListener("click", async () => {
+  writeHash();
+  const status = document.getElementById("copy-status");
+  try {
+    await navigator.clipboard.writeText(location.href);
+    status.textContent = "Link copied.";
+  } catch {
+    status.textContent = "Copy the address from the browser bar.";
+  }
+  setTimeout(() => { status.textContent = ""; }, 3000);
+});
+readHash();
+onChange();
 </script>
 </body>
 </html>

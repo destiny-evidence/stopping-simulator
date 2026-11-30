@@ -1,4 +1,4 @@
-// Checks docs/calc.mjs against reference values from src/stopping_sim/theory.py.
+// Checks web/calc.mjs against reference values from src/stopping_sim/theory.py.
 // Run with `node --test tests/js/calc.test.mjs`.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -11,8 +11,8 @@ import {
   makeRoc,
   oracle,
   pluginStop,
-} from "../../docs/calc.mjs";
-import { binomial, makeRng, minLogP, sampleRelevantPositions, stopPoint } from "../../docs/sim.mjs";
+} from "../../web/calc.mjs";
+import { binomial, makeRng, minLogP, sampleRelevantPositions, stopPoint } from "../../web/sim.mjs";
 
 const fixtures = JSON.parse(
   readFileSync(new URL("../fixtures/theory.json", import.meta.url), "utf8"),

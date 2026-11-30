@@ -1,0 +1,27 @@
+[tools]
+node = "22.23.5"
+uv = "0.13.10"
+
+[tasks.test]
+description = "Run the Python and JS tests"
+depends = ["test:py", "test:js"]
+
+[tasks."test:py"]
+description = "Run the Python tests"
+run = "uv run pytest"
+
+[tasks."test:js"]
+description = "Check the calculator JS against the Python reference values"
+run = "node --test tests/js/calc.test.mjs"
+
+[tasks.fixtures]
+description = "Regenerate the reference values for the JS tests"
+run = "uv run python -m stopping_sim.fixtures tests/fixtures/theory.json"
+
+[tasks.serve]
+description = "Serve the calculator at http://localhost:8000"
+run = "uv run python -m http.server -d web 8000"
+
+[tasks.lint]
+description = "Run the pre-commit hooks on all files"
+run = "uvx prek run --all-files"
