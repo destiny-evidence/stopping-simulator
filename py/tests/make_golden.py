@@ -35,7 +35,7 @@ BIASES = [1, 10]
 
 
 def generated_labels(spec: dict) -> np.ndarray:
-    return buscarpy.generate_dataset(**spec)["relevant"].to_numpy()
+    return buscarpy.generate_dataset(**spec)
 
 
 def sha256(labels: np.ndarray) -> str:

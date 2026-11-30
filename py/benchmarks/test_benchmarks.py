@@ -7,20 +7,17 @@ import buscarpy
 
 @pytest.fixture(scope="module")
 def labels_20k():
-    df = buscarpy.generate_dataset(N=20_000, random_seed=1)
-    return df["relevant"].to_numpy()
+    return buscarpy.generate_dataset(N=20_000, random_seed=1)
 
 
 @pytest.fixture(scope="module")
 def labels_5k():
-    df = buscarpy.generate_dataset(N=5_000, random_seed=1)
-    return df["relevant"].to_numpy()
+    return buscarpy.generate_dataset(N=5_000, random_seed=1)
 
 
 @pytest.fixture(scope="module")
 def labels_2m():
-    df = buscarpy.generate_dataset(N=2_000_000, prevalence=0.002, random_seed=1)
-    return df["relevant"].to_numpy()
+    return buscarpy.generate_dataset(N=2_000_000, prevalence=0.002, random_seed=1)
 
 
 @pytest.mark.parametrize("n_screened", [1_000, 3_000, 6_000, 12_000])

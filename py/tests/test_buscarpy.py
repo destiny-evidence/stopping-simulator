@@ -26,22 +26,20 @@ def _close_figures():
 
 @pytest.fixture(scope="module")
 def screened():
-    df = buscarpy.generate_dataset(N=5000, prevalence=0.02, bias=10, random_seed=1)
-    return df["relevant"].to_numpy()
+    return buscarpy.generate_dataset(N=5000, prevalence=0.02, bias=10, random_seed=1)
 
 
 def test_generate_dataset():
-    df = buscarpy.generate_dataset(N=1000, prevalence=0.05, random_seed=2)
-    assert list(df.columns) == ["relevant", "id"]
-    assert len(df) == 1000
-    assert df["relevant"].sum() == 50
+    labels = buscarpy.generate_dataset(N=1000, prevalence=0.05, random_seed=2)
+    assert labels.shape == (1000,)
+    assert labels.dtype == np.int8
+    assert labels.sum() == 50
     again = buscarpy.generate_dataset(N=1000, prevalence=0.05, random_seed=2)
-    pd.testing.assert_frame_equal(df, again)
+    np.testing.assert_array_equal(labels, again)
 
 
 def test_generate_dataset_unseeded():
-    df = buscarpy.generate_dataset(N=1000, prevalence=0.05)
-    assert df["relevant"].sum() == 50
+    assert buscarpy.generate_dataset(N=1000, prevalence=0.05).sum() == 50
 
 
 def test_version_matches_metadata():
@@ -104,8 +102,8 @@ def unpruned_h0(labels, N, recall_target=0.95, bias=1):
 @pytest.mark.parametrize("bias", [1, 10])
 @pytest.mark.parametrize("seed", [1, 2, 3])
 def test_calculate_h0_pruning_matches_all_urns(seed, bias, n_screened, recall_target):
-    df = buscarpy.generate_dataset(N=2000, prevalence=0.05, random_seed=seed)
-    labels = df["relevant"].to_numpy()[:n_screened]
+    labels = buscarpy.generate_dataset(N=2000, prevalence=0.05, random_seed=seed)
+    labels = labels[:n_screened]
     expected = unpruned_h0(labels, 2000, recall_target, bias)
     assert buscarpy.calculate_h0(labels, 2000, recall_target, bias) == expected
 
@@ -175,8 +173,9 @@ def test_plots_run(screened):
     buscarpy.recall_frontier(screened[:1500], N=len(screened))
 
 
-def test_import_does_not_load_pyplot():
-    code = "import sys, buscarpy; print('matplotlib.pyplot' in sys.modules)"
+@pytest.mark.parametrize("module", ["matplotlib.pyplot", "pandas"])
+def test_import_does_not_load(module):
+    code = f"import sys, buscarpy; print({module!r} in sys.modules)"
     out = subprocess.run(
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )

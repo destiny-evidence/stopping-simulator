@@ -23,7 +23,7 @@ ATOL = 1e-15
 def labels(name: str) -> np.ndarray:
     spec = DATASETS[name]
     if "generate" in spec:
-        return buscarpy.generate_dataset(**spec["generate"])["relevant"].to_numpy()
+        return buscarpy.generate_dataset(**spec["generate"])
     return np.asarray(spec["labels"])
 
 

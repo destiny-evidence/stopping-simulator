@@ -27,20 +27,24 @@ Calculate stopping criteria
 # Data
 # ------------------------
 #
-# Lets initialise some test data. The `generate_data` function takes a number
+# Lets initialise some test data. The `generate_dataset` function takes a number
 # of documents, as well as the  the prevalence of relevant documents, or uses
 # default values, and simulates a prioritised screening-like
 # process, where we sample documents,
 # where we are `bias` times more likely to select a random
 # relevant document than a random irrelevant document.
+# It returns a sequence of 1s (relevant) and 0s (irrelevant)
+# in the order in which they were screened.
 
 import matplotlib.pyplot as plt
 
 from buscarpy import generate_dataset
 
-df = generate_dataset(random_seed=12345)
-df.relevant.cumsum().plot()
-df.head()
+labels = generate_dataset(random_seed=12345)
+N = len(labels)
+
+fig, ax = plt.subplots()
+ax.plot(labels.cumsum())
 
 # %%
 # When is it safe to stop?
@@ -74,25 +78,25 @@ df.head()
 
 from buscarpy import calculate_h0
 
-seen_documents = df["relevant"][:10000]
+seen_documents = labels[:10000]
 
 fig, ax = plt.subplots()
-seen_documents.cumsum().plot()
-ax.set_xlim(xmax=df.shape[0])
+ax.plot(seen_documents.cumsum())
+ax.set_xlim(xmax=N)
 
-calculate_h0(seen_documents, df.shape[0])
+calculate_h0(seen_documents, N)
 
 # %%
 # Our p score indicates that we are not yet confident enough to stop screening.
 # If we "see" an additional 2,000 documents, this will change
 
-seen_documents = df["relevant"][:12000]
+seen_documents = labels[:12000]
 
 fig, ax = plt.subplots()
-seen_documents.cumsum().plot()
-ax.set_xlim(xmax=df.shape[0])
+ax.plot(seen_documents.cumsum())
+ax.set_xlim(xmax=N)
 
-calculate_h0(seen_documents, df.shape[0])
+calculate_h0(seen_documents, N)
 
 # %%
 # We can now be **very confident** that we have **not missed** our recall target
@@ -104,7 +108,7 @@ calculate_h0(seen_documents, df.shape[0])
 # We can calculate the same stopping criteria for a different **recall target**,
 # simply by using the `recall_target` argument in `calculate_h0`.
 
-calculate_h0(seen_documents, df.shape[0], recall_target=0.99)
+calculate_h0(seen_documents, N, recall_target=0.99)
 
 # %%
 # If we increase the recall target, we become **less** confident that we
@@ -118,7 +122,7 @@ calculate_h0(seen_documents, df.shape[0], recall_target=0.99)
 
 from buscarpy import recall_frontier
 
-recall_frontier(seen_documents, df.shape[0])
+recall_frontier(seen_documents, N)
 
 # %%
 # Retrospective stopping criteria
@@ -132,7 +136,7 @@ recall_frontier(seen_documents, df.shape[0])
 
 from buscarpy import retrospective_h0
 
-retrospective_h0(seen_documents, df.shape[0])
+retrospective_h0(seen_documents, N)
 
 # %%
 # Biased urns
@@ -159,8 +163,8 @@ retrospective_h0(seen_documents, df.shape[0])
 # However, estimating this parameter is non-trivial, and work
 # on how to do this safely is currently ongoing.
 
-h0_1 = retrospective_h0(seen_documents, df.shape[0], bias=1, plot=False)
-h0_5 = retrospective_h0(seen_documents, df.shape[0], bias=5, plot=False)
+h0_1 = retrospective_h0(seen_documents, N, bias=1, plot=False)
+h0_5 = retrospective_h0(seen_documents, N, bias=5, plot=False)
 
 fig, ax = plt.subplots()
 
