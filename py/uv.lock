@@ -67,16 +67,16 @@ docs = [
 
 [package.metadata]
 requires-dist = [
-    { name = "matplotlib", specifier = ">=3.5" },
-    { name = "numpy", specifier = ">=1.17" },
+    { name = "matplotlib", specifier = ">=3.6" },
+    { name = "numpy", specifier = ">=1.23.2" },
     { name = "pandas", specifier = ">=2.1.1" },
-    { name = "scipy", specifier = ">=1.7.2" },
+    { name = "scipy", specifier = ">=1.9.2" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "prek", specifier = ">=0.5.11" },
-    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "pytest", specifier = ">=9.2" },
     { name = "ruff", specifier = ">=0.15.22" },
     { name = "ty", specifier = ">=0.0.94" },
 ]
