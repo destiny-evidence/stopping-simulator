@@ -35,6 +35,9 @@ Calculate stopping criteria
 # relevant document than a random irrelevant document.
 # It returns a sequence of 1s (relevant) and 0s (irrelevant)
 # in the order in which they were screened.
+#
+# The plots in this example need matplotlib,
+# which ``pip install "buscarpy[plot]"`` or ``uv add "buscarpy[plot]"`` installs.
 
 import matplotlib.pyplot as plt
 
