@@ -50,6 +50,20 @@ def generate_dataset(
     return df
 
 
+def _k_hat(r_seen, r_urn: np.ndarray, recall_target: float) -> np.ndarray:
+    """
+    Return the number of relevant documents each urn population holds under h0.
+
+    Under h0 fewer than `recall_target` of all relevant documents were found,
+    so at least floor(r_seen / recall_target) + 1 exist, and all of them except
+    those seen before the urn are in the urn or the unscreened documents.
+
+    :param r_seen: Relevant documents seen in total.
+    :param r_urn: Relevant documents in each urn.
+    """
+    return np.floor(r_seen / recall_target + 1 - (r_seen - r_urn))
+
+
 def _candidate_urns(urns: np.ndarray) -> np.ndarray:
     """
     Return the indices of the urns that can hold the minimum p.
@@ -102,17 +116,8 @@ def calculate_h0(
     r_seen = labels.sum()  # how many relevant docs have been seen
     urns = labels[::-1]  # urns of previous 1,2,...,N documents
     urn_sizes = np.arange(urns.shape[0]) + 1  # The sizes of these urns
-    # Now we calculate k_hat, which is the minimum number of documents
-    # there would have to be in each of our urns for the urn to be in keeping
-    # with our null hypothesis that we have missed our target
-    k_hat = np.floor(
-        r_seen / recall_target
-        + 1  # We devide the number or relevant documents by our recall target and add 1
-        - (
-            r_seen  # From this we subtract the total relevant documents seen
-            - urns.cumsum()  # before each urn
-        )
-    )
+    r_urn = urns.cumsum()  # relevant documents in each urn
+    k_hat = _k_hat(r_seen, r_urn, recall_target)
     # Each urn plus all unscreened documents
     pop_sizes = N - (urns.shape[0] - urn_sizes)
     # Where k_hat exceeds the population, too few documents remain unscreened
@@ -120,7 +125,7 @@ def calculate_h0(
     if np.any(k_hat > pop_sizes):
         return 0.0
     candidates = _candidate_urns(urns)
-    r_urn = urns.cumsum()[candidates]  # relevant documents in each candidate urn
+    r_urn = r_urn[candidates]
     pop_sizes = pop_sizes[candidates]
     k_hat = k_hat[candidates]
     urn_sizes = urn_sizes[candidates]
