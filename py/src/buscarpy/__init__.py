@@ -1,9 +1,13 @@
+from importlib.metadata import version as _version
+
 import numpy as np
 import pandas as pd
 from scipy.stats import hypergeom, nchypergeom_wallenius
 
 Array = np.ndarray[tuple[int], np.dtype[np.int_]]
 ListLike = Array | list[int] | pd.Series
+
+__version__ = _version("buscarpy")
 
 
 def generate_dataset(
