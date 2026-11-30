@@ -1,4 +1,3 @@
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.stats import hypergeom, nchypergeom_wallenius
@@ -160,6 +159,8 @@ def recall_frontier(
             break
 
     if plot:
+        import matplotlib.pyplot as plt
+
         plt.plot(recall_targets, p_scores, "o-")
     return {"recall_target": recall_targets, "p": p_scores}
 
@@ -227,6 +228,8 @@ def retrospective_h0(
     batch_sizes = batch_sizes[: batch_ps.shape[0]]
 
     if plot:
+        import matplotlib.pyplot as plt
+
         fig, ax = plt.subplots()
         ax.plot(labels.cumsum())
         ax2 = ax.twinx()

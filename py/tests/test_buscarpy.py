@@ -2,6 +2,9 @@ import matplotlib
 
 matplotlib.use("Agg")
 
+import subprocess  # noqa: E402
+import sys  # noqa: E402
+
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -91,3 +94,11 @@ def test_recall_frontier_stops_below_threshold(screened):
 def test_plots_run(screened):
     buscarpy.retrospective_h0(screened, N=len(screened), batch_size=500)
     buscarpy.recall_frontier(screened[:1500], N=len(screened))
+
+
+def test_import_does_not_load_pyplot():
+    code = "import sys, buscarpy; print('matplotlib.pyplot' in sys.modules)"
+    out = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+    )
+    assert out.stdout.strip() == "False"
