@@ -38,6 +38,11 @@ def test_generate_dataset():
     pd.testing.assert_frame_equal(df, again)
 
 
+def test_generate_dataset_unseeded():
+    df = buscarpy.generate_dataset(N=1000, prevalence=0.05)
+    assert df["relevant"].sum() == 50
+
+
 def test_calculate_h0_known_values():
     assert buscarpy.calculate_h0(SMALL, N=25) == pytest.approx(1 / 11)
     assert buscarpy.calculate_h0(SMALL, N=25, bias=3) == pytest.approx(
