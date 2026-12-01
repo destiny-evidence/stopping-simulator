@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stopping criteria calculator</title>
+<title>Estimated work savings from AI prioritised screening with early stopping</title>
 <style>
   :root {
     --ink: #191919; --muted: #666; --line: #ddd; --field: #b8b8b8; --bg: #fff; --panel: #f6f6f4;
@@ -80,10 +80,11 @@
 </style>
 </head>
 <body>
-<h1>How much screening will a stopping criterion save?</h1>
+<h1>Estimated work savings from AI prioritised screening with early stopping</h1>
 <p class="lead">
-  Estimates for prioritised screening stopped with the buscar criterion
-  (Callaghan &amp; Müller-Hansen 2020).
+  The page simulates reviews that screen records in a ranked order
+  and stop with the buscar criterion (Callaghan &amp; Müller-Hansen 2020),
+  and estimates how many records would not need to be screened by hand.
 </p>
 
 <div class="layout">
@@ -92,7 +93,7 @@
   <div class="row">
     <label for="in-N">Records</label>
     <input id="in-N" name="N" type="number" min="100" step="100" value="10000">
-    <span class="unit">records</span>
+    <span class="unit"></span>
   </div>
   <div class="row">
     <label for="in-prev">Relevant records</label>
@@ -125,6 +126,10 @@
     <span class="unit"></span>
     <small class="ref" id="ref-auc"></small>
   </div>
+  <p class="caveat">
+    The AUC (area under the ROC curve) is the chance that the model ranks
+    a randomly chosen relevant record above a randomly chosen irrelevant one.
+  </p>
 
   <details class="more" id="more">
     <summary>More assumptions<small id="more-summary"></small></summary>
@@ -135,7 +140,11 @@
       <span class="unit"></span>
       <small class="ref" id="ref-sigma"></small>
     </div>
-    <p class="caveat">σ is the standard deviation of the model's scores for relevant records, relative to that for irrelevant records.</p>
+    <p class="caveat">
+      σ is the standard deviation of the model's scores for relevant records,
+      relative to that for irrelevant records.
+      At the same AUC, a larger σ places more relevant records far down the ranking.
+    </p>
 
     <h2 class="group">Screening</h2>
     <div class="row">
@@ -144,10 +153,10 @@
       <span class="unit">records</span>
     </div>
     <div class="row">
-      <label for="in-step">Criterion every</label>
+      <label for="in-step">Test interval</label>
       <input id="in-step" name="step" type="number" min="1" step="1" aria-describedby="note-step">
       <span class="unit">records</span>
-      <small id="note-step">Default N / 500, rounded up</small>
+      <small id="note-step">Left empty, the number of records divided by 500, rounded up</small>
     </div>
 
     <h2 class="group">Hard-to-find relevant records</h2>
@@ -164,10 +173,10 @@
       <small class="ref" id="ref-hardAuc"></small>
     </div>
     <p class="caveat">
-      An AUC of 0.5 scatters these records at random among the irrelevant ones.
-      Below 0.5 the model pushes them towards the end of the ranking,
-      as can happen to records without abstracts or from a subtopic the model has not learned.
-      None of the reviews in the evaluation had these records ranked significantly below random.
+      At an AUC of 0.5 the model ranks these records at random among the irrelevant ones.
+      Below 0.5 it ranks them towards the end,
+      which can happen to records without abstracts or from a subtopic the model has not learned.
+      No review in Repke et al. (2026) had these records ranked significantly below random.
     </p>
   </details>
 </form>
@@ -176,12 +185,12 @@
 <section class="summary" id="summary" aria-live="polite">
   <div class="tiles">
     <div class="tile">
-      <div class="label" id="saved-label">Records saved</div>
+      <div class="label" id="saved-label">Estimated records saved</div>
       <div class="value" id="saved-value"></div>
       <div class="sub" id="saved-sub"></div>
     </div>
     <div class="tile">
-      <div class="label" id="cert-label">Screened after the target</div>
+      <div class="label" id="cert-label">Screened after reaching the target</div>
       <div class="value" id="cert-value"></div>
       <div class="sub" id="cert-sub"></div>
     </div>
@@ -197,10 +206,11 @@
 </figure>
 
 <figure>
-  <h2>Where each review stopped, relative to its own target</h2>
+  <h2>When each review stopped relative to reaching the target</h2>
   <p class="caption">
-    Records screened at the stop minus records screened when that review reached the target recall.
-    Reviews left of the target line stopped too early.
+    Each bar counts simulated reviews by the number of records they screened
+    between reaching the target recall and stopping.
+    Reviews left of the target line stopped before they reached it.
   </p>
   <div class="legend" id="hist-legend"></div>
   <svg id="hist" width="100%" role="img" aria-label="Histogram of stopping point minus target point"></svg>
@@ -217,24 +227,23 @@
   <summary>Table of results</summary>
   <div class="scroll">
     <table>
-      <thead><tr><th></th><th>Records screened</th><th>Share of N</th><th>Hours</th><th>Recall</th></tr></thead>
+      <thead><tr><th></th><th>Records screened</th><th>Share of records</th><th>Hours</th><th>Recall</th></tr></thead>
       <tbody id="results"></tbody>
     </table>
   </div>
 </details>
 
 <details class="extra">
-  <summary>How these numbers are made</summary>
+  <summary>About these simulations</summary>
   <p class="caveat">
-    The ranking is a fixed model with the binormal ROC curve given by these settings.
-    When a random sample is screened first, the model ranks the records left after it,
-    and the ranking settings describe that ranking.
-    The settings stay the same whatever the size of the sample,
-    so the estimates leave out the better ranking that a larger training sample usually gives.
-    Stopping points come from simulated reviews ranked by that model,
-    with the criterion applied as in buscarpy after every batch of records.
-    Until the simulations finish, the page shows a quick estimate that applies the criterion
-    to the expected recall curve; real reviews tend to stop earlier than that.
+    The simulated reviews rank records with a fixed model
+    whose binormal ROC (receiver operating characteristic) curve is set by the ranking inputs.
+    When a random sample is screened first, the model ranks the records left after the sample,
+    and the ranking inputs describe that ranking.
+    The inputs stay the same whatever the size of the sample,
+    so the estimates do not take into account the fact that a larger training sample may increase the quality of the ranking.
+    Each simulated review screens records in the model's order
+    and applies the buscar criterion as buscarpy does, after every batch of records.
   </p>
   <p class="caveat" id="reference"></p>
 </details>
@@ -371,7 +380,7 @@ function draw(P, curve, target, stop) {
   };
   const hide = () => {
     cross.setAttribute("visibility", "hidden");
-    readout.textContent = "Hover over or tap the chart to read the recall at any point.";
+    readout.textContent = "Hover over or tap the chart to read the recall at that point.";
   };
   svg.onpointermove = show;
   svg.onpointerdown = show;
@@ -423,7 +432,7 @@ function drawHistogram(P, margins) {
   const binW = x(start + w) - x(start);
   const gap = Math.min(2, binW * 0.2);
   const label = (i, c) =>
-    `${c} review${c === 1 ? "" : "s"} stopped between ${signed(start + i * w)} and ${signed(start + (i + 1) * w)} records from their target.`;
+    `${c} review${c === 1 ? "" : "s"} stopped between ${signed(start + i * w)} and ${signed(start + (i + 1) * w)} records relative to reaching the target.`;
 
   const bars = counts.map((c, i) => {
     if (!c) return "";
@@ -461,7 +470,7 @@ function drawHistogram(P, margins) {
       : `<text x="${x(t)}" y="${y(0) + 16}" text-anchor="${edge(x(t), signed(t))}">${signed(t)}</text>`).join("") +
     `<line x1="${x(0)}" x2="${x(0)}" y1="${m.t}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.5"/>` +
     `<line x1="${x(median)}" x2="${x(median)}" y1="${m.t}" y2="${y(0)}" stroke="var(--ink)" stroke-dasharray="3 3"/>` +
-    `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Records screened at the stop, relative to the target point</text>` +
+    `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Records screened at the stop, relative to reaching the target</text>` +
     `<text transform="translate(11 ${(m.t + y(0)) / 2}) rotate(-90)" text-anchor="middle">Reviews</text>`;
 
   const item = (swatch, text) => {
@@ -471,7 +480,7 @@ function drawHistogram(P, margins) {
   };
   legend.replaceChildren(
     item("sw fail", `${nLeft} stopped too early (${whole(nLeft / margins.length)})`),
-    item("sw stop", `${nRight} stopped after their target (${whole(nRight / margins.length)})`),
+    item("sw stop", `${nRight} stopped after reaching it (${whole(nRight / margins.length)})`),
     item("sw median", `median ${signed(median)} records`),
   );
 
@@ -500,18 +509,18 @@ function render(P, curve, target, stop) {
   const qHi = fmt(100 * (1 - P.alpha), 1).replace(/\.0$/, "");
   const span = `${qLo}th–${qHi}th percentile`;
   const rows = [
-    row(["Relevant records (R)", fmt(R), "", "", ""]),
+    row(["Relevant records", fmt(R), "", "", ""]),
     stepRow("Screen everything", 1, 1, P),
   ];
   if (P.sample > 0) rows.push(stepRow("Random sample (expected recall)", P.sample / P.N, P.sample / P.N, P));
   if (target.quick) {
     rows.push(stepRow("Target recall reached (expected curve)", target.depth, target.recall, P));
-    rows.push(stepRow("Criterion stops (quick estimate)", stop.depth, stop.recall, P));
+    rows.push(stepRow("buscar stops (quick estimate)", stop.depth, stop.recall, P));
   } else {
     rows.push(stepRow("Target recall reached (median)", target.depth, target.recall, P));
     rows.push(rangeRow(`Target recall reached (${span})`, target.lo, target.hi, target.recall, target.recall, P));
-    rows.push(stepRow("Criterion stops (median)", stop.depth, stop.recall, P));
-    rows.push(rangeRow(`Criterion stops (${span})`, stop.lo, stop.hi, stop.recallLo, stop.recallHi, P));
+    rows.push(stepRow("buscar stops (median)", stop.depth, stop.recall, P));
+    rows.push(rangeRow(`buscar stops (${span})`, stop.lo, stop.hi, stop.recallLo, stop.recallHi, P));
   }
   document.getElementById("results").replaceChildren(...rows);
 
@@ -519,15 +528,21 @@ function render(P, curve, target, stop) {
   const hours = (n) => `${fmt(n / P.rate, n / P.rate < 10 ? 1 : 0)} hours`;
 
   document.getElementById("summary").classList.toggle("quick", !!stop.quick);
+  const schedule = P.sample > 0
+    ? `Each review applies the buscar test after its random sample of ${fmt(P.sample)} records ` +
+      `and again after every further ${fmt(P.step)} records.`
+    : `Each review applies the buscar test after every ${fmt(P.step)} records.`;
   text("status", stop.quick
-    ? "Quick estimate from the expected recall curve · simulating reviews…"
-    : `${stop.done} of ${RUNS} simulated reviews · criterion applied ` +
-      (P.sample > 0 ? `after the random sample and every ${fmt(P.step)} records from there` : `every ${fmt(P.step)} records`));
+    ? "Showing a quick estimate from the expected recall curve while the simulated reviews run."
+    : stop.done < RUNS
+    ? `Simulating reviews: ${stop.done} of ${RUNS} done. ${schedule}`
+    : `Results from ${RUNS} simulated reviews. ${schedule}`);
   text("chart-caption", stop.quick
-    ? "Dashed lines come from the expected recall curve until the simulated reviews are ready."
-    : `The line is the median recall of the simulated reviews and the grey band spans the ${span}. ` +
-      `The blue and orange columns span the same range for where reviews reached the target and where buscar stopped, ` +
-      `and the rows below the plot repeat them with a tick at the median.`);
+    ? "Until the simulated reviews are ready, the dashed lines show the expected recall curve and a quick estimate of the stop."
+    : `The line shows the median recall of the simulated reviews, and the grey band their ${span}. ` +
+      `The blue column covers the same percentiles of the point where reviews reached the target recall, ` +
+      `and the orange column the point where buscar stopped them. ` +
+      `The rows under the plot repeat both ranges, with a tick at the median.`);
 
   const saved = Math.max(0, 1 - stop.depth) * P.N;
   const gap = (stop.depth - target.depth) * P.N;
@@ -535,11 +550,11 @@ function render(P, curve, target, stop) {
   text("saved-sub", stop.depth >= 1
     ? "buscar is not expected to stop before every record is screened"
     : `${whole(saved / P.N)} of ${fmt(P.N)} records · ${hours(saved)}`);
-  text("cert-label", gap < 0 ? "Stops before the target" : "Screened after the target");
+  text("cert-label", gap < 0 ? "Stops before reaching the target" : "Screened after reaching the target");
   text("cert-value", fmt(Math.abs(gap)));
   text("cert-sub", gap < 0
-    ? "records before the ranking reaches the target recall"
-    : `${hours(gap)} spent certifying the target`);
+    ? "records before the median review reaches the target recall"
+    : `${hours(gap)} spent confirming the target`);
 
   const coverage = document.getElementById("coverage");
   const verdict = (cls, icon, message) => {
@@ -554,8 +569,8 @@ function render(P, curve, target, stop) {
     const se = Math.sqrt(nominal * P.alpha / stop.done);
     const met = Math.round(stop.coverage * stop.done);
     if (stop.coverage < nominal - 2 * se) {
-      verdict("warn", "⚠", `Only ${met} of ${stop.done} simulated reviews met the ${whole(P.tau)} target recall, ` +
-        `below the ${whole(nominal)} confidence level. buscar stops too early for this ranking.`);
+      verdict("warn", "⚠", `${met} of ${stop.done} simulated reviews met the ${whole(P.tau)} target recall, ` +
+        `fewer than the ${whole(nominal)} confidence level requires. With this ranking, buscar stops too early.`);
     } else {
       verdict("ok", "✓", `${met} of ${stop.done} simulated reviews met the ${whole(P.tau)} target recall ` +
         `(confidence level ${whole(nominal)}).`);
@@ -653,7 +668,7 @@ function describe() {
     ? `${fmt(100 * P.hardShare)}% hard to find at AUC ${P.hardAuc}`
     : "no hard-to-find records";
   document.getElementById("more-summary").textContent =
-    `σ ${P.sigma} · random sample of ${fmt(P.sample)} · criterion every ${fmt(P.step)} records · ${hard}`;
+    `σ ${P.sigma} · random sample of ${fmt(P.sample)} · test every ${fmt(P.step)} records · ${hard}`;
 }
 
 // Ranking settings fitted to the screenings of Repke et al. (2026), written by calibrate.py.
@@ -681,15 +696,15 @@ function annotate() {
   };
   const compare = (key, x, more) => {
     const s = standing(key, x);
-    if (s.below === 1) return set(key, `${more} than in every review in the evaluation`, true);
-    if (s.below + s.equal === 0) return set(key, `${more === "Higher" ? "Lower" : "Smaller"} than in every review in the evaluation`, true);
-    set(key, `${more} than in ${whole(s.below + s.equal / 2)} of reviews in the evaluation`);
+    if (s.below === 1) return set(key, `${more} than in every review in Repke et al. (2026)`, true);
+    if (s.below + s.equal === 0) return set(key, `${more === "Higher" ? "Lower" : "Smaller"} than in every review in Repke et al. (2026)`, true);
+    set(key, `${more} than in ${whole(s.below + s.equal / 2)} of reviews in Repke et al. (2026)`);
   };
   compare("auc", P.auc, "Higher");
   compare("sigma", P.sigma, "Larger");
   if (P.hardShare === 0) {
-    set("hardShare", `${whole(standing("hardShare", 0).equal)} of reviews in the evaluation had none`);
-    set("hardAuc", "No effect without hard-to-find records");
+    set("hardShare", `${whole(standing("hardShare", 0).equal)} of reviews in Repke et al. (2026) had none`);
+    set("hardAuc", "Has no effect while the share is 0");
   } else {
     compare("hardShare", P.hardShare, "Larger");
     compare("hardAuc", P.hardAuc, "Higher");
@@ -703,7 +718,7 @@ fetch(new URL("./reviews.json", import.meta.url))
     document.getElementById("reference").textContent =
       `The notes under the ranking inputs compare each value with ROC curves fitted to ` +
       `${data.rankings.length} simulated screenings of ${data.datasets} review datasets ` +
-      `in the evaluation of stopping methods by Repke et al. (2026), with each dataset weighted equally. ` +
+      `from the evaluation of stopping methods by Repke et al. (2026), with each dataset weighted equally. ` +
       `Each curve describes the ranking after that screening's random sample of 500 records. ` +
       `Reviews without a significant group of hard-to-find records count as having none, ` +
       `with the AUC for them equal to the main AUC.`;
