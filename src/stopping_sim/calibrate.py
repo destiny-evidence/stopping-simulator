@@ -100,10 +100,6 @@ def binormal_mu(auc: float, sigma: float = 1.0) -> float:
     return float(ndtri(auc)) * math.sqrt(1 + sigma**2)
 
 
-def binormal_auc(mu: float, sigma: float = 1.0) -> float:
-    return float(ndtr(mu / math.sqrt(1 + sigma**2)))
-
-
 def _ll(mass) -> float:
     return float(np.log(np.maximum(mass, 1e-300)).sum())
 
@@ -123,33 +119,54 @@ def fit_lehmann(c: np.ndarray, M: int) -> tuple[float, float]:
     return -r.fun, math.exp(r.x)
 
 
+AUC_BOUNDS = (0.5, 0.999)
+LOG_SIGMA_BOUNDS = (math.log(0.2), math.log(5))
+SHARE_BOUNDS = (0.0, 0.5)
+
+
 def fit_binormal(c: np.ndarray, M: int) -> tuple[float, float, float]:
-    """Log-likelihood, mu and sigma."""
+    """Log-likelihood, AUC and sigma."""
     lo, hi = _cells(c, M)
+
+    def nll(x):
+        sigma = math.exp(x[1])
+        return -_ll(binormal_mass(lo, hi, binormal_mu(x[0], sigma), sigma))
+
     r = optimize.minimize(
-        lambda x: -_ll(binormal_mass(lo, hi, x[0], math.exp(x[1]))),
-        x0=[2.0, 0.0],
-        bounds=[(-2, 12), (-3, 3)],
+        nll,
+        x0=[0.9, 0.0],
+        bounds=[AUC_BOUNDS, LOG_SIGMA_BOUNDS],
         method="L-BFGS-B",
     )
     return -r.fun, r.x[0], math.exp(r.x[1])
 
 
 def fit_mixture(
-    c: np.ndarray, M: int, mu_hard: float, binormal: tuple[float, float, float]
+    c: np.ndarray, M: int, hard_auc: float, binormal: tuple[float, float, float]
 ) -> tuple[float, float, float, float]:
-    """Log-likelihood, mu, sigma and share, given the hard group's mu.
+    """Log-likelihood, AUC, sigma and share, given the hard group's AUC.
 
     `binormal` is the fit with no hard group, which the mixture nests at share 0.
+    The share is at most one half, so the hard group is the smaller one.
     """
     lo, hi = _cells(c, M)
-    ll0, mu0, sigma0 = binormal
-    best = (ll0, mu0, sigma0, 0.0)
-    for x0 in ([mu0, math.log(sigma0), 0.02], [mu0 + 0.5, math.log(sigma0), 0.15]):
+    mu_hard = binormal_mu(hard_auc)
+
+    def nll(x):
+        sigma = math.exp(x[1])
+        mu = binormal_mu(x[0], sigma)
+        return -_ll(mixture_mass(lo, hi, mu, sigma, x[2], mu_hard))
+
+    ll0, auc0, sigma0 = binormal
+    best = (ll0, auc0, sigma0, 0.0)
+    for x0 in (
+        [auc0, math.log(sigma0), 0.02],
+        [(auc0 + 1) / 2, math.log(sigma0), 0.15],
+    ):
         r = optimize.minimize(
-            lambda x: -_ll(mixture_mass(lo, hi, x[0], math.exp(x[1]), x[2], mu_hard)),
+            nll,
             x0=x0,
-            bounds=[(-2, 12), (-3, 3), (0, 0.9)],
+            bounds=[AUC_BOUNDS, LOG_SIGMA_BOUNDS, SHARE_BOUNDS],
             method="L-BFGS-B",
         )
         if -r.fun > best[0]:
@@ -163,10 +180,7 @@ def fit_all(rankings: list[Ranking]) -> tuple[list[dict], list[dict]]:
     for r in rankings:
         c, M = r.counts()
         base.append((c, M, fit_lehmann(c, M), fit_binormal(c, M)))
-    mixtures = {
-        h: [fit_mixture(c, M, binormal_mu(h), b) for c, M, _, b in base]
-        for h in HARD_AUCS
-    }
+    mixtures = {h: [fit_mixture(c, M, h, b) for c, M, _, b in base] for h in HARD_AUCS}
     profile = [
         {
             "hard_auc": h,
@@ -189,10 +203,10 @@ def fit_all(rankings: list[Ranking]) -> tuple[list[dict], list[dict]]:
                 "auc_empirical": 1 - float(np.mean(c)) / M,
                 "lehmann_auc": leh[1] / (1 + leh[1]),
                 "lehmann_ll": leh[0],
-                "binormal_auc": binormal_auc(bn[1], bn[2]),
+                "binormal_auc": bn[1],
                 "binormal_sigma": bn[2],
                 "binormal_ll": bn[0],
-                "mixture_auc": binormal_auc(mix[1], mix[2]),
+                "mixture_auc": mix[1],
                 "mixture_sigma": mix[2],
                 "mixture_share": mix[3],
                 "mixture_hard_auc": best,
