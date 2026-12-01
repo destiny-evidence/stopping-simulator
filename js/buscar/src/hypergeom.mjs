@@ -3,9 +3,9 @@
 
 // log Gamma(x) for x >= 0.5 (Lanczos, g = 7).
 const LANCZOS = [
-  0.99999999999980993, 676.5203681218851, -1259.1392167224028,
-  771.32342877765313, -176.61502916214059, 12.507343278686905,
-  -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
+  0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+  -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6,
+  1.5056327351493116e-7,
 ];
 
 /**
@@ -41,14 +41,14 @@ export function hypergeomLogcdf(k, M, K, n) {
   const hi = Math.min(K, n);
   if (k < lo) return -Infinity;
   if (k >= hi) return 0;
-  const mode = Math.floor((n + 1) * (K + 1) / (M + 2));
+  const mode = Math.floor(((n + 1) * (K + 1)) / (M + 2));
   if (k < mode) {
     // Terms decrease from k downwards.
     const logT = logComb(K, k) + logComb(M - K, n - k) - logComb(M, n);
     let total = 1;
     let t = 1;
     for (let i = k; i > lo; i--) {
-      t *= i * (M - K - n + i) / ((K - i + 1) * (n - i + 1));
+      t *= (i * (M - K - n + i)) / ((K - i + 1) * (n - i + 1));
       total += t;
       if (t < total * 1e-17) break;
     }
@@ -60,7 +60,7 @@ export function hypergeomLogcdf(k, M, K, n) {
   let total = 1;
   let t = 1;
   for (let i = j; i < hi; i++) {
-    t *= (K - i) * (n - i) / ((i + 1) * (M - K - n + i + 1));
+    t *= ((K - i) * (n - i)) / ((i + 1) * (M - K - n + i + 1));
     total += t;
     if (t < total * 1e-17) break;
   }

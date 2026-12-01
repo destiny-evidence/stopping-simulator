@@ -12,7 +12,10 @@ export function makeRng(seed) {
     z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35);
     return (z ^ (z >>> 16)) >>> 0;
   };
-  let a = split(), b = split(), c = split(), d = split();
+  let a = split(),
+    b = split(),
+    c = split(),
+    d = split();
   return () => {
     const t = (((a + b) >>> 0) + d) >>> 0;
     d = (d + 1) >>> 0;
@@ -41,7 +44,8 @@ export function binomial(rng, n, p) {
   if (n === 1) return rng() < p ? 1 : 0;
   if (p > 0.5) return n - binomial(rng, n, 1 - p);
   if (n * p < 10) {
-    let x = 0, y = 0;
+    let x = 0,
+      y = 0;
     const c = Math.log2(1 - p);
     if (!c) return 0;
     for (;;) {
@@ -65,7 +69,7 @@ export function binomial(rng, n, p) {
     const u = rng() - 0.5;
     const us = 0.5 - Math.abs(u);
     if (us === 0) continue;
-    const k = Math.floor((2 * a / us + b) * u + c);
+    const k = Math.floor(((2 * a) / us + b) * u + c);
     if (k < 0 || k > n) continue;
     let v = rng();
     if (us >= 0.07 && v <= vr) return k;
@@ -85,7 +89,10 @@ const openUniform = (rng) => {
 function groups(roc, R) {
   if (roc.share === undefined) return [[roc, R]];
   const hard = Math.floor(roc.share * R + 0.5);
-  return [[roc.hard, hard], [roc.main, R - hard]];
+  return [
+    [roc.hard, hard],
+    [roc.main, R - hard],
+  ];
 }
 
 // Smallest number of relevant records giving recall of at least tau.
@@ -119,7 +126,8 @@ export function sampleRelevantPositions(N, p, roc, rng) {
 
 // Number of positions below n.
 function countBelow(positions, n) {
-  let lo = 0, hi = positions.length;
+  let lo = 0,
+    hi = positions.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
     if (positions[mid] < n) lo = mid + 1;

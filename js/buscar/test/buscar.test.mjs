@@ -40,7 +40,14 @@ for (const s of fixtures.sequences) {
   });
   test(`${s.name}: retrospectiveH0`, () => {
     for (const r of s.retrospective_h0) {
-      const got = retrospectiveH0(labels, s.N, r.recall_target, 1, r.batch_size, r.confidence_level);
+      const got = retrospectiveH0(
+        labels,
+        s.N,
+        r.recall_target,
+        1,
+        r.batch_size,
+        r.confidence_level,
+      );
       assert.deepEqual(got.batchSizes, r.batch_sizes, `target=${r.recall_target} batch sizes`);
       closeAll(got.p, r.p, `target=${r.recall_target} p`);
     }

@@ -10,7 +10,7 @@ export function normCdf(x) {
   if (a > 37) {
     c = 0;
   } else if (a < 7.07106781186547) {
-    const e = Math.exp(-a * a / 2);
+    const e = Math.exp((-a * a) / 2);
     let num = 3.52624965998911e-2 * a + 0.700383064443688;
     num = num * a + 6.37396220353165;
     num = num * a + 33.912866078383;
@@ -24,9 +24,9 @@ export function normCdf(x) {
     den = den * a + 637.333633378831;
     den = den * a + 793.826512519948;
     den = den * a + 440.413735824752;
-    c = e * num / den;
+    c = (e * num) / den;
   } else {
-    const e = Math.exp(-a * a / 2);
+    const e = Math.exp((-a * a) / 2);
     let b = a + 0.65;
     b = a + 4 / b;
     b = a + 3 / b;
@@ -38,10 +38,11 @@ export function normCdf(x) {
 }
 
 export function normPdf(x) {
-  return Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+  return Math.exp((-x * x) / 2) / Math.sqrt(2 * Math.PI);
 }
 
 // Inverse standard normal CDF (Wichura 1988, AS241), as in Python's statistics module.
+// biome-ignore format: the coefficients keep the layout and digits of AS241.
 export function normInv(p) {
   const q = p - 0.5;
   if (Math.abs(q) <= 0.425) {
@@ -129,15 +130,14 @@ export function binormal(mu, sigma = 1) {
     fprAt: (tpr) => normCdf(sigma * normInv(tpr) - mu),
   };
 }
-binormal.fromAuc = (auc, sigma = 1) =>
-  binormal(normInv(auc) * Math.sqrt(1 + sigma ** 2), sigma);
+binormal.fromAuc = (auc, sigma = 1) => binormal(normInv(auc) * Math.sqrt(1 + sigma ** 2), sigma);
 
 const roundHalfUp = (x) => Math.floor(x + 0.5);
 
 // FPR values at which the plug-in criterion is evaluated.
 export function fprGrid() {
   const values = [];
-  for (let i = 0; i <= 200; i++) values.push(10 ** (-6 + 6 * i / 200));
+  for (let i = 0; i <= 200; i++) values.push(10 ** (-6 + (6 * i) / 200));
   for (let i = 0; i <= 300; i++) values.push(i / 300);
   return [...new Set(values)].sort((a, b) => a - b);
 }
@@ -153,7 +153,7 @@ export function largeRLimit(p, roc, tau) {
     const g = roc.tpr(f);
     const s = roc.slope(f);
     const x = p * g + (1 - p) * f;
-    return s / (p * s + 1 - p) * (1 - x) < g * (1 - tau) / tau;
+    return (s / (p * s + 1 - p)) * (1 - x) < (g * (1 - tau)) / tau;
   };
   const grid = fprGrid();
   let prev = 0;
