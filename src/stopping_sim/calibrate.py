@@ -35,7 +35,8 @@ class Ranking:
     """Screening order of one simulated review.
 
     `positions` are the 0-based positions of the relevant records among the N
-    records screened after the random start.
+    records screened after the random start, and `start_positions` their
+    positions within the random start.
     """
 
     dataset: str
@@ -44,6 +45,7 @@ class Ranking:
     start_relevant: int
     N: int
     positions: list[int]
+    start_positions: list[int]
 
     def counts(self) -> tuple[np.ndarray, int]:
         """Irrelevant records above each relevant record, and all irrelevant records."""
@@ -70,6 +72,7 @@ def load(root: Path) -> list[Ranking]:
                     start_relevant=sum(labels[:start]),
                     N=len(ranked),
                     positions=[i for i, y in enumerate(ranked) if y],
+                    start_positions=[i for i, y in enumerate(labels[:start]) if y],
                 )
             )
     return out

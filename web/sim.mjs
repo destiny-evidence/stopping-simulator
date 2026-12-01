@@ -98,28 +98,46 @@ function groups(roc, R) {
 // Smallest number of relevant records giving recall of at least tau.
 export const targetCount = (R, tau) => Math.ceil(tau * R - 1e-9);
 
-// Screening positions (0-based) of the relevant records in one simulated ranking.
-export function sampleRelevantPositions(N, p, roc, rng) {
+// Screening positions (0-based) of the relevant records in one simulated review.
+// The first `sample` records are a uniform random sample and the rest are ranked;
+// the records left after the sample are ranked by the same curve.
+export function sampleRelevantPositions(N, p, roc, rng, sample = 0) {
   const R = Math.floor(N * p + 0.5);
-  const fs = new Float64Array(R);
+  let fs = new Float64Array(R);
   let filled = 0;
   for (const [curve, count] of groups(roc, R)) {
     for (let j = 0; j < count; j++) {
       fs[filled++] = Math.min(1, Math.max(0, curve.fprAt(openUniform(rng))));
     }
   }
+  const head = [];
+  if (sample > 0) {
+    // Selection sampling of `sample` of the N records, relevant ones first.
+    const ranked = [];
+    for (let j = 0; j < R; j++) {
+      if (rng() * (N - j) < sample - head.length) head.push(j);
+      else ranked.push(fs[j]);
+    }
+    fs = Float64Array.from(ranked);
+    const r0 = head.length;
+    head.length = 0;
+    for (let t = 0; t < sample; t++) {
+      if (rng() * (sample - t) < r0 - head.length) head.push(t);
+    }
+  }
   fs.sort();
-  const positions = new Int32Array(R);
-  let remaining = N - R;
+  const positions = new Int32Array(head.length + fs.length);
+  positions.set(head);
+  let remaining = N - sample - fs.length;
   let above = 0;
   let prev = 0;
-  for (let i = 0; i < R; i++) {
+  for (let i = 0; i < fs.length; i++) {
     const q = prev >= 1 ? 0 : Math.min(1, Math.max(0, (fs[i] - prev) / (1 - prev)));
     const c = binomial(rng, remaining, q);
     above += c;
     remaining -= c;
     prev = fs[i];
-    positions[i] = above + i;
+    positions[head.length + i] = sample + above + i;
   }
   return positions;
 }
@@ -158,12 +176,13 @@ export function minLogP(positions, n, N, tau, stopBelow = -Infinity) {
 export const defaultStep = (N) => Math.max(1, Math.ceil(N / 500));
 
 // Records screened and relevant records found when the criterion first rejects,
-// and records screened when the target recall was reached.
-export function stopPoint(positions, N, tau, alpha, step) {
+// and records screened when the target recall was reached. The criterion is
+// applied after the first `sample` records, then after every `step` records.
+export function stopPoint(positions, N, tau, alpha, step, sample = 0) {
   const need = targetCount(positions.length, tau);
   const target = need > 0 ? positions[need - 1] + 1 : 0;
   const logAlpha = Math.log(alpha);
-  for (let n = step; ; n += step) {
+  for (let n = sample || step; ; n += step) {
     if (n > N) n = N;
     if (minLogP(positions, n, N, tau, logAlpha) < logAlpha) {
       return { screened: n, found: countBelow(positions, n), target };

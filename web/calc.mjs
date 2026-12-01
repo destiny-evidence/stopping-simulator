@@ -144,9 +144,12 @@ export function fprGrid() {
   return [...new Set(values)].sort((a, b) => a - b);
 }
 
-// Depth at which the ranking reaches recall tau.
-export function oracle(p, roc, tau) {
-  return { depth: p * tau + (1 - p) * roc.fprAt(tau), recall: tau };
+// Depth at which the expected recall reaches tau, after a random sample of
+// the first share d0 of the records.
+export function oracle(p, roc, tau, d0 = 0) {
+  if (tau <= d0) return { depth: tau, recall: tau };
+  const t = (tau - d0) / (1 - d0);
+  return { depth: d0 + (1 - d0) * (p * t + (1 - p) * roc.fprAt(t)), recall: tau };
 }
 
 // Stopping point of the criterion as the number of relevant records grows.
@@ -176,15 +179,26 @@ export function largeRLimit(p, roc, tau) {
   return { depth: 1, recall: 1 };
 }
 
-// First grid depth at which buscar's test rejects on the expected recall curve.
-export function pluginStop(N, p, roc, tau, alpha) {
+// Grid points spanning the random sample in the plug-in criterion.
+const SAMPLE_POINTS = 50;
+
+// First grid depth at which buscar's test rejects on the expected recall curve,
+// applied from the end of a random sample of the first `sample` records.
+export function pluginStop(N, p, roc, tau, alpha, sample = 0) {
   const R = N * p;
+  const d0 = sample / N;
   const fs = fprGrid();
-  const g = fs.map((f) => roc.tpr(f));
-  const d = fs.map((f, i) => N * (p * g[i] + (1 - p) * f));
+  const head = sample
+    ? Array.from({ length: SAMPLE_POINTS }, (_, i) => (d0 * i) / SAMPLE_POINTS)
+    : [];
+  const g = [...head, ...fs.map((f) => d0 + (1 - d0) * roc.tpr(f))];
+  const d = [
+    ...head.map((x) => N * x),
+    ...fs.map((f) => sample + (N - sample) * (p * roc.tpr(f) + (1 - p) * f)),
+  ];
   const r = g.map((gi) => roundHalfUp(R * gi));
   const logAlpha = Math.log(alpha);
-  for (let j = 1; j < fs.length; j++) {
+  for (let j = Math.max(1, head.length); j < g.length; j++) {
     const rSeen = r[j];
     const kTotal = Math.floor(rSeen / tau + 1);
     for (let i = 0; i < j; i++) {
@@ -234,10 +248,12 @@ export function makeRoc(model, auc, sigma = 1, hardShare = 0, hardAuc = 0.5) {
   return mixture(main, hard, hardShare);
 }
 
-// Expected recall curve as [depth, recall] pairs.
-export function recallCurve(p, roc) {
-  return fprGrid().map((f) => {
+// Expected recall curve as [depth, recall] pairs, after a random sample of
+// the first share d0 of the records.
+export function recallCurve(p, roc, d0 = 0) {
+  const ranked = fprGrid().map((f) => {
     const g = roc.tpr(f);
-    return [p * g + (1 - p) * f, g];
+    return [d0 + (1 - d0) * (p * g + (1 - p) * f), d0 + (1 - d0) * g];
   });
+  return d0 > 0 ? [[0, 0], ...ranked] : ranked;
 }

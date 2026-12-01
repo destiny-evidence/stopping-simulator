@@ -26,16 +26,16 @@ test("hypergeometric log-CDF matches", () => {
 });
 
 for (const c of fixtures.cases) {
-  const label = `${c.model} auc=${c.auc} sigma=${c.sigma} N=${c.N} p=${c.p} hard=${c.hard_share}@${c.hard_auc}`;
+  const label = `${c.model} auc=${c.auc} sigma=${c.sigma} N=${c.N} p=${c.p} hard=${c.hard_share}@${c.hard_auc} sample=${c.sample}`;
   test(label, () => {
     const roc = makeRoc(c.model, c.auc, c.sigma, c.hard_share, c.hard_auc);
     c.probes.forEach((f, i) => {
       close(roc.tpr(f), c.tpr[i], 1e-9, `tpr(${f})`);
       close(roc.slope(f), c.slope[i], 1e-7, `slope(${f})`);
     });
-    close(oracle(c.p, roc, c.tau).depth, c.oracle.depth, 1e-9, "oracle");
+    close(oracle(c.p, roc, c.tau, c.sample / c.N).depth, c.oracle.depth, 1e-9, "oracle");
     close(largeRLimit(c.p, roc, c.tau).depth, c.limit.depth, 1e-7, "limit");
-    const stop = pluginStop(c.N, c.p, roc, c.tau, c.alpha);
+    const stop = pluginStop(c.N, c.p, roc, c.tau, c.alpha, c.sample);
     assert.equal(stop.index, c.plugin.index, "plug-in grid index");
     close(stop.depth, c.plugin.depth, 1e-9, "plug-in depth");
   });
@@ -47,7 +47,7 @@ test("simulated criterion matches", () => {
     sq.checks.forEach((n, i) => {
       close(minLogP(pos, n, sq.N, sq.tau), sq.min_log_p[i], 1e-9, `n=${n}`);
     });
-    assert.deepEqual(stopPoint(pos, sq.N, sq.tau, sq.alpha, sq.step), sq.stop);
+    assert.deepEqual(stopPoint(pos, sq.N, sq.tau, sq.alpha, sq.step, sq.sample), sq.stop);
   }
 });
 
@@ -84,4 +84,28 @@ test("simulated relevant positions follow the expected recall curve", () => {
     total += pos.filter((q) => q < depth * N).length / pos.length;
   }
   close(total / 200, roc.tpr(lo), 0.01, "mean recall at 20% depth");
+});
+
+test("simulated relevant positions follow the expected recall curve after a random sample", () => {
+  const roc = makeRoc("binormal", 0.9);
+  const rng = makeRng(11);
+  const [N, p, sample] = [20000, 0.02, 2000];
+  const d0 = sample / N;
+  const depths = [0.05, 0.3];
+  const totals = [0, 0];
+  for (let i = 0; i < 200; i++) {
+    const pos = sampleRelevantPositions(N, p, roc, rng, sample);
+    depths.forEach((d, j) => {
+      totals[j] += pos.filter((q) => q < d * N).length / pos.length;
+    });
+  }
+  close(totals[0] / 200, 0.05, 0.03, "mean recall inside the sample");
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const m = (lo + hi) / 2;
+    if (d0 + (1 - d0) * (p * roc.tpr(m) + (1 - p) * m) < depths[1]) lo = m;
+    else hi = m;
+  }
+  close(totals[1] / 200, d0 + (1 - d0) * roc.tpr(lo), 0.01, "mean recall after the sample");
 });

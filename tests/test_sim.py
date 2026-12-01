@@ -46,3 +46,29 @@ def test_positions_follow_expected_recall_curve():
         for pos in (sim.sample_relevant_positions(N, p, roc, rng) for _ in range(200))
     ]
     assert math.isclose(sum(recalls) / len(recalls), roc.tpr(lo), rel_tol=0.01)
+
+
+def test_positions_follow_expected_recall_curve_after_random_sample():
+    roc = theory.Binormal.from_auc(0.9)
+    rng = random.Random(3)
+    N, p, sample = 20000, 0.02, 2000
+    d0 = sample / N
+    runs = [sim.sample_relevant_positions(N, p, roc, rng, sample) for _ in range(200)]
+
+    def mean_recall(depth: float) -> float:
+        return sum(sum(q < depth * N for q in pos) / len(pos) for pos in runs) / 200
+
+    assert math.isclose(mean_recall(0.05), 0.05, rel_tol=0.03)
+    lo, hi = 0.0, 1.0
+    for _ in range(60):
+        m = (lo + hi) / 2
+        x = d0 + (1 - d0) * (p * roc.tpr(m) + (1 - p) * m)
+        lo, hi = (m, hi) if x < 0.3 else (lo, m)
+    assert math.isclose(mean_recall(0.3), d0 + (1 - d0) * roc.tpr(lo), rel_tol=0.01)
+
+
+def test_stop_point_checks_from_the_end_of_the_sample():
+    positions = list(range(0, 1000, 50))
+    run = sim.stop_point(positions, 1000, 0.5, 0.5, 7, sample=300)
+    assert run.screened >= 300
+    assert (run.screened - 300) % 7 == 0 or run.screened == 1000

@@ -129,6 +129,10 @@ def round_half_up(x: float) -> int:
     return math.floor(x + 0.5)
 
 
+# Grid points spanning the random sample in the plug-in criterion.
+SAMPLE_POINTS = 50
+
+
 def fpr_grid() -> list[float]:
     """FPR values at which the plug-in criterion is evaluated."""
     geo = [10 ** (-6 + 6 * i / 200) for i in range(201)]
@@ -136,9 +140,16 @@ def fpr_grid() -> list[float]:
     return sorted(set(geo + lin))
 
 
-def oracle(p: float, roc: Roc, tau: float) -> Estimate:
-    """Depth at which the ranking reaches recall tau."""
-    return Estimate(p * tau + (1 - p) * roc.fpr_at(tau), tau)
+def oracle(p: float, roc: Roc, tau: float, d0: float = 0.0) -> Estimate:
+    """Depth at which the expected recall reaches tau.
+
+    The first share d0 of the records is a random sample with expected recall
+    equal to its depth, and the ranking covers the records left after it.
+    """
+    if tau <= d0:
+        return Estimate(tau, tau)
+    t = (tau - d0) / (1 - d0)
+    return Estimate(d0 + (1 - d0) * (p * t + (1 - p) * roc.fpr_at(t)), tau)
 
 
 def large_r_limit(p: float, roc: Roc, tau: float) -> Estimate:
@@ -203,21 +214,27 @@ def hypergeom_logcdf(k: int, M: int, K: int, n: int) -> float:
 
 
 def plugin_stop(
-    N: int, p: float, roc: Roc, tau: float, alpha: float
+    N: int, p: float, roc: Roc, tau: float, alpha: float, sample: int = 0
 ) -> tuple[Estimate, int]:
     """First grid depth at which buscar's test rejects on the expected recall curve.
 
+    The first `sample` records are a random sample, with recall growing linearly,
+    and the criterion is applied from the end of the sample onwards.
     Each window [d_i, d_j] is tested as a sample from the urn of the window plus
     the unscreened records, as in `buscarpy.calculate_h0`.
     Returns the estimate and its grid index (-1 if the test never rejects).
     """
     R = N * p
+    d0 = sample / N
     fs = fpr_grid()
-    g = [roc.tpr(f) for f in fs]
-    d = [N * (p * gi + (1 - p) * f) for gi, f in zip(g, fs, strict=True)]
+    head = [d0 * i / SAMPLE_POINTS for i in range(SAMPLE_POINTS)] if sample else []
+    g = head + [d0 + (1 - d0) * roc.tpr(f) for f in fs]
+    d = [N * x for x in head] + [
+        sample + (N - sample) * (p * roc.tpr(f) + (1 - p) * f) for f in fs
+    ]
     r = [round_half_up(R * gi) for gi in g]
     log_alpha = math.log(alpha)
-    for j in range(1, len(fs)):
+    for j in range(max(1, len(head)), len(g)):
         r_seen = r[j]
         k_total = math.floor(r_seen / tau + 1)
         for i in range(j):

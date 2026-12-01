@@ -47,6 +47,7 @@
   <label>Target recall (%)<input name="tau" type="number" min="50" max="99.5" step="0.5" value="95"></label>
   <label>Confidence level (%)<input name="conf" type="number" min="50" max="99.9" step="0.5" value="95"></label>
   <label>Screening rate (records/hour)<input name="rate" type="number" min="1" step="10" value="100"></label>
+  <label>Random sample screened first (records)<input name="sample" type="number" min="0" step="100" value="500"></label>
   <label>Criterion applied every (records)<input name="step" type="number" min="1" step="1" placeholder="N / 500"></label>
   <fieldset>
     <legend>Hard-to-find relevant records</legend>
@@ -85,6 +86,10 @@
 
 <p class="caveat">
   The ranking is a fixed model with the binormal ROC curve given by these settings.
+  When a random sample is screened first, the model ranks the records left after it,
+  and the ranking settings describe that ranking.
+  The settings stay the same whatever the size of the sample,
+  so the estimates leave out the better ranking that a larger training sample usually gives.
   Stopping points come from simulated reviews ranked by that model,
   with the criterion applied as in buscarpy after every batch of records.
   Until the simulations finish, the page shows a quick estimate that applies the criterion
@@ -112,6 +117,7 @@ function read() {
     N, p: +v.prev / 100, model: "binormal", auc: +v.auc, sigma: +v.sigma,
     tau: +v.tau / 100, alpha: 1 - +v.conf / 100, rate: +v.rate,
     step: Math.round(+v.step) || defaultStep(N),
+    sample: Math.min(Math.round(+v.sample) || 0, N),
     hardShare: +v.hardShare / 100, hardAuc: +v.hardAuc,
   };
 }
@@ -143,6 +149,11 @@ function draw(P, curve, target, stop) {
     (d > 0.8
       ? `<text x="${x(d) - 5}" y="${y(0) - 8 - dy}" text-anchor="end" style="fill:${colour}">${text}</text>`
       : `<text x="${x(d) + 5}" y="${y(0) - 8 - dy}" style="fill:${colour}">${text}</text>`);
+  const d0 = P.sample / P.N;
+  const sampleBand = d0 > 0
+    ? `<rect x="${x(0)}" y="${y(1)}" width="${x(d0) - x(0)}" height="${y(0) - y(1)}" fill="#999" opacity="0.12"/>` +
+      `<text x="${x(0) + 5}" y="${y(0.85)}">random sample</text>`
+    : "";
   const band = (b, colour) => b.quick ? "" :
     `<rect x="${x(b.lo)}" y="${y(1)}" width="${Math.max(1, x(b.hi) - x(b.lo))}" height="${y(0) - y(1)}" fill="${colour}" opacity="0.15"/>`;
   const curveBand = curve.quick ? "" :
@@ -151,6 +162,7 @@ function draw(P, curve, target, stop) {
     ticks.map((t) => `<line x1="${x(0)}" x2="${x(1)}" y1="${y(t)}" y2="${y(t)}" stroke="#eee"/>` +
       `<text x="${x(0) - 8}" y="${y(t) + 4}" text-anchor="end">${t * 100}%</text>` +
       `<text x="${x(t)}" y="${y(0) + 18}" text-anchor="middle">${fmt(t * P.N)}</text>`).join("") +
+    sampleBand +
     band(target, "var(--oracle)") +
     band(stop, "var(--stop)") +
     curveBand +
@@ -251,6 +263,7 @@ function render(P, curve, target, stop) {
     row(["Relevant records (R)", fmt(R), "", "", ""]),
     stepRow("Screen everything", 1, 1, P),
   ];
+  if (P.sample > 0) rows.push(stepRow("Random sample (expected recall)", P.sample / P.N, P.sample / P.N, P));
   if (target.quick) {
     rows.push(stepRow("Target recall reached (expected curve)", target.depth, target.recall, P));
     rows.push(stepRow("Criterion stops (quick estimate)", stop.depth, stop.recall, P));
@@ -264,7 +277,8 @@ function render(P, curve, target, stop) {
 
   document.getElementById("status").textContent = stop.quick
     ? "Simulating reviews…"
-    : `Based on ${stop.done} of ${RUNS} simulated reviews, with the criterion applied every ${fmt(P.step)} records.`;
+    : `Based on ${stop.done} of ${RUNS} simulated reviews, with the criterion applied ` +
+      (P.sample > 0 ? `after the random sample and every ${fmt(P.step)} records from there.` : `every ${fmt(P.step)} records.`);
 
   const coverage = document.getElementById("coverage");
   if (stop.quick) {
@@ -307,12 +321,13 @@ function update() {
   const P = read();
   if (!(P.N > 0 && P.p > 0 && P.p < 1 && P.auc > 0.5 && P.auc < 1 && P.alpha > 0 && P.alpha < 1 &&
     P.tau > 0 && P.tau < 1 && P.rate > 0 && P.hardShare >= 0 && P.hardShare < 1 &&
-    P.hardAuc > 0 && P.hardAuc < 1)) return;
+    P.hardAuc > 0 && P.hardAuc < 1 && P.sample >= 0 && P.sample <= P.N)) return;
   const roc = makeRoc(P.model, P.auc, P.sigma, P.hardShare, P.hardAuc);
-  const orc = oracle(P.p, roc, P.tau);
-  const quick = pluginStop(P.N, P.p, roc, P.tau, P.alpha);
+  const d0 = P.sample / P.N;
+  const orc = oracle(P.p, roc, P.tau, d0);
+  const quick = pluginStop(P.N, P.p, roc, P.tau, P.alpha, P.sample);
   render(P,
-    { quick: true, median: recallCurve(P.p, roc) },
+    { quick: true, median: recallCurve(P.p, roc, d0) },
     { quick: true, depth: orc.depth, recall: orc.recall },
     { quick: true, depth: quick.depth, recall: quick.recall });
   drawHistogram(P, null);
@@ -419,6 +434,7 @@ fetch(new URL("./reviews.json", import.meta.url))
       `The notes under the ranking inputs compare each value with ROC curves fitted to ` +
       `${data.rankings.length} simulated screenings of ${data.datasets} review datasets ` +
       `in the evaluation of stopping methods by Repke et al. (2026), with each dataset weighted equally. ` +
+      `Each curve describes the ranking after that screening's random sample of 500 records. ` +
       `Reviews without a significant group of hard-to-find records count as having none, ` +
       `with the AUC for them equal to the main AUC.`;
     annotate();
