@@ -1,7 +1,7 @@
 // Closed-form and plug-in estimates of screening effort under the buscar criterion.
 // Mirrors src/stopping_sim/theory.py; tests/js/calc.test.mjs checks the two agree.
-// web/buscar links to the buscar package in js/buscar/src.
-import { hypergeomLogcdf } from "./buscar/hypergeom.mjs";
+// ../buscar links to the buscar package in js/buscar/src.
+import { hypergeomLogcdf } from "../buscar/hypergeom.mjs";
 
 // Standard normal CDF (Hart 1968, as given by West 2005).
 export function normCdf(x) {
