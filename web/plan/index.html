@@ -314,6 +314,8 @@ function draw(P, curve, target, stop) {
   const yTicks = [0, 0.25, 0.5, 0.75, 1];
   const dash = curve.quick ? "5 4" : "";
 
+  const column = (b, colour, opacity) => b.lo === undefined ? "" :
+    `<rect x="${x(b.lo)}" y="${y(1)}" width="${Math.max(1, x(b.hi) - x(b.lo))}" height="${plotH}" fill="${colour}" opacity="${opacity}"/>`;
   const lane = (l, i) => {
     const cy = lanesTop + i * laneH + laneH / 2;
     const range = l.lo === undefined ? "" :
@@ -337,7 +339,9 @@ function draw(P, curve, target, stop) {
     xTicks.map((t) => `<line x1="${x(t)}" x2="${x(t)}" y1="${y(1)}" y2="${axisY}" stroke="var(--grid)"/>` +
       `<text x="${x(t)}" y="${axisY + 14}" text-anchor="${t === 0 ? "start" : t === 1 ? "end" : "middle"}">${fmt(t * P.N)}</text>`).join("") +
     (d0 > 0 ? `<rect x="${x(0)}" y="${y(1)}" width="${x(d0) - x(0)}" height="${plotH}" fill="var(--sample)" opacity="0.12"/>` : "") +
-    (curve.quick ? "" : `<polygon points="${path(curve.hi)} ${path([...curve.lo].reverse())}" fill="var(--curve)" opacity="0.14"/>`) +
+    column(target, "var(--target)", 0.15) +
+    column(stop, "var(--stop)", 0.2) +
+    (curve.quick ? "" : `<polygon points="${path(curve.hi)} ${path([...curve.lo].reverse())}" fill="var(--curve)" opacity="0.28"/>`) +
     `<line x1="${x(0)}" x2="${x(1)}" y1="${y(P.tau)}" y2="${y(P.tau)}" stroke="var(--muted)" stroke-dasharray="4 4"/>` +
     `<text x="${x(d0) + 6}" y="${y(P.tau) - 5}">target recall</text>` +
     `<line x1="${x(target.depth)}" x2="${x(target.depth)}" y1="${y(0)}" y2="${y(1)}" stroke="var(--target)" stroke-width="1.5" stroke-dasharray="${dash}"/>` +
@@ -522,8 +526,8 @@ function render(P, curve, target, stop) {
   text("chart-caption", stop.quick
     ? "Dashed lines come from the expected recall curve until the simulated reviews are ready."
     : `The line is the median recall of the simulated reviews and the grey band spans the ${span}. ` +
-      `The rows below show the same range for where reviews reached the target and where buscar stopped, ` +
-      `with a tick at the median.`);
+      `The blue and orange columns span the same range for where reviews reached the target and where buscar stopped, ` +
+      `and the rows below the plot repeat them with a tick at the median.`);
 
   const saved = Math.max(0, 1 - stop.depth) * P.N;
   const gap = (stop.depth - target.depth) * P.N;
