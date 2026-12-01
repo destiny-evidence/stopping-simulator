@@ -22,6 +22,10 @@ run = "uv run python -m stopping_sim.fixtures tests/fixtures/theory.json"
 description = "Download the Zenodo stopping-evaluation results to data/"
 run = "uv run python -m stopping_sim.fetch data/zenodo-18303280"
 
+[tasks.calibrate]
+description = "Fit ROC curves to the Zenodo rankings, writing calibration/"
+run = "uv run python -m stopping_sim.calibrate data/zenodo-18303280 calibration"
+
 [tasks.serve]
 description = "Serve the calculator at http://localhost:8000"
 run = "uv run python -m http.server -d web 8000"
