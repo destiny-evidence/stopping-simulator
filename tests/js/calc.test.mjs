@@ -4,14 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import {
-  fprGrid,
-  hypergeomLogcdf,
-  largeRLimit,
-  makeRoc,
-  oracle,
-  pluginStop,
-} from "../../web/calc.mjs";
+import { hypergeomLogcdf } from "../../js/buscar/src/hypergeom.mjs";
+import { fprGrid, largeRLimit, makeRoc, oracle, pluginStop } from "../../web/calc.mjs";
 import { binomial, makeRng, minLogP, sampleRelevantPositions, stopPoint } from "../../web/sim.mjs";
 
 const fixtures = JSON.parse(

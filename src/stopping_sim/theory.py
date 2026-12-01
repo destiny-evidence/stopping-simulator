@@ -3,7 +3,8 @@
 Screening follows a fixed ranking whose quality is described by a ROC curve.
 Depths are fractions of the N records; recalls are fractions of the R = N * p
 relevant records.
-`web/calc.mjs` mirrors this module line by line, and
+`web/calc.mjs` mirrors this module line by line, except `hypergeom_logcdf`,
+which is mirrored in `js/buscar/src/hypergeom.mjs`.
 `tests/fixtures/theory.json` written by `stopping_sim.fixtures` checks the two
 against each other.
 """

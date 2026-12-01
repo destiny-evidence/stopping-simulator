@@ -1,6 +1,6 @@
 // Monte Carlo simulation of prioritised screening stopped with the buscar criterion.
 // Mirrors src/stopping_sim/sim.py; random streams differ between the two.
-import { hypergeomLogcdf } from "./calc.mjs";
+import { hypergeomLogcdf } from "./buscar/hypergeom.mjs";
 
 // Seeded uniform generator on [0, 1) (sfc32 seeded by splitmix32).
 export function makeRng(seed) {
