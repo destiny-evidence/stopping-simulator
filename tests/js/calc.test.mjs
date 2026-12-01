@@ -44,19 +44,25 @@ for (const c of fixtures.cases) {
 test("simulated criterion matches", () => {
   for (const sq of fixtures.sequences) {
     const pos = Int32Array.from(sq.positions);
-    sq.checks.forEach((n, i) => close(minLogP(pos, n, sq.N, sq.tau), sq.min_log_p[i], 1e-9, `n=${n}`));
+    sq.checks.forEach((n, i) => {
+      close(minLogP(pos, n, sq.N, sq.tau), sq.min_log_p[i], 1e-9, `n=${n}`);
+    });
     assert.deepEqual(stopPoint(pos, sq.N, sq.tau, sq.alpha, sq.step), sq.stop);
   }
 });
 
 test("binomial sampler has the right mean and variance", () => {
   const rng = makeRng(5);
-  for (const [n, p] of [[50, 0.1], [10000, 0.3], [100000, 0.002]]) {
+  for (const [n, p] of [
+    [50, 0.1],
+    [10000, 0.3],
+    [100000, 0.002],
+  ]) {
     const xs = Array.from({ length: 20000 }, () => binomial(rng, n, p));
     const mean = xs.reduce((a, b) => a + b) / xs.length;
     const v = xs.reduce((a, b) => a + (b - mean) ** 2, 0) / xs.length;
     const sd = Math.sqrt(n * p * (1 - p));
-    assert.ok(Math.abs(mean - n * p) < 5 * sd / Math.sqrt(xs.length), `mean ${mean}`);
+    assert.ok(Math.abs(mean - n * p) < (5 * sd) / Math.sqrt(xs.length), `mean ${mean}`);
     assert.ok(Math.abs(v / sd ** 2 - 1) < 0.05, `variance ${v}`);
   }
 });

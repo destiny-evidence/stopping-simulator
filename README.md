@@ -14,8 +14,16 @@ uv add -e .
 Run code quality checks before committing:
 
 ```
-uvx prek run --all-files
+uv run prek run --all-files
 ```
+
+The hooks check Python with ruff and ty,
+and JavaScript and JSON with Biome, configured in `biome.json`.
+tsc checks the JSDoc types of the buscar package against `js/buscar/tsconfig.json`.
+prek, ruff and ty are dev dependencies locked in `uv.lock`,
+and Biome and TypeScript are pinned in `mise.toml`, with checksums in `mise.lock`.
+CI runs the same hooks, and installs its tools only from `mise.lock`.
+
 ## Calculator
 
 `web/index.html` is a static calculator with no build step.

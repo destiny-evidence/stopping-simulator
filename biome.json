@@ -1,0 +1,17 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**/*.js",
+      "**/*.mjs",
+      "**/*.json",
+      "!tests/fixtures/theory.json",
+      "!js/buscar/test/conformance.json",
+      "!calibration",
+      "!web/reviews.json",
+      "!.mise"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 }
+}
