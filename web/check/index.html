@@ -17,9 +17,9 @@
   .sw.above { background: var(--stop); }
   .sw.target { background: var(--accent); width: 12px; height: 12px; vertical-align: -2px; }
   .urn { margin: 0.9rem 0 0; font-size: 0.9rem; }
-  .methods { background: var(--panel); border-radius: 8px; padding: 0.9rem 1.2rem; margin-top: 1.8rem; }
-  .methods h2 { margin: 0 0 0.4rem; }
-  .methods blockquote { margin: 0 0 0.6rem; padding-left: 0.8rem; border-left: 3px solid var(--line); }
+  .methods { border: 1px solid var(--line); border-radius: 8px; padding: 0.9rem 1.2rem 1rem; margin-top: 1.8rem; }
+  .methods h2 { margin: 0 0 0.5rem; }
+  .methods blockquote { margin: 0 0 0.7rem; padding-left: 0.9rem; border-left: 3px solid var(--accent); font: 1.02rem/1.55 Charter, "Iowan Old Style", "Source Serif Pro", Georgia, serif; }
   .methods .cite { font-size: 0.85rem; color: var(--muted); margin: 0; }
   .methods .actions { margin: 0.6rem 0 0; justify-content: flex-start; }
   .empty .tiles, .empty .urn { display: none; }
@@ -118,7 +118,7 @@
   <blockquote id="methods-text"></blockquote>
   <p class="cite" id="citation"></p>
   <div class="actions">
-    <button type="button" class="action" id="copy-methods">
+    <button type="button" class="action primary" id="copy-methods">
       <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-state="idle"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
       <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-state="done"><polyline points="20 6 9 17 4 12"/></svg>
       <span aria-live="polite">Copy sentence and citation</span>
