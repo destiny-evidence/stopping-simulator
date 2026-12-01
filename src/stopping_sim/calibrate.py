@@ -175,7 +175,12 @@ def fit_mixture(
 
 
 def fit_all(rankings: list[Ranking]) -> tuple[list[dict], list[dict]]:
-    """Per-ranking fits at the best shared hard-to-find AUC, and the profile over it."""
+    """Per-ranking fits, and the profile over the shared hard-to-find AUC.
+
+    The `mixture_` columns use the best shared hard-to-find AUC, the `own_`
+    columns the ranking's best on the grid, left empty without a hard group.
+    `below_random_ll` is the best log-likelihood with a hard-to-find AUC below 0.5.
+    """
     base = []
     for r in rankings:
         c, M = r.counts()
@@ -191,7 +196,12 @@ def fit_all(rankings: list[Ranking]) -> tuple[list[dict], list[dict]]:
     ]
     best = max(profile, key=lambda p: p["log_likelihood"])["hard_auc"]
     rows = []
-    for r, (c, M, leh, bn), mix in zip(rankings, base, mixtures[best], strict=True):
+    for i, (r, (c, M, leh, bn)) in enumerate(zip(rankings, base, strict=True)):
+        mix = mixtures[best][i]
+        own_h, own = max(
+            ((h, fits[i]) for h, fits in mixtures.items()), key=lambda x: x[1][0]
+        )
+        below = max(fits[i][0] for h, fits in mixtures.items() if h < 0.5)
         rows.append(
             {
                 "dataset": r.dataset,
@@ -211,6 +221,12 @@ def fit_all(rankings: list[Ranking]) -> tuple[list[dict], list[dict]]:
                 "mixture_share": mix[3],
                 "mixture_hard_auc": best,
                 "mixture_ll": mix[0],
+                "own_auc": own[1],
+                "own_sigma": own[2],
+                "own_share": own[3],
+                "own_hard_auc": own_h if own[3] > 0.001 else None,
+                "own_ll": own[0],
+                "below_random_ll": below,
             }
         )
     return rows, profile

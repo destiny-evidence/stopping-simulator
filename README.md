@@ -74,6 +74,8 @@ to each screening order after its 500-record random start,
 with one hard-to-find AUC shared by all rankings.
 It writes the fits per ranking to `calibration/fits.csv`
 and the summed log-likelihood for each shared hard-to-find AUC to `calibration/hard_auc_profile.csv`.
+The `own_` columns of `fits.csv` refit the mixture with each ranking's best hard-to-find AUC,
+and `below_random_ll` is the best log-likelihood with a hard-to-find AUC below 0.5.
 
 `mise run validate` screens each order after its random start with the buscar criterion
 and compares the stopping point and the point of reaching the target recall
