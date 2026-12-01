@@ -26,7 +26,7 @@ CI runs the same hooks, and installs its tools only from `mise.lock`.
 
 ## Calculator
 
-`web/index.html` is a static calculator with no build step.
+`web/plan/index.html` is a static calculator with no build step.
 It estimates how many records a review screens before the buscar stopping criterion fires,
 given the number of records, prevalence, ranking quality, target recall and confidence level.
 A review can screen a random sample of records first.
@@ -37,7 +37,7 @@ and replaces it with the median and a range of 200 simulated reviews,
 between the percentiles set by the confidence level (5th–95th at 95%),
 run in a Web Worker and updated as they complete.
 The inputs are stored in the URL hash, so a scenario can be shared as a link.
-The formulas are in `web/calc.mjs` and the simulation in `web/sim.mjs`,
+The formulas are in `web/plan/calc.mjs` and the simulation in `web/plan/sim.mjs`,
 which mirror `src/stopping_sim/theory.py` and `src/stopping_sim/sim.py`.
 
 The workflow in `.github/workflows/pages.yml` runs the tests on every push and pull request,
@@ -88,7 +88,7 @@ and the summed log-likelihood for each shared hard-to-find AUC to `calibration/h
 The `own_` columns of `fits.csv` refit the mixture with each ranking's best hard-to-find AUC,
 and `below_random_ll` is the best log-likelihood with a hard-to-find AUC below 0.5.
 `calibration/reviews.json` holds the ranking settings per ranking, each dataset weighted equally,
-and the calculator reads it through the link `web/reviews.json` to show how each setting compares with the evaluation.
+and the calculator reads it through the link `web/plan/reviews.json` to show how each setting compares with the evaluation.
 Rankings without a significant hard-to-find group take the binormal fit,
 with no hard-to-find records and a hard-to-find AUC equal to the main AUC.
 
@@ -106,7 +106,7 @@ Evaluation of stopping methods for safe use of priority screening in systematic 
 *Cochrane Evidence Synthesis and Methods*.
 https://doi.org/10.1002/cesm.70068
 
-The JS tests compare `web/calc.mjs` and `web/sim.mjs` with reference values
+The JS tests compare `web/plan/calc.mjs` and `web/plan/sim.mjs` with reference values
 in `tests/fixtures/theory.json`, written by the Python implementation.
 The package tests compare `js/buscar` with values from buscarpy 0.0.2
 in `js/buscar/test/conformance.json`, written by `stopping_sim.conformance`.

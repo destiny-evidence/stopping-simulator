@@ -1,12 +1,18 @@
-// Checks web/calc.mjs against reference values from src/stopping_sim/theory.py.
+// Checks web/plan/calc.mjs against reference values from src/stopping_sim/theory.py.
 // Run with `node --test tests/js/calc.test.mjs`.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { hypergeomLogcdf } from "../../js/buscar/src/hypergeom.mjs";
-import { fprGrid, largeRLimit, makeRoc, oracle, pluginStop } from "../../web/calc.mjs";
-import { binomial, makeRng, minLogP, sampleRelevantPositions, stopPoint } from "../../web/sim.mjs";
+import { fprGrid, largeRLimit, makeRoc, oracle, pluginStop } from "../../web/plan/calc.mjs";
+import {
+  binomial,
+  makeRng,
+  minLogP,
+  sampleRelevantPositions,
+  stopPoint,
+} from "../../web/plan/sim.mjs";
 
 const fixtures = JSON.parse(
   readFileSync(new URL("../fixtures/theory.json", import.meta.url), "utf8"),

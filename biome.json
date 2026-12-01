@@ -9,7 +9,7 @@
       "!tests/fixtures/theory.json",
       "!js/buscar/test/conformance.json",
       "!calibration",
-      "!web/reviews.json",
+      "!web/plan/reviews.json",
       "!.mise"
     ]
   },
