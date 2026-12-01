@@ -3,98 +3,275 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stopping criteria calculator</title>
+<title>Estimated work savings from AI prioritised screening with early stopping</title>
 <style>
-  :root { --ink: #191919; --muted: #666; --line: #ddd; --accent: #257de0; --stop: #f47230; --oracle: #008a17; }
-  body { font: 15px/1.45 system-ui, sans-serif; color: var(--ink); max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
-  h1 { font-size: 1.4rem; margin-bottom: 0.2rem; }
+  :root {
+    --ink: #191919; --muted: #666; --line: #ddd; --field: #b8b8b8; --bg: #fff; --panel: #f6f6f4; --hover: #ebebe8;
+    --accent: #257de0; --curve: #333; --sample: #999; --target: #257de0; --stop: #f47230; --fail: #a51c1c; --grid: #eee; --fail-tint: #fbeaea; --good: #1b7a2f;
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--bg); max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 0.2rem; }
   h2 { font-size: 1.05rem; margin: 1.6rem 0 0.1rem; }
   h2 + p { margin-top: 0; }
-  :root { --fail: #c62828; }
-  #hist .bar { transition: opacity 0.1s; }
-  #hist .bar:hover { opacity: 0.75; }
-  p.lead { color: var(--muted); margin-top: 0; }
-  form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.8rem 1.2rem; margin: 1.2rem 0; }
-  label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); }
-  input, select { font: inherit; padding: 0.25rem 0.4rem; margin-top: 0.2rem; }
-  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
-  th, td { padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--line); text-align: right; }
-  th:first-child, td:first-child { text-align: left; }
-  svg text { font: 12px system-ui, sans-serif; fill: var(--muted); }
+  p.lead { color: var(--muted); margin: 0 0 1.5rem; }
   .caveat { color: var(--muted); font-size: 0.85rem; }
-  fieldset { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.8rem 1.2rem; border: 1px solid var(--line); padding: 0.6rem 0.8rem 0.8rem; }
-  legend { font-size: 0.85rem; color: var(--ink); padding: 0 0.3rem; }
-  fieldset p { grid-column: 1 / -1; margin: 0; }
-  #coverage.warn { color: #b3261e; font-weight: 600; }
-  .share { display: flex; align-items: center; gap: 0.6rem; margin: -0.4rem 0 0.6rem; font-size: 0.85rem; color: var(--muted); }
-  .share button { font: inherit; padding: 0.2rem 0.6rem; cursor: pointer; }
-  .ref { margin-top: 0.2rem; font-size: 0.8rem; }
+
+  .layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+  .inputs { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; background: var(--panel); border-radius: 8px; padding: 0.4rem 1rem 1rem; }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .inputs { position: static; max-height: none; }
+  }
+
+  .group { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 1rem 0 0.4rem; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem 3.6rem; align-items: center; column-gap: 0.5rem; margin-bottom: 0.45rem; }
+  .row label { font-size: 0.9rem; }
+  .row .unit { font-size: 0.85rem; color: var(--muted); }
+  .row input { font: inherit; font-variant-numeric: tabular-nums; text-align: right; width: 100%; height: 2.2rem; padding: 0 0.4rem; border: 1px solid var(--field); border-radius: 4px; background: var(--bg); color: var(--ink); }
+  .row input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+  .row input::placeholder { color: var(--ink); opacity: 0.45; }
+  .row small { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
   .ref.warn { color: var(--fail); }
+
+  details > summary { list-style: none; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.8rem; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  details > summary .chevron { flex: none; color: var(--muted); transition: transform 0.2s; margin-top: 0.05rem; }
+  details[open] > summary .chevron { transform: rotate(180deg); }
+  details > summary small { display: block; font-weight: normal; font-size: 0.8rem; color: var(--muted); margin-top: 0.1rem; }
+
+  details.more { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
+  details.more > summary { font-size: 0.9rem; font-weight: 600; }
+  details.more[open] > summary small { display: none; }
+  details.more .caveat { margin: 0.3rem 0 0; }
+
+  details.card { background: var(--panel); border-radius: 8px; margin-top: 1.8rem; }
+  details.card > summary { padding: 0.9rem 1.2rem; font-weight: 600; }
+  details.card > summary:hover .chevron { color: var(--ink); }
+  details.card .card-body { padding: 0 1.2rem 0.4rem; }
+  details.card .card-body p { margin: 0 0 0.8rem; }
+
+  .summary { background: var(--panel); border-radius: 8px; padding: 1rem 1.2rem; transition: opacity 0.2s; }
+  .summary.quick { opacity: 0.55; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem 2rem; }
+  .tile .label { font-size: 0.85rem; color: var(--muted); }
+  .tile .value { font-size: 2.2rem; font-weight: 600; line-height: 1.15; }
+  .tile .sub { font-size: 0.85rem; color: var(--muted); }
+  .verdict { margin: 1rem 0 0; min-height: 1.45em; }
+  .verdict .icon { font-weight: 700; margin-right: 0.35rem; }
+  .verdict.pending { color: var(--muted); }
+  .verdict .icon:empty { display: none; }
+  .verdict.ok .icon { color: var(--good); }
+  .verdict.warn { border-left: 4px solid var(--fail); background: var(--fail-tint); padding: 0.5rem 0.7rem; border-radius: 0 4px 4px 0; }
+  .verdict.warn .icon { color: var(--fail); }
+
+  figure { margin: 1.8rem 0 0; }
+  figure h2 { margin: 0 0 0.1rem; }
+  .caption { color: var(--muted); font-size: 0.85rem; margin: 0 0 0.4rem; }
+
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 1.2rem 0 0; font-size: 0.8rem; color: var(--muted); }
+
+  .actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin: 0.6rem 0 -0.3rem; }
+  .action { display: inline-flex; align-items: center; gap: 0.4rem; height: 2.2rem; padding: 0 0.75rem; font: inherit; font-size: 0.85rem; color: var(--ink); background: transparent; border: 1px solid var(--field); border-radius: 6px; cursor: pointer; }
+  .action:hover:not(:disabled) { background: var(--hover); }
+  .action:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .action:disabled { color: var(--muted); border-color: var(--line); cursor: default; }
+  .action .icon[data-state="done"], .action.done .icon[data-state="idle"] { display: none; }
+  .action.done .icon[data-state="done"] { display: inline; color: var(--good); }
+
+  svg text { font: 12px system-ui, sans-serif; fill: var(--muted); }
+  svg { display: block; touch-action: pan-y; }
+  #hist .bar path { transition: opacity 0.1s; }
+  #hist .bar:hover path { opacity: 0.75; }
+  .readout { font-size: 0.8rem; color: var(--muted); margin: 0.2rem 0 0; min-height: 1.45em; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; font-size: 0.8rem; margin: 0 0 0.3rem; }
+  .legend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 0.35rem; vertical-align: -1px; }
+  .sw.fail { background: var(--fail); }
+  .sw.stop { background: var(--stop); }
+  .sw.median { width: 0; border-left: 1.5px dashed var(--ink); border-radius: 0; }
 </style>
 </head>
 <body>
-<h1>How much screening will a stopping criterion save?</h1>
+<h1>Estimated work savings from AI prioritised screening with early stopping</h1>
 <p class="lead">
-  Estimates for prioritised screening stopped with the buscar criterion
-  (Callaghan &amp; Müller-Hansen 2020).
+  The page simulates reviews that screen records in a ranked order
+  and stop with the buscar criterion (Callaghan &amp; Müller-Hansen 2020),
+  and estimates how many records would not need to be screened by hand.
 </p>
 
-<form id="params">
-  <label>Records (N)<input name="N" type="number" min="100" step="100" value="10000"></label>
-  <label>Prevalence of relevant records (%)<input name="prev" type="number" min="0.01" max="50" step="0.1" value="1"></label>
-  <label>Ranking ROC-AUC<input name="auc" type="number" min="0.55" max="0.999" step="0.005" value="0.925"><small class="ref" id="ref-auc"></small></label>
-  <label>Score spread of relevant records (σ)<input name="sigma" type="number" min="0.2" max="3" step="0.05" value="0.55"><small class="ref" id="ref-sigma"></small></label>
-  <label>Target recall (%)<input name="tau" type="number" min="50" max="99.5" step="0.5" value="95"></label>
-  <label>Confidence level (%)<input name="conf" type="number" min="50" max="99.9" step="0.5" value="95"></label>
-  <label>Screening rate (records/hour)<input name="rate" type="number" min="1" step="10" value="100"></label>
-  <label>Random sample screened first (records)<input name="sample" type="number" min="0" step="100" value="500"></label>
-  <label>Criterion applied every (records)<input name="step" type="number" min="1" step="1" placeholder="N / 500"></label>
-  <fieldset>
-    <legend>Hard-to-find relevant records</legend>
-    <label>Share of relevant records (%)<input name="hardShare" type="number" min="0" max="90" step="1" value="0"><small class="ref" id="ref-hardShare"></small></label>
-    <label>Ranking ROC-AUC for them<input name="hardAuc" type="number" min="0.01" max="0.99" step="0.01" value="0.9"><small class="ref" id="ref-hardAuc"></small></label>
+<div class="layout">
+<form id="params" class="inputs">
+  <div class="actions">
+    <button type="button" class="action" id="copy-link">
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-state="idle"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-state="done"><polyline points="20 6 9 17 4 12"/></svg>
+      <span aria-live="polite">Copy link</span>
+    </button>
+    <button type="button" class="action" id="reset-inputs">
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      <span>Reset</span>
+    </button>
+  </div>
+  <h2 class="group">Your review</h2>
+  <div class="row">
+    <label for="in-N">Records</label>
+    <input id="in-N" name="N" type="number" min="100" step="100" value="10000">
+    <span class="unit"></span>
+  </div>
+  <div class="row">
+    <label for="in-prev">Relevant records</label>
+    <input id="in-prev" name="prev" type="number" min="0.01" max="50" step="0.1" value="1" aria-describedby="ref-prev">
+    <span class="unit">%</span>
+    <small id="ref-prev"></small>
+  </div>
+  <div class="row">
+    <label for="in-rate">Screening rate</label>
+    <input id="in-rate" name="rate" type="number" min="1" step="10" value="100">
+    <span class="unit">per hour</span>
+  </div>
+
+  <h2 class="group">Stopping rule</h2>
+  <div class="row">
+    <label for="in-tau">Target recall</label>
+    <input id="in-tau" name="tau" type="number" min="50" max="99.5" step="0.5" value="95">
+    <span class="unit">%</span>
+  </div>
+  <div class="row">
+    <label for="in-conf">Confidence level</label>
+    <input id="in-conf" name="conf" type="number" min="50" max="99.9" step="0.5" value="95">
+    <span class="unit">%</span>
+  </div>
+
+  <h2 class="group">Ranking</h2>
+  <div class="row">
+    <label for="in-auc">AUC</label>
+    <input id="in-auc" name="auc" type="number" min="0.55" max="0.999" step="0.005" value="0.925" aria-describedby="ref-auc">
+    <span class="unit"></span>
+    <small class="ref" id="ref-auc"></small>
+  </div>
+  <p class="caveat">
+    The AUC (area under the ROC curve) is the chance that the model ranks
+    a randomly chosen relevant record above a randomly chosen irrelevant one.
+  </p>
+
+  <details class="more" id="more">
+    <summary><span>More assumptions<small id="more-summary"></small></span><svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+    <h2 class="group">Ranking</h2>
+    <div class="row">
+      <label for="in-sigma">Score spread σ</label>
+      <input id="in-sigma" name="sigma" type="number" min="0.2" max="3" step="0.05" value="0.55" aria-describedby="ref-sigma">
+      <span class="unit"></span>
+      <small class="ref" id="ref-sigma"></small>
+    </div>
     <p class="caveat">
-      An AUC of 0.5 scatters these records at random among the irrelevant ones.
-      Below 0.5 the model pushes them towards the end of the ranking,
-      as can happen to records without abstracts or from a subtopic the model has not learned.
-      None of the reviews in the evaluation had these records ranked significantly below random.
+      σ is the standard deviation of the model's scores for relevant records,
+      relative to that for irrelevant records.
+      At the same AUC, a larger σ places more relevant records far down the ranking.
     </p>
-  </fieldset>
+
+    <h2 class="group">Screening</h2>
+    <div class="row">
+      <label for="in-sample">Random sample</label>
+      <input id="in-sample" name="sample" type="number" min="0" step="100" value="500">
+      <span class="unit">records</span>
+    </div>
+    <div class="row">
+      <label for="in-step">Test interval</label>
+      <input id="in-step" name="step" type="number" min="1" step="1" aria-describedby="note-step">
+      <span class="unit">records</span>
+      <small id="note-step">Left empty, the number of records divided by 500, rounded up</small>
+    </div>
+
+    <h2 class="group">Hard-to-find relevant records</h2>
+    <div class="row">
+      <label for="in-hardShare">Share</label>
+      <input id="in-hardShare" name="hardShare" type="number" min="0" max="90" step="1" value="0" aria-describedby="ref-hardShare">
+      <span class="unit">%</span>
+      <small class="ref" id="ref-hardShare"></small>
+    </div>
+    <div class="row">
+      <label for="in-hardAuc">AUC</label>
+      <input id="in-hardAuc" name="hardAuc" type="number" min="0.01" max="0.99" step="0.01" value="0.9" aria-describedby="ref-hardAuc">
+      <span class="unit"></span>
+      <small class="ref" id="ref-hardAuc"></small>
+    </div>
+    <p class="caveat">
+      At an AUC of 0.5 the model ranks these records at random among the irrelevant ones.
+      Below 0.5 it ranks them towards the end,
+      which can happen to records without abstracts or from a subtopic the model has not learned.
+      No review in Repke et al. (2026) had these records ranked significantly below random.
+    </p>
+  </details>
 </form>
-<p class="caveat" id="reference"></p>
-<div class="share">
-  <button id="copy-link" type="button">Copy link to this scenario</button>
-  <span id="copy-status" aria-live="polite"></span>
+
+<main>
+<section class="summary" id="summary" aria-live="polite">
+  <div class="tiles">
+    <div class="tile">
+      <div class="label" id="saved-label">Estimated records saved</div>
+      <div class="value" id="saved-value"></div>
+      <div class="sub" id="saved-sub"></div>
+      <div class="sub" id="saved-range"></div>
+    </div>
+    <div class="tile">
+      <div class="label" id="cert-label">Screened after reaching the target</div>
+      <div class="value" id="cert-value"></div>
+      <div class="sub" id="cert-sub"></div>
+    </div>
+    <div class="tile">
+      <div class="label">Recall at stopping point</div>
+      <div class="value" id="recall-value"></div>
+      <div class="sub" id="recall-sub"></div>
+    </div>
+  </div>
+  <p class="verdict" id="coverage"></p>
+</section>
+
+<figure>
+  <h2>Recall as screening proceeds</h2>
+  <p class="caption" id="chart-caption"></p>
+  <svg id="chart" width="100%" role="img" aria-label="Recall against records screened"></svg>
+  <p class="readout" id="chart-readout" aria-live="polite"></p>
+</figure>
+
+<figure>
+  <h2>When each review stopped relative to reaching the target</h2>
+  <p class="caption">
+    Each bar counts simulated reviews by the number of records they screened
+    between reaching the target recall and stopping.
+    Reviews left of the target line stopped before they reached it.
+  </p>
+  <div class="legend" id="hist-legend"></div>
+  <svg id="hist" width="100%" role="img" aria-label="Histogram of stopping point minus target point"></svg>
+  <p class="readout" id="hist-readout" aria-live="polite"></p>
+</figure>
+
+<div class="meta">
+  <span id="status"></span>
 </div>
 
-<table>
-  <thead><tr><th></th><th>Records screened</th><th>Share of N</th><th>Hours</th><th>Recall</th></tr></thead>
-  <tbody id="results"></tbody>
-</table>
-<p id="status" class="caveat"></p>
-<p id="coverage"></p>
-<p id="saving"></p>
-
-<svg id="chart" viewBox="0 0 900 340" width="100%" role="img" aria-label="Expected recall against records screened"></svg>
-
-<h2>Where each review stopped, relative to its own target</h2>
-<p class="caveat">
-  Records screened at the stop minus records screened when that review reached the target recall.
-  Reviews left of zero stopped too early; to the right, the distance is the work spent certifying the target.
-</p>
-<svg id="hist" viewBox="0 0 900 240" width="100%" role="img" aria-label="Histogram of stopping point minus target point"></svg>
-
-<p class="caveat">
-  The ranking is a fixed model with the binormal ROC curve given by these settings.
-  When a random sample is screened first, the model ranks the records left after it,
-  and the ranking settings describe that ranking.
-  The settings stay the same whatever the size of the sample,
-  so the estimates leave out the better ranking that a larger training sample usually gives.
-  Stopping points come from simulated reviews ranked by that model,
-  with the criterion applied as in buscarpy after every batch of records.
-  Until the simulations finish, the page shows a quick estimate that applies the criterion
-  to the expected recall curve; real reviews tend to stop earlier than that.
-</p>
+<details class="card">
+  <summary>
+    <span>About these simulations<small>How the ranking is modelled, and what the notes under the inputs compare with</small></span>
+    <svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </summary>
+  <div class="card-body">
+  <p class="caveat">
+    The simulated reviews rank records with a fixed model
+    whose binormal ROC (receiver operating characteristic) curve is set by the ranking inputs.
+    When a random sample is screened first, the model ranks the records left after the sample,
+    and the ranking inputs describe that ranking.
+    The inputs stay the same whatever the size of the sample,
+    so the estimates do not take into account the fact that a larger training sample may increase the quality of the ranking.
+    Each simulated review screens records in the model's order
+    and applies the buscar criterion as buscarpy does, after every batch of records.
+  </p>
+  <p class="caveat" id="reference"></p>
+  </div>
+</details>
+</main>
+</div>
 
 <script type="module">
 import { makeRoc, oracle, pluginStop, recallCurve } from "./calc.mjs";
@@ -104,7 +281,6 @@ const RUNS = 200;
 const SEED = 1;
 const form = document.getElementById("params");
 const fmt = (x, digits = 0) => x.toLocaleString("en-GB", { maximumFractionDigits: digits, minimumFractionDigits: digits });
-const pct = (x) => `${fmt(100 * x, 1)}%`;
 const quantile = (xs, q) => {
   const s = [...xs].sort((a, b) => a - b);
   return s[Math.round(q * (s.length - 1))];
@@ -122,58 +298,107 @@ function read() {
   };
 }
 
-function row(cells) {
-  const tr = document.createElement("tr");
-  for (const c of cells) tr.appendChild(Object.assign(document.createElement("td"), { textContent: c }));
-  return tr;
-}
 
-const stepRow = (name, depth, recall, P) =>
-  row([name, fmt(depth * P.N), pct(depth), fmt(depth * P.N / P.rate, 1), pct(recall)]);
+// Charts are drawn in pixels at the width of their figure, so text keeps its size on small screens.
+const widthOf = (svg) => Math.max(280, Math.round(svg.parentElement.clientWidth));
+const textWidth = (s) => 6.6 * s.length;
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
-const rangeRow = (name, lo, hi, recallLo, recallHi, P) =>
-  row([name, `${fmt(lo * P.N)} – ${fmt(hi * P.N)}`, `${pct(lo)} – ${pct(hi)}`,
-    `${fmt(lo * P.N / P.rate, 1)} – ${fmt(hi * P.N / P.rate, 1)}`, `${pct(recallLo)} – ${pct(recallHi)}`]);
+let chartArgs = null;
+let histArgs = null;
 
-// Recall curve: either the expected curve, or median and percentile curves
-// from simulated reviews, as [depth, recall] pairs.
+// Recall against records screened: the median curve with its band (or the expected curve),
+// and below the plot one row each for the random sample, reaching the target and the stop.
 function draw(P, curve, target, stop) {
+  chartArgs = [P, curve, target, stop];
   const svg = document.getElementById("chart");
-  const W = 900, H = 340, m = { l: 60, r: 20, t: 15, b: 45 };
-  const x = (d) => m.l + d * (W - m.l - m.r);
-  const y = (g) => H - m.b - g * (H - m.t - m.b);
-  const path = (pts) => pts.map(([d, g]) => `${x(d).toFixed(1)},${y(g).toFixed(1)}`).join(" ");
-  const ticks = [0, 0.25, 0.5, 0.75, 1];
-  const vline = (d, colour, text, dy, dash = "") =>
-    `<line x1="${x(d)}" x2="${x(d)}" y1="${y(0)}" y2="${y(1)}" stroke="${colour}" stroke-width="2" stroke-dasharray="${dash}"/>` +
-    (d > 0.8
-      ? `<text x="${x(d) - 5}" y="${y(0) - 8 - dy}" text-anchor="end" style="fill:${colour}">${text}</text>`
-      : `<text x="${x(d) + 5}" y="${y(0) - 8 - dy}" style="fill:${colour}">${text}</text>`);
+  const W = widthOf(svg);
+  const m = { l: 46, r: 12, t: 10 };
+  const plotH = Math.round(Math.min(260, Math.max(170, W * 0.36)));
+  const laneH = 20;
   const d0 = P.sample / P.N;
-  const sampleBand = d0 > 0
-    ? `<rect x="${x(0)}" y="${y(1)}" width="${x(d0) - x(0)}" height="${y(0) - y(1)}" fill="#999" opacity="0.12"/>` +
-      `<text x="${x(0) + 5}" y="${y(0.85)}">random sample</text>`
-    : "";
-  const band = (b, colour) => b.quick ? "" :
-    `<rect x="${x(b.lo)}" y="${y(1)}" width="${Math.max(1, x(b.hi) - x(b.lo))}" height="${y(0) - y(1)}" fill="${colour}" opacity="0.15"/>`;
-  const curveBand = curve.quick ? "" :
-    `<polygon points="${path(curve.hi)} ${path([...curve.lo].reverse())}" fill="var(--accent)" opacity="0.15"/>`;
+  const lanes = [
+    ...(d0 > 0 ? [{ name: "random sample", colour: "var(--sample)", lo: 0, hi: d0, mid: null }] : []),
+    { name: "target reached", colour: "var(--target)", lo: target.lo, hi: target.hi, mid: target.depth },
+    { name: "buscar stops", colour: "var(--stop)", lo: stop.lo, hi: stop.hi, mid: stop.depth },
+  ];
+  const lanesTop = m.t + plotH + 8;
+  const axisY = lanesTop + lanes.length * laneH + 4;
+  const H = axisY + 36;
+  const x = (d) => m.l + d * (W - m.l - m.r);
+  const y = (g) => m.t + plotH - g * plotH;
+  const path = (pts) => pts.map(([d, g]) => `${x(d).toFixed(1)},${y(g).toFixed(1)}`).join(" ");
+  const nTicks = W < 480 ? 3 : 5;
+  const xTicks = Array.from({ length: nTicks }, (_, i) => i / (nTicks - 1));
+  const yTicks = [0, 0.25, 0.5, 0.75, 1];
+  const dash = curve.quick ? "5 4" : "";
+
+  const column = (b, colour, opacity) => b.lo === undefined ? "" :
+    `<rect x="${x(b.lo)}" y="${y(1)}" width="${Math.max(1, x(b.hi) - x(b.lo))}" height="${plotH}" fill="${colour}" opacity="${opacity}"/>`;
+  const lane = (l, i) => {
+    const cy = lanesTop + i * laneH + laneH / 2;
+    const range = l.lo === undefined ? "" :
+      `<rect x="${x(l.lo)}" y="${cy - 4}" width="${Math.max(4, x(l.hi) - x(l.lo))}" height="8" rx="4" fill="${l.colour}" opacity="${l.mid === null ? 0.5 : 0.35}"/>`;
+    const tick = l.mid === null ? "" :
+      `<rect x="${x(l.mid) - 1.5}" y="${cy - 7}" width="3" height="14" rx="1.5" fill="${l.colour}"/>`;
+    const right = Math.max(l.hi ?? l.mid, l.mid ?? 0);
+    const left = Math.min(l.lo ?? l.mid, l.mid ?? 1);
+    const fitsRight = x(right) + 8 + textWidth(l.name) <= W - m.r;
+    const label = fitsRight
+      ? `<text x="${x(right) + 8}" y="${cy + 4}">${l.name}</text>`
+      : `<text x="${x(left) - 8}" y="${cy + 4}" text-anchor="end">${l.name}</text>`;
+    return range + tick + label;
+  };
+
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
   svg.innerHTML =
-    ticks.map((t) => `<line x1="${x(0)}" x2="${x(1)}" y1="${y(t)}" y2="${y(t)}" stroke="#eee"/>` +
-      `<text x="${x(0) - 8}" y="${y(t) + 4}" text-anchor="end">${t * 100}%</text>` +
-      `<text x="${x(t)}" y="${y(0) + 18}" text-anchor="middle">${fmt(t * P.N)}</text>`).join("") +
-    sampleBand +
-    band(target, "var(--oracle)") +
-    band(stop, "var(--stop)") +
-    curveBand +
-    `<line x1="${x(0)}" x2="${x(1)}" y1="${y(P.tau)}" y2="${y(P.tau)}" stroke="#999" stroke-dasharray="4 4"/>` +
-    `<text x="${x(1) - 4}" y="${y(P.tau) + 15}" text-anchor="end">target recall</text>` +
-    vline(target.depth, "var(--oracle)", target.quick ? "target reached (expected curve)" : "target reached (median)", 0, target.quick ? "5 4" : "") +
-    vline(stop.depth, "var(--stop)", stop.quick ? "criterion stops (quick estimate)" : "criterion stops (median)", 18, stop.quick ? "5 4" : "") +
-    `<polyline points="${path(curve.median)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="${curve.quick ? "5 4" : ""}"/>` +
-    `<text x="${(x(0) + x(1)) / 2}" y="${H - 6}" text-anchor="middle">Records screened</text>` +
-    `<text transform="translate(14 ${(y(0) + y(1)) / 2}) rotate(-90)" text-anchor="middle">Recall</text>`;
+    yTicks.map((t) => `<line x1="${x(0)}" x2="${x(1)}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/>` +
+      `<text x="${x(0) - 6}" y="${y(t) + 4}" text-anchor="end">${t * 100}%</text>`).join("") +
+    xTicks.map((t) => `<line x1="${x(t)}" x2="${x(t)}" y1="${y(1)}" y2="${axisY}" stroke="var(--grid)"/>` +
+      `<text x="${x(t)}" y="${axisY + 14}" text-anchor="${t === 0 ? "start" : t === 1 ? "end" : "middle"}">${fmt(t * P.N)}</text>`).join("") +
+    (d0 > 0 ? `<rect x="${x(0)}" y="${y(1)}" width="${x(d0) - x(0)}" height="${plotH}" fill="var(--sample)" opacity="0.12"/>` : "") +
+    column(target, "var(--target)", 0.15) +
+    column(stop, "var(--stop)", 0.2) +
+    (curve.quick ? "" : `<polygon points="${path(curve.hi)} ${path([...curve.lo].reverse())}" fill="var(--curve)" opacity="0.14"/>`) +
+    `<line x1="${x(0)}" x2="${x(1)}" y1="${y(P.tau)}" y2="${y(P.tau)}" stroke="var(--muted)" stroke-dasharray="4 4"/>` +
+    `<text x="${x(d0) + 6}" y="${y(P.tau) - 5}">target recall</text>` +
+    `<line x1="${x(target.depth)}" x2="${x(target.depth)}" y1="${y(0)}" y2="${y(1)}" stroke="var(--target)" stroke-width="1.5" stroke-dasharray="${dash}"/>` +
+    `<line x1="${x(stop.depth)}" x2="${x(stop.depth)}" y1="${y(0)}" y2="${y(1)}" stroke="var(--stop)" stroke-width="1.5" stroke-dasharray="${dash}"/>` +
+    `<polyline points="${path(curve.median)}" fill="none" stroke="var(--curve)" stroke-width="2" stroke-dasharray="${dash}"/>` +
+    lanes.map((l, i) => lane(curve.quick && l.mid !== null ? { ...l, lo: undefined } : l, i)).join("") +
+    `<text x="${(x(0) + x(1)) / 2}" y="${H - 4}" text-anchor="middle">Records screened</text>` +
+    `<text transform="translate(11 ${y(0.5)}) rotate(-90)" text-anchor="middle">Recall</text>` +
+    `<line id="cross" x1="0" x2="0" y1="${y(1)}" y2="${axisY}" stroke="var(--ink)" stroke-width="1" visibility="hidden"/>`;
+
+  // Readout of recall at the pointer's depth.
+  const readout = document.getElementById("chart-readout");
+  const cross = svg.querySelector("#cross");
+  const at = (pts, d) => pts.reduce((a, b) => (Math.abs(b[0] - d) < Math.abs(a[0] - d) ? b : a))[1];
+  const show = (evt) => {
+    const box = svg.getBoundingClientRect();
+    const d = ((evt.clientX - box.left) * (W / box.width) - m.l) / (W - m.l - m.r);
+    if (d < 0 || d > 1) return hide();
+    cross.setAttribute("x1", x(d));
+    cross.setAttribute("x2", x(d));
+    cross.setAttribute("visibility", "visible");
+    const rec = `At ${fmt(d * P.N)} records screened`;
+    readout.textContent = curve.quick
+      ? `${rec}: expected recall ${whole(at(curve.median, d))}.`
+      : `${rec}: median recall ${whole(at(curve.median, d))}, ` +
+        `${whole(at(curve.lo, d))}–${whole(at(curve.hi, d))} across simulated reviews.`;
+  };
+  const hide = () => {
+    cross.setAttribute("visibility", "hidden");
+    readout.textContent = "Hover over or tap the chart to read the recall at that point.";
+  };
+  svg.onpointermove = show;
+  svg.onpointerdown = show;
+  svg.onpointerleave = hide;
+  hide();
 }
+
+const whole = (x) => `${fmt(100 * x, 1).replace(/\.0$/, "")}%`;
 
 // Step of about span / n rounded to 1, 2 or 5 times a power of ten.
 function niceStep(span, n) {
@@ -186,14 +411,23 @@ function niceStep(span, n) {
 const signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v));
 
 function drawHistogram(P, margins) {
+  histArgs = [P, margins];
   const svg = document.getElementById("hist");
-  const W = 900, H = 240, m = { l: 60, r: 20, t: 38, b: 40 };
+  const legend = document.getElementById("hist-legend");
+  const readout = document.getElementById("hist-readout");
+  const W = widthOf(svg);
+  const H = Math.round(Math.min(220, Math.max(160, W * 0.3)));
+  const m = { l: 46, r: 12, t: 10, b: 40 };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
   if (!margins) {
     svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Simulating reviews…</text>`;
+    legend.replaceChildren();
+    readout.textContent = "";
     return;
   }
   // Bin width follows the spread of the data; the axis always includes zero.
-  const w = niceStep(Math.max(...margins) - Math.min(...margins), 25);
+  const w = niceStep(Math.max(...margins) - Math.min(...margins), W < 480 ? 15 : 25);
   const lo = Math.min(0, ...margins);
   const hi = Math.max(0, ...margins);
   const start = Math.floor(lo / w) * w;
@@ -207,107 +441,152 @@ function drawHistogram(P, margins) {
   const y = (c) => H - m.b - c / maxCount * (H - m.t - m.b);
   const binW = x(start + w) - x(start);
   const gap = Math.min(2, binW * 0.2);
+  const label = (i, c) =>
+    `${c} review${c === 1 ? "" : "s"} stopped between ${signed(start + i * w)} and ${signed(start + (i + 1) * w)} records relative to reaching the target.`;
 
   const bars = counts.map((c, i) => {
     if (!c) return "";
     const a = start + i * w;
-    const left = a < 0;
     const top = y(c);
     const bw = binW - gap;
     const r = Math.min(3, bw / 2, (y(0) - top) / 2);
     const x0 = x(a) + gap / 2;
     const d = `M${x0},${y(0)} V${top + r} Q${x0},${top} ${x0 + r},${top} H${x0 + bw - r} Q${x0 + bw},${top} ${x0 + bw},${top + r} V${y(0)} Z`;
-    const label = `${c} review${c === 1 ? "" : "s"} stopped ${signed(a)} to ${signed(a + w)} records from their target`;
-    return `<path class="bar" d="${d}" fill="${left ? "var(--fail)" : "var(--stop)"}"><title>${label}</title></path>`;
+    // The hit area covers the whole column, so short bars are easy to hover and tap.
+    return `<g class="bar" data-i="${i}"><rect x="${x(a)}" y="${m.t}" width="${binW}" height="${y(0) - m.t}" fill="transparent"/>` +
+      `<path d="${d}" fill="${a < 0 ? "var(--fail)" : "var(--stop)"}"><title>${esc(label(i, c))}</title></path></g>`;
   }).join("");
 
-  const xStep = niceStep(end - start, 8);
+  const xStep = niceStep(end - start, Math.max(3, Math.floor((W - m.l - m.r) / 90)));
   const xTicks = [];
   for (let t = Math.ceil(start / xStep) * xStep; t <= end; t += xStep) xTicks.push(t);
   const yStep = niceStep(maxCount, 4);
   const yTicks = [];
   for (let t = 0; t <= maxCount; t += yStep) yTicks.push(t);
 
+  const edge = (px, s) => (px + textWidth(s) / 2 > W ? "end" : px - textWidth(s) / 2 < 0 ? "start" : "middle");
   const nLeft = margins.filter((v) => v < 0).length;
   const nRight = margins.length - nLeft;
-  const share = (k) => pct(k / margins.length);
   const median = quantile(margins, 0.5);
 
   svg.innerHTML =
-    yTicks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="#eee"/>` +
-      `<text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("") +
-    `<rect x="${m.l}" y="${m.t}" width="${x(0) - m.l}" height="${y(0) - m.t}" fill="var(--fail)" opacity="0.05"/>` +
+    yTicks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/>` +
+      `<text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("") +
+    (x(0) > m.l ? `<rect x="${m.l}" y="${m.t}" width="${x(0) - m.l}" height="${y(0) - m.t}" fill="var(--fail)" opacity="0.05"/>` : "") +
     bars +
-    `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="#bbb"/>` +
+    `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)"/>` +
     xTicks.map((t) => t === 0
-      ? `<text x="${x(0)}" y="${y(0) + 18}" text-anchor="middle" style="fill:var(--ink);font-weight:600">target</text>`
-      : `<text x="${x(t)}" y="${y(0) + 18}" text-anchor="middle">${signed(t)}</text>`).join("") +
-    `<line x1="${x(0)}" x2="${x(0)}" y1="${m.t - 4}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.5"/>` +
-    `<line x1="${x(median)}" x2="${x(median)}" y1="${m.t - 4}" y2="${y(0)}" stroke="var(--ink)" stroke-dasharray="3 3"/>` +
-    `<rect x="${m.l}" y="6" width="11" height="11" rx="2" fill="var(--fail)"/>` +
-    `<text x="${m.l + 17}" y="16" style="fill:var(--ink)">${nLeft} stopped too early (${share(nLeft)})</text>` +
-    `<rect x="${m.l + 250}" y="6" width="11" height="11" rx="2" fill="var(--stop)"/>` +
-    `<text x="${m.l + 267}" y="16" style="fill:var(--ink)">${nRight} stopped after their target (${share(nRight)})</text>` +
-    `<line x1="${m.l + 530}" x2="${m.l + 530}" y1="5" y2="18" stroke="var(--ink)" stroke-dasharray="3 3"/>` +
-    `<text x="${m.l + 538}" y="16" style="fill:var(--ink)">median ${signed(median)} records</text>` +
-    `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Records screened at the stop, relative to the target point</text>` +
-    `<text transform="translate(14 ${(m.t + y(0)) / 2}) rotate(-90)" text-anchor="middle">Reviews</text>`;
+      ? `<text x="${x(0)}" y="${y(0) + 16}" text-anchor="middle" style="fill:var(--ink);font-weight:600">target</text>`
+      : `<text x="${x(t)}" y="${y(0) + 16}" text-anchor="${edge(x(t), signed(t))}">${signed(t)}</text>`).join("") +
+    `<line x1="${x(0)}" x2="${x(0)}" y1="${m.t}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.5"/>` +
+    `<line x1="${x(median)}" x2="${x(median)}" y1="${m.t}" y2="${y(0)}" stroke="var(--ink)" stroke-dasharray="3 3"/>` +
+    `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Records screened at the stop, relative to reaching the target</text>` +
+    `<text transform="translate(11 ${(m.t + y(0)) / 2}) rotate(-90)" text-anchor="middle">Reviews</text>`;
+
+  const item = (swatch, text) => {
+    const span = document.createElement("span");
+    span.append(Object.assign(document.createElement("i"), { className: swatch }), text);
+    return span;
+  };
+  legend.replaceChildren(
+    item("sw fail", `${nLeft} stopped too early (${whole(nLeft / margins.length)})`),
+    item("sw stop", `${nRight} stopped after reaching it (${whole(nRight / margins.length)})`),
+    item("sw median", `median ${signed(median)} records`),
+  );
+
+  const idle = "Hover over or tap a bar for its count.";
+  readout.textContent = idle;
+  for (const g of svg.querySelectorAll(".bar")) {
+    const show = () => { readout.textContent = label(+g.dataset.i, counts[+g.dataset.i]); };
+    g.addEventListener("pointerenter", show);
+    g.addEventListener("pointerdown", show);
+    g.addEventListener("pointerleave", () => { readout.textContent = idle; });
+  }
+}
+
+let drawnWidth = 0;
+new ResizeObserver(([entry]) => {
+  const width = Math.round(entry.contentRect.width);
+  if (width === drawnWidth) return;
+  drawnWidth = width;
+  if (chartArgs) draw(...chartArgs);
+  if (histArgs) drawHistogram(...histArgs);
+}).observe(document.querySelector("main"));
+
+// 5 -> "5th", 2 -> "2nd", 2.5 -> "2.5th".
+function ordinal(x) {
+  const s = fmt(x, 1).replace(/\.0$/, "");
+  const n = Number(s);
+  if (!Number.isInteger(n) || (n % 100 >= 11 && n % 100 <= 13)) return `${s}th`;
+  return s + (["th", "st", "nd", "rd"][n % 10] ?? "th");
 }
 
 function render(P, curve, target, stop) {
-  const R = Math.floor(P.N * P.p + 0.5);
-  const qLo = fmt(100 * P.alpha, 1).replace(/\.0$/, "");
-  const qHi = fmt(100 * (1 - P.alpha), 1).replace(/\.0$/, "");
-  const span = `${qLo}th–${qHi}th percentile`;
-  const rows = [
-    row(["Relevant records (R)", fmt(R), "", "", ""]),
-    stepRow("Screen everything", 1, 1, P),
-  ];
-  if (P.sample > 0) rows.push(stepRow("Random sample (expected recall)", P.sample / P.N, P.sample / P.N, P));
-  if (target.quick) {
-    rows.push(stepRow("Target recall reached (expected curve)", target.depth, target.recall, P));
-    rows.push(stepRow("Criterion stops (quick estimate)", stop.depth, stop.recall, P));
-  } else {
-    rows.push(stepRow("Target recall reached (median)", target.depth, target.recall, P));
-    rows.push(rangeRow(`Target recall reached (${span})`, target.lo, target.hi, target.recall, target.recall, P));
-    rows.push(stepRow("Criterion stops (median)", stop.depth, stop.recall, P));
-    rows.push(rangeRow(`Criterion stops (${span})`, stop.lo, stop.hi, stop.recallLo, stop.recallHi, P));
-  }
-  document.getElementById("results").replaceChildren(...rows);
+  const span = `${ordinal(100 * P.alpha)}–${ordinal(100 * (1 - P.alpha))} percentile`;
+  const text = (id, value) => { document.getElementById(id).textContent = value; };
+  const hours = (n) => `${fmt(n / P.rate, n / P.rate < 10 ? 1 : 0)} hours`;
 
-  document.getElementById("status").textContent = stop.quick
-    ? "Simulating reviews…"
-    : `Based on ${stop.done} of ${RUNS} simulated reviews, with the criterion applied ` +
-      (P.sample > 0 ? `after the random sample and every ${fmt(P.step)} records from there.` : `every ${fmt(P.step)} records.`);
+  document.getElementById("summary").classList.toggle("quick", !!stop.quick);
+  const schedule = P.sample > 0
+    ? `Each review applies the buscar test after its random sample of ${fmt(P.sample)} records ` +
+      `and again after every further ${fmt(P.step)} records.`
+    : `Each review applies the buscar test after every ${fmt(P.step)} records.`;
+  text("status", stop.quick
+    ? "Showing a quick estimate from the expected recall curve while the simulated reviews run."
+    : stop.done < RUNS
+    ? `Simulating reviews: ${stop.done} of ${RUNS} done. ${schedule}`
+    : `Results from ${RUNS} simulated reviews. ${schedule}`);
+  text("chart-caption", stop.quick
+    ? "Until the simulated reviews are ready, the dashed lines show the expected recall curve and a quick estimate of the stop."
+    : `The line shows the median recall of the simulated reviews, and the grey band their ${span}. ` +
+      `The blue column covers the same percentiles of the point where reviews reached the target recall, ` +
+      `and the orange column the point where buscar stopped them. ` +
+      `The rows under the plot repeat both ranges, with a tick at the median.`);
+
+  const saved = Math.max(0, 1 - stop.depth) * P.N;
+  const gap = (stop.depth - target.depth) * P.N;
+  text("saved-value", fmt(saved));
+  text("saved-sub", stop.depth >= 1
+    ? "buscar is not expected to stop before every record is screened"
+    : `${whole(saved / P.N)} of ${fmt(P.N)} records · ${hours(saved)}`);
+  // Ranges run between the percentiles set by the confidence level.
+  const middle = `(${span})`;
+  const ranged = !stop.quick && P.alpha < 0.5;
+  text("saved-range", ranged && stop.depth < 1
+    ? `${fmt((1 - stop.hi) * P.N)}–${fmt((1 - stop.lo) * P.N)} ${middle}`
+    : "");
+  text("recall-value", whole(stop.recall));
+  text("recall-sub", stop.quick
+    ? "expected recall at the quick estimate"
+    : !ranged ? "median of simulated reviews"
+    : stop.recallLo === stop.recallHi ? `${whole(stop.recallLo)} ${middle}`
+    : `${whole(stop.recallLo)}–${whole(stop.recallHi)} ${middle}`);
+  text("cert-label", gap < 0 ? "Stops before reaching the target" : "Screened after reaching the target");
+  text("cert-value", fmt(Math.abs(gap)));
+  text("cert-sub", gap < 0
+    ? "records before the median review reaches the target recall"
+    : `${hours(gap)} spent confirming the target`);
 
   const coverage = document.getElementById("coverage");
+  const verdict = (cls, icon, message) => {
+    coverage.className = `verdict ${cls}`;
+    coverage.replaceChildren(Object.assign(document.createElement("span"), { className: "icon", textContent: icon }), message);
+  };
   if (stop.quick) {
-    coverage.textContent = "";
-    coverage.className = "";
+    verdict("pending", "", "Checking the target recall in simulated reviews…");
   } else {
     // Flag coverage more than two standard errors below the confidence level.
     const nominal = 1 - P.alpha;
     const se = Math.sqrt(nominal * P.alpha / stop.done);
-    const short = stop.coverage < nominal - 2 * se;
-    coverage.className = short ? "warn" : "";
-    coverage.textContent = short
-      ? `⚠ The target recall was met in only ${pct(stop.coverage)} of simulated reviews, ` +
-        `below the ${pct(nominal)} confidence level. The criterion stops too early for this ranking.`
-      : `The target recall was met in ${pct(stop.coverage)} of simulated reviews ` +
-        `(confidence level ${pct(nominal)}).`;
+    const met = Math.round(stop.coverage * stop.done);
+    if (stop.coverage < nominal - 2 * se) {
+      verdict("warn", "⚠", `${met} of ${stop.done} simulated reviews met the ${whole(P.tau)} target recall, ` +
+        `fewer than the ${whole(nominal)} confidence level requires. With this ranking, buscar stops too early.`);
+    } else {
+      verdict("ok", "✓", `${met} of ${stop.done} simulated reviews met the ${whole(P.tau)} target recall ` +
+        `(confidence level ${whole(nominal)}).`);
+    }
   }
-
-  const saved = (1 - stop.depth) * P.N;
-  const cert = Math.max(0, stop.depth - target.depth) * P.N;
-  document.getElementById("saving").textContent = stop.depth >= 1
-    ? "The criterion is not expected to stop before every record has been screened."
-    : stop.depth < target.depth
-    ? `The criterion typically stops after ${fmt(stop.depth * P.N)} records, ` +
-      `before the ranking reaches the target recall at ${fmt(target.depth * P.N)} records.`
-    : `Stopping with the criterion saves about ${fmt(saved)} records (${pct(1 - stop.depth)}, ` +
-      `${fmt(saved / P.rate, 1)} hours) compared with screening everything. ` +
-      `About ${fmt(cert)} of the records screened (${fmt(cert / P.rate, 1)} hours) ` +
-      `are screened after the target has been reached, to certify it.`;
   draw(P, curve, target, stop);
 }
 
@@ -377,6 +656,7 @@ function writeHash() {
 }
 
 // Inputs missing from the hash take their default values.
+// "More assumptions" opens when the hash changes any of its inputs.
 function readHash() {
   form.reset();
   const params = new URLSearchParams(location.hash.slice(1));
@@ -384,6 +664,22 @@ function readHash() {
     const el = form.elements.namedItem(name);
     if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.value = value;
   }
+  const more = document.getElementById("more");
+  more.open = [...more.querySelectorAll("input")].some((el) => el.value !== el.defaultValue);
+}
+
+// Notes that follow the inputs: the number of relevant records, the default criterion
+// interval and the summary line of "More assumptions".
+function describe() {
+  const P = read();
+  const R = Math.floor(P.N * P.p + 0.5);
+  document.getElementById("ref-prev").textContent = `= ${fmt(R)} relevant record${R === 1 ? "" : "s"}`;
+  form.elements.namedItem("step").placeholder = String(defaultStep(P.N));
+  const hard = P.hardShare > 0
+    ? `${fmt(100 * P.hardShare)}% hard to find at AUC ${P.hardAuc}`
+    : "no hard-to-find records";
+  document.getElementById("more-summary").textContent =
+    `σ ${P.sigma} · random sample of ${fmt(P.sample)} · test every ${fmt(P.step)} records · ${hard}`;
 }
 
 // Ranking settings fitted to the screenings of Repke et al. (2026), written by calibrate.py.
@@ -411,15 +707,15 @@ function annotate() {
   };
   const compare = (key, x, more) => {
     const s = standing(key, x);
-    if (s.below === 1) return set(key, `${more} than in every review in the evaluation`, true);
-    if (s.below + s.equal === 0) return set(key, `${more === "Higher" ? "Lower" : "Smaller"} than in every review in the evaluation`, true);
-    set(key, `${more} than in ${whole(s.below + s.equal / 2)} of reviews in the evaluation`);
+    if (s.below === 1) return set(key, `${more} than in every review in Repke et al. (2026)`, true);
+    if (s.below + s.equal === 0) return set(key, `${more === "Higher" ? "Lower" : "Smaller"} than in every review in Repke et al. (2026)`, true);
+    set(key, `${more} than in ${whole(s.below + s.equal / 2)} of reviews in Repke et al. (2026)`);
   };
   compare("auc", P.auc, "Higher");
   compare("sigma", P.sigma, "Larger");
   if (P.hardShare === 0) {
-    set("hardShare", `${whole(standing("hardShare", 0).equal)} of reviews in the evaluation had none`);
-    set("hardAuc", "No effect without hard-to-find records");
+    set("hardShare", `${whole(standing("hardShare", 0).equal)} of reviews in Repke et al. (2026) had none`);
+    set("hardAuc", "Has no effect while the share is 0");
   } else {
     compare("hardShare", P.hardShare, "Larger");
     compare("hardAuc", P.hardAuc, "Higher");
@@ -433,7 +729,7 @@ fetch(new URL("./reviews.json", import.meta.url))
     document.getElementById("reference").textContent =
       `The notes under the ranking inputs compare each value with ROC curves fitted to ` +
       `${data.rankings.length} simulated screenings of ${data.datasets} review datasets ` +
-      `in the evaluation of stopping methods by Repke et al. (2026), with each dataset weighted equally. ` +
+      `from the evaluation of stopping methods by Repke et al. (2026), with each dataset weighted equally. ` +
       `Each curve describes the ranking after that screening's random sample of 500 records. ` +
       `Reviews without a significant group of hard-to-find records count as having none, ` +
       `with the AUC for them equal to the main AUC.`;
@@ -442,6 +738,8 @@ fetch(new URL("./reviews.json", import.meta.url))
   .catch(() => {});
 
 function onChange() {
+  resetButton.disabled = [...form.querySelectorAll("input")].every((el) => el.value === el.defaultValue);
+  describe();
   annotate();
   update();
 }
@@ -454,16 +752,32 @@ window.addEventListener("hashchange", () => {
   readHash();
   onChange();
 });
-document.getElementById("copy-link").addEventListener("click", async () => {
+const copyButton = document.getElementById("copy-link");
+let copyTimer = null;
+copyButton.addEventListener("click", async () => {
   writeHash();
-  const status = document.getElementById("copy-status");
+  const label = copyButton.querySelector("span");
   try {
     await navigator.clipboard.writeText(location.href);
-    status.textContent = "Link copied.";
+    copyButton.classList.add("done");
+    label.textContent = "Copied";
   } catch {
-    status.textContent = "Copy the address from the browser bar.";
+    label.textContent = "Copy from the address bar";
   }
-  setTimeout(() => { status.textContent = ""; }, 3000);
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => {
+    copyButton.classList.remove("done");
+    label.textContent = "Copy link";
+  }, 2000);
+});
+
+// Reset returns every input to its default, clears the hash and closes "More assumptions".
+const resetButton = document.getElementById("reset-inputs");
+resetButton.addEventListener("click", () => {
+  form.reset();
+  history.replaceState(null, "", location.pathname + location.search);
+  document.getElementById("more").open = false;
+  onChange();
 });
 readHash();
 onChange();
