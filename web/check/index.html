@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="../site.css">
 <style>
   .verdict.keep .icon { color: var(--stop); }
+  .verdict .icon svg { display: inline-block; vertical-align: -2px; }
   .summary.stop { background: var(--good-tint); box-shadow: inset 4px 0 var(--good); }
   .summary.keep { background: var(--stop-tint); box-shadow: inset 4px 0 var(--stop); }
   .summary.stop #p-value { color: var(--good); }
@@ -211,12 +212,24 @@ function showErrors(errors) {
 
 let drawn = null;
 
+// Verdict icons are drawn, since the arrow and tick glyphs render thin in most fonts.
+const ICON = (shape) =>
+  '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" ' +
+  `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
+const ICONS = {
+  arrow: ICON('<line x1="4" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/>'),
+  tick: ICON('<polyline points="4 12.5 9.5 18 20 6.5"/>'),
+};
+
 function render(v) {
   const summary = document.getElementById("summary");
   const verdict = document.getElementById("verdict");
   const setVerdict = (cls, icon, message) => {
     verdict.className = `verdict ${cls}`;
-    verdict.replaceChildren(Object.assign(document.createElement("span"), { className: "icon", textContent: icon }), message);
+    const span = Object.assign(document.createElement("span"), { className: "icon" });
+    if (icon in ICONS) span.innerHTML = ICONS[icon];
+    else span.textContent = icon;
+    verdict.replaceChildren(span, message);
   };
   if (!v) {
     summary.className = "summary empty";
@@ -246,7 +259,7 @@ function render(v) {
     text("next-sub", `in a row from now, before p falls below ${fmt(alpha)}` +
       (more === left ? ", which means screening every record" : ""));
   }
-  setVerdict(stop ? "ok" : "keep", stop ? "✓" : "→", verdictSentence(v));
+  setVerdict(stop ? "ok" : "keep", stop ? "tick" : "arrow", verdictSentence(v));
   text("urn", urnSentence(v));
   text("methods-text", methodsSentence(v));
   drawn = v;
