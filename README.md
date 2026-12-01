@@ -16,6 +16,12 @@ Run code quality checks before committing:
 ```
 uvx prek run --all-files
 ```
+
+The hooks check Python with ruff and ty,
+and JavaScript and JSON with Biome, configured in `biome.json`.
+tsc checks the JSDoc types of the buscar package against `js/buscar/tsconfig.json`.
+Biome and TypeScript are pinned in `mise.toml`, and CI runs the same hooks.
+
 ## Calculator
 
 `web/index.html` is a static calculator with no build step.
