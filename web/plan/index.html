@@ -5,31 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stopping criteria calculator</title>
 <style>
-  :root { --ink: #191919; --muted: #666; --line: #ddd; --accent: #257de0; --stop: #f47230; --oracle: #008a17; }
-  body { font: 15px/1.45 system-ui, sans-serif; color: var(--ink); max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
-  h1 { font-size: 1.4rem; margin-bottom: 0.2rem; }
+  :root {
+    --ink: #191919; --muted: #666; --line: #ddd; --field: #b8b8b8; --bg: #fff; --panel: #f6f6f4;
+    --accent: #257de0; --stop: #f47230; --oracle: #008a17; --fail: #c62828;
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--bg); max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 0.2rem; }
   h2 { font-size: 1.05rem; margin: 1.6rem 0 0.1rem; }
   h2 + p { margin-top: 0; }
-  :root { --fail: #c62828; }
-  #hist .bar { transition: opacity 0.1s; }
-  #hist .bar:hover { opacity: 0.75; }
-  p.lead { color: var(--muted); margin-top: 0; }
-  form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.8rem 1.2rem; margin: 1.2rem 0; }
-  label { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); }
-  input, select { font: inherit; padding: 0.25rem 0.4rem; margin-top: 0.2rem; }
-  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  p.lead { color: var(--muted); margin: 0 0 1.5rem; }
+  .caveat { color: var(--muted); font-size: 0.85rem; }
+
+  .layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+  .inputs { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; background: var(--panel); border-radius: 8px; padding: 0.4rem 1rem 1rem; }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .inputs { position: static; max-height: none; }
+  }
+
+  .group { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 1rem 0 0.4rem; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem 3.6rem; align-items: center; column-gap: 0.5rem; margin-bottom: 0.45rem; }
+  .row label { font-size: 0.9rem; }
+  .row .unit { font-size: 0.85rem; color: var(--muted); }
+  .row input { font: inherit; font-variant-numeric: tabular-nums; text-align: right; width: 100%; height: 2.2rem; padding: 0 0.4rem; border: 1px solid var(--field); border-radius: 4px; background: var(--bg); color: var(--ink); }
+  .row input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+  .row input::placeholder { color: var(--ink); opacity: 0.45; }
+  .row small { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+  .ref.warn { color: var(--fail); }
+
+  details.more { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
+  details.more > summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+  details.more > summary small { display: block; font-weight: normal; color: var(--muted); margin: 0.1rem 0 0 1rem; }
+  details.more[open] > summary small { display: none; }
+  details.more .caveat { margin: 0.3rem 0 0; }
+
+  .headline { font-size: 1.15rem; margin: 0 0 0.4rem; }
+  #coverage { margin: 0 0 0.3rem; }
+  #coverage.warn { color: #b3261e; font-weight: 600; }
+  #status { margin: 0; }
+  .share { display: flex; align-items: center; gap: 0.6rem; margin: 0.6rem 0 1rem; font-size: 0.85rem; color: var(--muted); }
+  .share button { font: inherit; padding: 0.2rem 0.6rem; cursor: pointer; }
+
+  details.extra { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
+  details.extra > summary { cursor: pointer; font-weight: 600; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-variant-numeric: tabular-nums; }
   th, td { padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--line); text-align: right; }
   th:first-child, td:first-child { text-align: left; }
   svg text { font: 12px system-ui, sans-serif; fill: var(--muted); }
-  .caveat { color: var(--muted); font-size: 0.85rem; }
-  fieldset { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.8rem 1.2rem; border: 1px solid var(--line); padding: 0.6rem 0.8rem 0.8rem; }
-  legend { font-size: 0.85rem; color: var(--ink); padding: 0 0.3rem; }
-  fieldset p { grid-column: 1 / -1; margin: 0; }
-  #coverage.warn { color: #b3261e; font-weight: 600; }
-  .share { display: flex; align-items: center; gap: 0.6rem; margin: -0.4rem 0 0.6rem; font-size: 0.85rem; color: var(--muted); }
-  .share button { font: inherit; padding: 0.2rem 0.6rem; cursor: pointer; }
-  .ref { margin-top: 0.2rem; font-size: 0.8rem; }
-  .ref.warn { color: var(--fail); }
+  #hist .bar { transition: opacity 0.1s; }
+  #hist .bar:hover { opacity: 0.75; }
 </style>
 </head>
 <body>
@@ -39,41 +65,100 @@
   (Callaghan &amp; Müller-Hansen 2020).
 </p>
 
-<form id="params">
-  <label>Records (N)<input name="N" type="number" min="100" step="100" value="10000"></label>
-  <label>Prevalence of relevant records (%)<input name="prev" type="number" min="0.01" max="50" step="0.1" value="1"></label>
-  <label>Ranking ROC-AUC<input name="auc" type="number" min="0.55" max="0.999" step="0.005" value="0.925"><small class="ref" id="ref-auc"></small></label>
-  <label>Score spread of relevant records (σ)<input name="sigma" type="number" min="0.2" max="3" step="0.05" value="0.55"><small class="ref" id="ref-sigma"></small></label>
-  <label>Target recall (%)<input name="tau" type="number" min="50" max="99.5" step="0.5" value="95"></label>
-  <label>Confidence level (%)<input name="conf" type="number" min="50" max="99.9" step="0.5" value="95"></label>
-  <label>Screening rate (records/hour)<input name="rate" type="number" min="1" step="10" value="100"></label>
-  <label>Random sample screened first (records)<input name="sample" type="number" min="0" step="100" value="500"></label>
-  <label>Criterion applied every (records)<input name="step" type="number" min="1" step="1" placeholder="N / 500"></label>
-  <fieldset>
-    <legend>Hard-to-find relevant records</legend>
-    <label>Share of relevant records (%)<input name="hardShare" type="number" min="0" max="90" step="1" value="0"><small class="ref" id="ref-hardShare"></small></label>
-    <label>Ranking ROC-AUC for them<input name="hardAuc" type="number" min="0.01" max="0.99" step="0.01" value="0.9"><small class="ref" id="ref-hardAuc"></small></label>
+<div class="layout">
+<form id="params" class="inputs">
+  <h2 class="group">Your review</h2>
+  <div class="row">
+    <label for="in-N">Records</label>
+    <input id="in-N" name="N" type="number" min="100" step="100" value="10000">
+    <span class="unit">records</span>
+  </div>
+  <div class="row">
+    <label for="in-prev">Relevant records</label>
+    <input id="in-prev" name="prev" type="number" min="0.01" max="50" step="0.1" value="1" aria-describedby="ref-prev">
+    <span class="unit">%</span>
+    <small id="ref-prev"></small>
+  </div>
+  <div class="row">
+    <label for="in-rate">Screening rate</label>
+    <input id="in-rate" name="rate" type="number" min="1" step="10" value="100">
+    <span class="unit">per hour</span>
+  </div>
+
+  <h2 class="group">Stopping rule</h2>
+  <div class="row">
+    <label for="in-tau">Target recall</label>
+    <input id="in-tau" name="tau" type="number" min="50" max="99.5" step="0.5" value="95">
+    <span class="unit">%</span>
+  </div>
+  <div class="row">
+    <label for="in-conf">Confidence level</label>
+    <input id="in-conf" name="conf" type="number" min="50" max="99.9" step="0.5" value="95">
+    <span class="unit">%</span>
+  </div>
+
+  <h2 class="group">Ranking</h2>
+  <div class="row">
+    <label for="in-auc">AUC</label>
+    <input id="in-auc" name="auc" type="number" min="0.55" max="0.999" step="0.005" value="0.925" aria-describedby="ref-auc">
+    <span class="unit"></span>
+    <small class="ref" id="ref-auc"></small>
+  </div>
+
+  <details class="more" id="more">
+    <summary>More assumptions<small id="more-summary"></small></summary>
+    <h2 class="group">Ranking</h2>
+    <div class="row">
+      <label for="in-sigma">Score spread σ</label>
+      <input id="in-sigma" name="sigma" type="number" min="0.2" max="3" step="0.05" value="0.55" aria-describedby="ref-sigma">
+      <span class="unit"></span>
+      <small class="ref" id="ref-sigma"></small>
+    </div>
+    <p class="caveat">σ is the standard deviation of the model's scores for relevant records, relative to that for irrelevant records.</p>
+
+    <h2 class="group">Screening</h2>
+    <div class="row">
+      <label for="in-sample">Random sample</label>
+      <input id="in-sample" name="sample" type="number" min="0" step="100" value="500">
+      <span class="unit">records</span>
+    </div>
+    <div class="row">
+      <label for="in-step">Criterion every</label>
+      <input id="in-step" name="step" type="number" min="1" step="1" aria-describedby="note-step">
+      <span class="unit">records</span>
+      <small id="note-step">Default N / 500, rounded up</small>
+    </div>
+
+    <h2 class="group">Hard-to-find relevant records</h2>
+    <div class="row">
+      <label for="in-hardShare">Share</label>
+      <input id="in-hardShare" name="hardShare" type="number" min="0" max="90" step="1" value="0" aria-describedby="ref-hardShare">
+      <span class="unit">%</span>
+      <small class="ref" id="ref-hardShare"></small>
+    </div>
+    <div class="row">
+      <label for="in-hardAuc">AUC</label>
+      <input id="in-hardAuc" name="hardAuc" type="number" min="0.01" max="0.99" step="0.01" value="0.9" aria-describedby="ref-hardAuc">
+      <span class="unit"></span>
+      <small class="ref" id="ref-hardAuc"></small>
+    </div>
     <p class="caveat">
       An AUC of 0.5 scatters these records at random among the irrelevant ones.
       Below 0.5 the model pushes them towards the end of the ranking,
       as can happen to records without abstracts or from a subtopic the model has not learned.
       None of the reviews in the evaluation had these records ranked significantly below random.
     </p>
-  </fieldset>
+  </details>
 </form>
-<p class="caveat" id="reference"></p>
+
+<main>
+<p id="saving" class="headline"></p>
+<p id="coverage"></p>
+<p id="status" class="caveat"></p>
 <div class="share">
   <button id="copy-link" type="button">Copy link to this scenario</button>
   <span id="copy-status" aria-live="polite"></span>
 </div>
-
-<table>
-  <thead><tr><th></th><th>Records screened</th><th>Share of N</th><th>Hours</th><th>Recall</th></tr></thead>
-  <tbody id="results"></tbody>
-</table>
-<p id="status" class="caveat"></p>
-<p id="coverage"></p>
-<p id="saving"></p>
 
 <svg id="chart" viewBox="0 0 900 340" width="100%" role="img" aria-label="Expected recall against records screened"></svg>
 
@@ -84,17 +169,33 @@
 </p>
 <svg id="hist" viewBox="0 0 900 240" width="100%" role="img" aria-label="Histogram of stopping point minus target point"></svg>
 
-<p class="caveat">
-  The ranking is a fixed model with the binormal ROC curve given by these settings.
-  When a random sample is screened first, the model ranks the records left after it,
-  and the ranking settings describe that ranking.
-  The settings stay the same whatever the size of the sample,
-  so the estimates leave out the better ranking that a larger training sample usually gives.
-  Stopping points come from simulated reviews ranked by that model,
-  with the criterion applied as in buscarpy after every batch of records.
-  Until the simulations finish, the page shows a quick estimate that applies the criterion
-  to the expected recall curve; real reviews tend to stop earlier than that.
-</p>
+<details class="extra">
+  <summary>Table of results</summary>
+  <div class="scroll">
+    <table>
+      <thead><tr><th></th><th>Records screened</th><th>Share of N</th><th>Hours</th><th>Recall</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+  </div>
+</details>
+
+<details class="extra">
+  <summary>How these numbers are made</summary>
+  <p class="caveat">
+    The ranking is a fixed model with the binormal ROC curve given by these settings.
+    When a random sample is screened first, the model ranks the records left after it,
+    and the ranking settings describe that ranking.
+    The settings stay the same whatever the size of the sample,
+    so the estimates leave out the better ranking that a larger training sample usually gives.
+    Stopping points come from simulated reviews ranked by that model,
+    with the criterion applied as in buscarpy after every batch of records.
+    Until the simulations finish, the page shows a quick estimate that applies the criterion
+    to the expected recall curve; real reviews tend to stop earlier than that.
+  </p>
+  <p class="caveat" id="reference"></p>
+</details>
+</main>
+</div>
 
 <script type="module">
 import { makeRoc, oracle, pluginStop, recallCurve } from "./calc.mjs";
@@ -377,6 +478,7 @@ function writeHash() {
 }
 
 // Inputs missing from the hash take their default values.
+// "More assumptions" opens when the hash changes any of its inputs.
 function readHash() {
   form.reset();
   const params = new URLSearchParams(location.hash.slice(1));
@@ -384,6 +486,22 @@ function readHash() {
     const el = form.elements.namedItem(name);
     if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.value = value;
   }
+  const more = document.getElementById("more");
+  more.open = [...more.querySelectorAll("input")].some((el) => el.value !== el.defaultValue);
+}
+
+// Notes that follow the inputs: the number of relevant records, the default criterion
+// interval and the summary line of "More assumptions".
+function describe() {
+  const P = read();
+  const R = Math.floor(P.N * P.p + 0.5);
+  document.getElementById("ref-prev").textContent = `= ${fmt(R)} relevant record${R === 1 ? "" : "s"}`;
+  form.elements.namedItem("step").placeholder = String(defaultStep(P.N));
+  const hard = P.hardShare > 0
+    ? `${fmt(100 * P.hardShare)}% hard to find at AUC ${P.hardAuc}`
+    : "no hard-to-find records";
+  document.getElementById("more-summary").textContent =
+    `σ ${P.sigma} · random sample of ${fmt(P.sample)} · criterion every ${fmt(P.step)} records · ${hard}`;
 }
 
 // Ranking settings fitted to the screenings of Repke et al. (2026), written by calibrate.py.
@@ -442,6 +560,7 @@ fetch(new URL("./reviews.json", import.meta.url))
   .catch(() => {});
 
 function onChange() {
+  describe();
   annotate();
   update();
 }
