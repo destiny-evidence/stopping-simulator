@@ -7,7 +7,7 @@
 <style>
   :root {
     --ink: #191919; --muted: #666; --line: #ddd; --field: #b8b8b8; --bg: #fff; --panel: #f6f6f4;
-    --accent: #257de0; --stop: #f47230; --oracle: #008a17; --fail: #c62828;
+    --accent: #257de0; --stop: #f47230; --oracle: #008a17; --fail: #c62828; --fail-tint: #fbeaea; --good: #1b7a2f;
   }
   * { box-sizing: border-box; }
   body { font: 15px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--bg); max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
@@ -40,12 +40,26 @@
   details.more[open] > summary small { display: none; }
   details.more .caveat { margin: 0.3rem 0 0; }
 
-  .headline { font-size: 1.15rem; margin: 0 0 0.4rem; }
-  #coverage { margin: 0 0 0.3rem; }
-  #coverage.warn { color: #b3261e; font-weight: 600; }
-  #status { margin: 0; }
-  .share { display: flex; align-items: center; gap: 0.6rem; margin: 0.6rem 0 1rem; font-size: 0.85rem; color: var(--muted); }
-  .share button { font: inherit; padding: 0.2rem 0.6rem; cursor: pointer; }
+  .summary { background: var(--panel); border-radius: 8px; padding: 1rem 1.2rem; transition: opacity 0.2s; }
+  .summary.quick { opacity: 0.55; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem 2rem; }
+  .tile .label { font-size: 0.85rem; color: var(--muted); }
+  .tile .value { font-size: 2.2rem; font-weight: 600; line-height: 1.15; }
+  .tile .sub { font-size: 0.85rem; color: var(--muted); }
+  .verdict { margin: 1rem 0 0; min-height: 1.45em; }
+  .verdict .icon { font-weight: 700; margin-right: 0.35rem; }
+  .verdict.pending { color: var(--muted); }
+  .verdict .icon:empty { display: none; }
+  .verdict.ok .icon { color: var(--good); }
+  .verdict.warn { border-left: 4px solid var(--fail); background: var(--fail-tint); padding: 0.5rem 0.7rem; border-radius: 0 4px 4px 0; }
+  .verdict.warn .icon { color: var(--fail); }
+
+  figure { margin: 1.8rem 0 0; }
+  figure h2 { margin: 0 0 0.1rem; }
+  .caption { color: var(--muted); font-size: 0.85rem; margin: 0 0 0.4rem; }
+
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 1.2rem 0 0; font-size: 0.8rem; color: var(--muted); }
+  .meta button { font: inherit; padding: 0.2rem 0.6rem; cursor: pointer; }
 
   details.extra { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
   details.extra > summary { cursor: pointer; font-weight: 600; }
@@ -152,22 +166,42 @@
 </form>
 
 <main>
-<p id="saving" class="headline"></p>
-<p id="coverage"></p>
-<p id="status" class="caveat"></p>
-<div class="share">
+<section class="summary" id="summary" aria-live="polite">
+  <div class="tiles">
+    <div class="tile">
+      <div class="label" id="saved-label">Records saved</div>
+      <div class="value" id="saved-value"></div>
+      <div class="sub" id="saved-sub"></div>
+    </div>
+    <div class="tile">
+      <div class="label" id="cert-label">Screened after the target</div>
+      <div class="value" id="cert-value"></div>
+      <div class="sub" id="cert-sub"></div>
+    </div>
+  </div>
+  <p class="verdict" id="coverage"></p>
+</section>
+
+<figure>
+  <h2>Recall as screening proceeds</h2>
+  <p class="caption" id="chart-caption"></p>
+  <svg id="chart" viewBox="0 0 900 340" width="100%" role="img" aria-label="Recall against records screened"></svg>
+</figure>
+
+<figure>
+  <h2>Where each review stopped, relative to its own target</h2>
+  <p class="caption">
+    Records screened at the stop minus records screened when that review reached the target recall.
+    Reviews left of the target line stopped too early.
+  </p>
+  <svg id="hist" viewBox="0 0 900 240" width="100%" role="img" aria-label="Histogram of stopping point minus target point"></svg>
+</figure>
+
+<div class="meta">
+  <span id="status"></span>
   <button id="copy-link" type="button">Copy link to this scenario</button>
   <span id="copy-status" aria-live="polite"></span>
 </div>
-
-<svg id="chart" viewBox="0 0 900 340" width="100%" role="img" aria-label="Expected recall against records screened"></svg>
-
-<h2>Where each review stopped, relative to its own target</h2>
-<p class="caveat">
-  Records screened at the stop minus records screened when that review reached the target recall.
-  Reviews left of zero stopped too early; to the right, the distance is the work spent certifying the target.
-</p>
-<svg id="hist" viewBox="0 0 900 240" width="100%" role="img" aria-label="Histogram of stopping point minus target point"></svg>
 
 <details class="extra">
   <summary>Table of results</summary>
@@ -376,39 +410,52 @@ function render(P, curve, target, stop) {
   }
   document.getElementById("results").replaceChildren(...rows);
 
-  document.getElementById("status").textContent = stop.quick
-    ? "Simulating reviews…"
-    : `Based on ${stop.done} of ${RUNS} simulated reviews, with the criterion applied ` +
-      (P.sample > 0 ? `after the random sample and every ${fmt(P.step)} records from there.` : `every ${fmt(P.step)} records.`);
+  const text = (id, value) => { document.getElementById(id).textContent = value; };
+  const whole = (x) => `${fmt(100 * x, 1).replace(/\.0$/, "")}%`;
+  const hours = (n) => `${fmt(n / P.rate, n / P.rate < 10 ? 1 : 0)} hours`;
+
+  document.getElementById("summary").classList.toggle("quick", !!stop.quick);
+  text("status", stop.quick
+    ? "Quick estimate from the expected recall curve · simulating reviews…"
+    : `${stop.done} of ${RUNS} simulated reviews · criterion applied ` +
+      (P.sample > 0 ? `after the random sample and every ${fmt(P.step)} records from there` : `every ${fmt(P.step)} records`));
+  text("chart-caption", stop.quick
+    ? "Dashed lines come from the expected recall curve until the simulated reviews are ready."
+    : `The line is the median recall of the simulated reviews and the blue band spans the ${span}. ` +
+      `The green and orange columns span the same range for where reviews reached the target and where buscar stopped.`);
+
+  const saved = Math.max(0, 1 - stop.depth) * P.N;
+  const gap = (stop.depth - target.depth) * P.N;
+  text("saved-value", fmt(saved));
+  text("saved-sub", stop.depth >= 1
+    ? "buscar is not expected to stop before every record is screened"
+    : `${whole(saved / P.N)} of ${fmt(P.N)} records · ${hours(saved)}`);
+  text("cert-label", gap < 0 ? "Stops before the target" : "Screened after the target");
+  text("cert-value", fmt(Math.abs(gap)));
+  text("cert-sub", gap < 0
+    ? "records before the ranking reaches the target recall"
+    : `${hours(gap)} spent certifying the target`);
 
   const coverage = document.getElementById("coverage");
+  const verdict = (cls, icon, message) => {
+    coverage.className = `verdict ${cls}`;
+    coverage.replaceChildren(Object.assign(document.createElement("span"), { className: "icon", textContent: icon }), message);
+  };
   if (stop.quick) {
-    coverage.textContent = "";
-    coverage.className = "";
+    verdict("pending", "", "Checking the target recall in simulated reviews…");
   } else {
     // Flag coverage more than two standard errors below the confidence level.
     const nominal = 1 - P.alpha;
     const se = Math.sqrt(nominal * P.alpha / stop.done);
-    const short = stop.coverage < nominal - 2 * se;
-    coverage.className = short ? "warn" : "";
-    coverage.textContent = short
-      ? `⚠ The target recall was met in only ${pct(stop.coverage)} of simulated reviews, ` +
-        `below the ${pct(nominal)} confidence level. The criterion stops too early for this ranking.`
-      : `The target recall was met in ${pct(stop.coverage)} of simulated reviews ` +
-        `(confidence level ${pct(nominal)}).`;
+    const met = Math.round(stop.coverage * stop.done);
+    if (stop.coverage < nominal - 2 * se) {
+      verdict("warn", "⚠", `Only ${met} of ${stop.done} simulated reviews met the ${whole(P.tau)} target recall, ` +
+        `below the ${whole(nominal)} confidence level. buscar stops too early for this ranking.`);
+    } else {
+      verdict("ok", "✓", `${met} of ${stop.done} simulated reviews met the ${whole(P.tau)} target recall ` +
+        `(confidence level ${whole(nominal)}).`);
+    }
   }
-
-  const saved = (1 - stop.depth) * P.N;
-  const cert = Math.max(0, stop.depth - target.depth) * P.N;
-  document.getElementById("saving").textContent = stop.depth >= 1
-    ? "The criterion is not expected to stop before every record has been screened."
-    : stop.depth < target.depth
-    ? `The criterion typically stops after ${fmt(stop.depth * P.N)} records, ` +
-      `before the ranking reaches the target recall at ${fmt(target.depth * P.N)} records.`
-    : `Stopping with the criterion saves about ${fmt(saved)} records (${pct(1 - stop.depth)}, ` +
-      `${fmt(saved / P.rate, 1)} hours) compared with screening everything. ` +
-      `About ${fmt(cert)} of the records screened (${fmt(cert / P.rate, 1)} hours) ` +
-      `are screened after the target has been reached, to certify it.`;
   draw(P, curve, target, stop);
 }
 
