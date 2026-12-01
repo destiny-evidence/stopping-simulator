@@ -4,7 +4,7 @@ uv = "0.13.10"
 
 [tasks.test]
 description = "Run the Python and JS tests"
-depends = ["test:py", "test:js"]
+depends = ["test:py", "test:js", "test:buscar"]
 
 [tasks."test:py"]
 description = "Run the Python tests"
@@ -14,9 +14,17 @@ run = "uv run pytest"
 description = "Check the calculator JS against the Python reference values"
 run = "node --test tests/js/calc.test.mjs"
 
+[tasks."test:buscar"]
+description = "Check the buscar JS package against buscarpy's values"
+run = "node --test js/buscar/test/buscar.test.mjs"
+
 [tasks.fixtures]
 description = "Regenerate the reference values for the JS tests"
 run = "uv run python -m stopping_sim.fixtures tests/fixtures/theory.json"
+
+[tasks.conformance]
+description = "Regenerate buscarpy's values for the buscar JS package tests"
+run = "uv run python -m stopping_sim.conformance js/buscar/test/conformance.json"
 
 [tasks.serve]
 description = "Serve the calculator at http://localhost:8000"
