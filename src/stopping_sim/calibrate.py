@@ -19,6 +19,7 @@ import csv
 import json
 import math
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -232,6 +233,54 @@ def fit_all(rankings: list[Ranking]) -> tuple[list[dict], list[dict]]:
     return rows, profile
 
 
+# Half the 95% critical value of the chi-squared distribution with one degree
+# of freedom.
+SIGNIFICANT_GAIN = 1.92
+
+
+def reference(rows: list[dict]) -> dict:
+    """Ranking settings per ranking for the calculator, each dataset weighted equally.
+
+    Rankings whose hard-to-find group does not raise the log-likelihood
+    significantly over the binormal fit take that fit, with no hard-to-find
+    records and a hard-to-find AUC equal to the main AUC.
+    """
+    sizes = Counter(r["dataset"] for r in rows)
+    out = []
+    for r in rows:
+        hard = (
+            r["own_hard_auc"] is not None
+            and r["own_ll"] - r["binormal_ll"] > SIGNIFICANT_GAIN
+        )
+        auc = r["own_auc"] if hard else r["binormal_auc"]
+        out.append(
+            {
+                "dataset": r["dataset"],
+                "weight": 1 / sizes[r["dataset"]],
+                "auc": auc,
+                "sigma": r["own_sigma"] if hard else r["binormal_sigma"],
+                "hardShare": r["own_share"] if hard else 0.0,
+                "hardAuc": r["own_hard_auc"] if hard else auc,
+            }
+        )
+    return {"datasets": len(sizes), "rankings": out}
+
+
+def write_reference(path: Path, ref: dict) -> None:
+    """JSON with one ranking per line and values to four significant digits."""
+
+    def short(row: dict) -> str:
+        return json.dumps(
+            {
+                k: float(f"{v:.4g}") if isinstance(v, float) else v
+                for k, v in row.items()
+            }
+        )
+
+    lines = ",\n".join(short(r) for r in ref["rankings"])
+    path.write_text(f'{{"datasets": {ref["datasets"]}, "rankings": [\n{lines}\n]}}\n')
+
+
 def write_csv(path: Path, rows: list[dict]) -> None:
     with path.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
@@ -248,5 +297,6 @@ if __name__ == "__main__":
     out.mkdir(parents=True, exist_ok=True)
     write_csv(out / "fits.csv", rows)
     write_csv(out / "hard_auc_profile.csv", profile)
+    write_reference(out / "reviews.json", reference(rows))
     best = max(profile, key=lambda p: p["log_likelihood"])
     print(f"{len(rows)} rankings; best shared hard-to-find AUC {best['hard_auc']}")

@@ -76,6 +76,10 @@ It writes the fits per ranking to `calibration/fits.csv`
 and the summed log-likelihood for each shared hard-to-find AUC to `calibration/hard_auc_profile.csv`.
 The `own_` columns of `fits.csv` refit the mixture with each ranking's best hard-to-find AUC,
 and `below_random_ll` is the best log-likelihood with a hard-to-find AUC below 0.5.
+`calibration/reviews.json` holds the ranking settings per ranking, each dataset weighted equally,
+and the calculator reads it through the link `web/reviews.json` to show how each setting compares with the evaluation.
+Rankings without a significant hard-to-find group take the binormal fit,
+with no hard-to-find records and a hard-to-find AUC equal to the main AUC.
 
 `mise run validate` screens each order after its random start with the buscar criterion
 and compares the stopping point and the point of reaching the target recall
