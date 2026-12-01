@@ -27,6 +27,7 @@ CI runs the same hooks, and installs its tools only from `mise.lock`.
 ## Calculator
 
 `web/plan/index.html` is a static calculator with no build step.
+`web/index.html` is a placeholder for the landing page and links to it.
 It estimates how many records a review screens before the buscar stopping criterion fires,
 given the number of records, prevalence, ranking quality, target recall and confidence level.
 A review can screen a random sample of records first.
