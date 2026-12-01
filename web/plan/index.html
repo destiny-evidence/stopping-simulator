@@ -341,7 +341,7 @@ function draw(P, curve, target, stop) {
     (d0 > 0 ? `<rect x="${x(0)}" y="${y(1)}" width="${x(d0) - x(0)}" height="${plotH}" fill="var(--sample)" opacity="0.12"/>` : "") +
     column(target, "var(--target)", 0.15) +
     column(stop, "var(--stop)", 0.2) +
-    (curve.quick ? "" : `<polygon points="${path(curve.hi)} ${path([...curve.lo].reverse())}" fill="var(--curve)" opacity="0.28"/>`) +
+    (curve.quick ? "" : `<polygon points="${path(curve.hi)} ${path([...curve.lo].reverse())}" fill="var(--curve)" opacity="0.14"/>`) +
     `<line x1="${x(0)}" x2="${x(1)}" y1="${y(P.tau)}" y2="${y(P.tau)}" stroke="var(--muted)" stroke-dasharray="4 4"/>` +
     `<text x="${x(d0) + 6}" y="${y(P.tau) - 5}">target recall</text>` +
     `<line x1="${x(target.depth)}" x2="${x(target.depth)}" y1="${y(0)}" y2="${y(1)}" stroke="var(--target)" stroke-width="1.5" stroke-dasharray="${dash}"/>` +
