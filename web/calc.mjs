@@ -43,6 +43,7 @@ export function normPdf(x) {
 
 // Inverse standard normal CDF (Wichura 1988, AS241), as in Python's statistics module.
 // biome-ignore format: the coefficients keep the layout and digits of AS241.
+// biome-ignore-start lint/correctness/noPrecisionLoss: the coefficients keep the digits of AS241.
 export function normInv(p) {
   const q = p - 0.5;
   if (Math.abs(q) <= 0.425) {
@@ -108,6 +109,7 @@ export function normInv(p) {
   const x = num / den;
   return q < 0 ? -x : x;
 }
+// biome-ignore-end lint/correctness/noPrecisionLoss: the AS241 coefficients end here.
 
 // ROC curve TPR = 1 - (1 - FPR)^omega of buscar's biased-urn ranking model.
 export function lehmann(omega) {

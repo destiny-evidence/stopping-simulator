@@ -44,9 +44,9 @@ for (const c of fixtures.cases) {
 test("simulated criterion matches", () => {
   for (const sq of fixtures.sequences) {
     const pos = Int32Array.from(sq.positions);
-    sq.checks.forEach((n, i) =>
-      close(minLogP(pos, n, sq.N, sq.tau), sq.min_log_p[i], 1e-9, `n=${n}`),
-    );
+    sq.checks.forEach((n, i) => {
+      close(minLogP(pos, n, sq.N, sq.tau), sq.min_log_p[i], 1e-9, `n=${n}`);
+    });
     assert.deepEqual(stopPoint(pos, sq.N, sq.tau, sq.alpha, sq.step), sq.stop);
   }
 });

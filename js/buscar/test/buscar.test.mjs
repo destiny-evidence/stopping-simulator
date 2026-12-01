@@ -16,7 +16,9 @@ const close = (a, b, msg) =>
 
 const closeAll = (as, bs, msg) => {
   assert.equal(as.length, bs.length, `${msg}: length`);
-  as.forEach((a, i) => close(a, bs[i], `${msg}[${i}]`));
+  as.forEach((a, i) => {
+    close(a, bs[i], `${msg}[${i}]`);
+  });
 };
 
 // buscarpy 0.0.2 returns NaN, written as null, when too few records remain
