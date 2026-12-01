@@ -60,7 +60,7 @@ details > summary small { display: block; font-weight: normal; font-size: 0.8rem
 details.card { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 1.8rem; }
 details.card > summary { justify-content: flex-start; padding: 0.8rem 0; font-weight: 600; }
 details.card > summary > span { flex: 1; }
-details.card > summary::before { content: "i"; flex: none; width: 1.15rem; height: 1.15rem; margin-top: 0.12rem; border: 1.5px solid var(--accent); border-radius: 50%; color: var(--accent); font: 700 0.72rem/1 Georgia, serif; display: grid; place-items: center; }
+details.card > summary::before { content: "i"; flex: none; width: 1.15rem; height: 1.15rem; margin-top: 0.12rem; border: 1.5px solid var(--accent); border-radius: 50%; color: var(--accent); font: 700 0.72rem/1 system-ui, sans-serif; display: grid; place-items: center; }
 details.card > summary:hover .chevron { color: var(--ink); }
 details.card .card-body { padding: 0 0 0.4rem 1.95rem; }
 details.card .card-body p { margin: 0 0 0.8rem; }
