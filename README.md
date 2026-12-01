@@ -67,6 +67,8 @@ mise run conformance  # regenerate js/buscar/test/conformance.json from buscarpy
 mise run fetch        # download the Zenodo stopping-evaluation results to data/
 mise run calibrate    # fit ROC curves to the downloaded rankings, writing calibration/
 mise run validate     # compare buscar stops on the rankings with simulations from the fits
+mise run savings      # simulate the records saved by number of records and prevalence
+mise run savings:figure  # plot the records saved to figures/
 mise run serve        # serve the calculator at http://localhost:8000
 mise run lint         # pre-commit hooks on all files
 ```
@@ -100,6 +102,20 @@ with 200 simulated reviews per fitted curve that screen a random sample of the s
 at target recalls of 80–99% and 95% confidence.
 It writes the comparison per ranking to `calibration/stops.csv`
 and its summary per curve and target recall to `calibration/stops_summary.csv`.
+
+`mise run savings` simulates 200 reviews for each combination of 1,000 to 50,000 records
+and 1%, 3% or 10% relevant records.
+Each review screens a random sample of 500 records first
+and ranks the rest with a ranking drawn from `calibration/reviews.json` with its weight,
+so the results also vary with ranking quality as it varied in the evaluation.
+The same reviews are stopped with the buscar criterion at a 95% recall target with 95% and 99% confidence,
+and at a 99% recall target with 95% confidence.
+The records saved are the records left unscreened, with the random sample counted as screened.
+The task writes the 5th, 50th and 95th percentiles of the records saved, as a number and as a share of all records,
+the 5th and 50th percentiles of the recall at the stopping point,
+and the share of reviews that stopped below the target to `calibration/savings.csv`.
+`mise run savings:figure` plots the median and the 5th–95th percentile range of the records saved
+at a 95% recall target and 95% confidence to `figures/savings.svg` and `figures/savings.png`.
 
 Repke, T., Tinsdeall, F., Danilenko, D., Graziosi, S., Müller-Hansen, F., Schmidt, L., Thomas, J. and van Valkenhoef, G. (2026).
 Don't stop me now, 'cause I'm having a good time screening:

@@ -43,6 +43,14 @@ run = "uv run python -m stopping_sim.calibrate data/zenodo-18303280 calibration"
 description = "Compare buscar stops on the Zenodo rankings with simulations from the fits"
 run = "uv run python -m stopping_sim.validate data/zenodo-18303280 calibration"
 
+[tasks.savings]
+description = "Simulate the records saved by number of records and prevalence, writing calibration/savings.csv"
+run = "uv run python -m stopping_sim.savings calibration"
+
+[tasks."savings:figure"]
+description = "Plot calibration/savings.csv to figures/savings.svg and figures/savings.png"
+run = "uv run python -m stopping_sim.savings_figure calibration/savings.csv figures/savings"
+
 [tasks.serve]
 description = "Serve the calculator at http://localhost:8000"
 run = "uv run python -m http.server -d web 8000"
