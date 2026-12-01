@@ -1,6 +1,11 @@
 [tools]
 node = "22.23.5"
-uv = "0.13.10"
+"aqua:astral-sh/uv" = "0.13.10"
+biome = "2.6.9"
+"npm:typescript" = "7.0.2"
+
+[settings]
+lockfile = true
 
 [tasks.test]
 description = "Run the Python and JS tests"
@@ -32,4 +37,4 @@ run = "uv run python -m http.server -d web 8000"
 
 [tasks.lint]
 description = "Run the pre-commit hooks on all files"
-run = "uvx prek run --all-files"
+run = "uv run prek run --all-files"

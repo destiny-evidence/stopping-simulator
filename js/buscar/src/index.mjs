@@ -12,7 +12,9 @@ import { hypergeomLogcdf } from "./hypergeom.mjs";
 /** @param {number} bias */
 function checkBias(bias) {
   if (bias !== 1) {
-    throw new RangeError(`bias must be 1; the biased-urn criterion (bias ${bias}) is only in buscarpy`);
+    throw new RangeError(
+      `bias must be 1; the biased-urn criterion (bias ${bias}) is only in buscarpy`,
+    );
   }
 }
 

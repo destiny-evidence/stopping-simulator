@@ -3,7 +3,7 @@ import { makeRoc } from "./calc.mjs";
 import { defaultStep, makeRng, recallAt, sampleRelevantPositions, stopPoint } from "./sim.mjs";
 
 // Depths, as numbers of records, at which each review's recall is recorded.
-const curveDepths = (N) => Array.from({ length: 201 }, (_, i) => Math.round(i * N / 200));
+const curveDepths = (N) => Array.from({ length: 201 }, (_, i) => Math.round((i * N) / 200));
 
 self.onmessage = ({ data: P }) => {
   const roc = makeRoc(P.model, P.auc, P.sigma, P.hardShare, P.hardAuc);

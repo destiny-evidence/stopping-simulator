@@ -16,7 +16,9 @@ const close = (a, b, msg) =>
 
 const closeAll = (as, bs, msg) => {
   assert.equal(as.length, bs.length, `${msg}: length`);
-  as.forEach((a, i) => close(a, bs[i], `${msg}[${i}]`));
+  as.forEach((a, i) => {
+    close(a, bs[i], `${msg}[${i}]`);
+  });
 };
 
 // buscarpy 0.0.2 returns NaN, written as null, when too few records remain
@@ -40,7 +42,14 @@ for (const s of fixtures.sequences) {
   });
   test(`${s.name}: retrospectiveH0`, () => {
     for (const r of s.retrospective_h0) {
-      const got = retrospectiveH0(labels, s.N, r.recall_target, 1, r.batch_size, r.confidence_level);
+      const got = retrospectiveH0(
+        labels,
+        s.N,
+        r.recall_target,
+        1,
+        r.batch_size,
+        r.confidence_level,
+      );
       assert.deepEqual(got.batchSizes, r.batch_sizes, `target=${r.recall_target} batch sizes`);
       closeAll(got.p, r.p, `target=${r.recall_target} p`);
     }

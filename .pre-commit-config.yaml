@@ -21,6 +21,19 @@ repos:
         pass_filenames: false
         always_run: true
         require_serial: true
+      - id: biome
+        name: biome check
+        entry: mise exec -- biome check --write --no-errors-on-unmatched --files-ignore-unknown=true
+        language: system
+        types_or: [javascript, json]
+        require_serial: true
+      - id: tsc
+        name: tsc (js/buscar)
+        entry: mise exec -- tsc -p js/buscar
+        language: system
+        files: ^js/buscar/
+        pass_filenames: false
+        require_serial: true
 
 
   - repo: https://github.com/tox-dev/pyproject-fmt
