@@ -28,6 +28,8 @@
   #coverage.warn { color: #b3261e; font-weight: 600; }
   .share { display: flex; align-items: center; gap: 0.6rem; margin: -0.4rem 0 0.6rem; font-size: 0.85rem; color: var(--muted); }
   .share button { font: inherit; padding: 0.2rem 0.6rem; cursor: pointer; }
+  .ref { margin-top: 0.2rem; font-size: 0.8rem; }
+  .ref.warn { color: var(--fail); }
 </style>
 </head>
 <body>
@@ -40,29 +42,25 @@
 <form id="params">
   <label>Records (N)<input name="N" type="number" min="100" step="100" value="10000"></label>
   <label>Prevalence of relevant records (%)<input name="prev" type="number" min="0.01" max="50" step="0.1" value="1"></label>
-  <label>Ranking model
-    <select name="model">
-      <option value="binormal">Binormal scores</option>
-      <option value="lehmann">Biased urn (buscar)</option>
-    </select>
-  </label>
-  <label>Ranking ROC-AUC<input name="auc" type="number" min="0.55" max="0.999" step="0.005" value="0.95"></label>
-  <label>Score spread of relevant records (σ)<input name="sigma" type="number" min="0.3" max="3" step="0.1" value="1"></label>
+  <label>Ranking ROC-AUC<input name="auc" type="number" min="0.55" max="0.999" step="0.005" value="0.925"><small class="ref" id="ref-auc"></small></label>
+  <label>Score spread of relevant records (σ)<input name="sigma" type="number" min="0.2" max="3" step="0.05" value="0.55"><small class="ref" id="ref-sigma"></small></label>
   <label>Target recall (%)<input name="tau" type="number" min="50" max="99.5" step="0.5" value="95"></label>
   <label>Confidence level (%)<input name="conf" type="number" min="50" max="99.9" step="0.5" value="95"></label>
   <label>Screening rate (records/hour)<input name="rate" type="number" min="1" step="10" value="100"></label>
   <label>Criterion applied every (records)<input name="step" type="number" min="1" step="1" placeholder="N / 500"></label>
   <fieldset>
     <legend>Hard-to-find relevant records</legend>
-    <label>Share of relevant records (%)<input name="hardShare" type="number" min="0" max="90" step="1" value="0"></label>
-    <label>Ranking ROC-AUC for them<input name="hardAuc" type="number" min="0.02" max="0.98" step="0.05" value="0.5"></label>
+    <label>Share of relevant records (%)<input name="hardShare" type="number" min="0" max="90" step="1" value="0"><small class="ref" id="ref-hardShare"></small></label>
+    <label>Ranking ROC-AUC for them<input name="hardAuc" type="number" min="0.01" max="0.99" step="0.01" value="0.9"><small class="ref" id="ref-hardAuc"></small></label>
     <p class="caveat">
       An AUC of 0.5 scatters these records at random among the irrelevant ones.
       Below 0.5 the model pushes them towards the end of the ranking,
       as can happen to records without abstracts or from a subtopic the model has not learned.
+      None of the reviews in the evaluation had these records ranked significantly below random.
     </p>
   </fieldset>
 </form>
+<p class="caveat" id="reference"></p>
 <div class="share">
   <button id="copy-link" type="button">Copy link to this scenario</button>
   <span id="copy-status" aria-live="polite"></span>
@@ -86,7 +84,7 @@
 <svg id="hist" viewBox="0 0 900 240" width="100%" role="img" aria-label="Histogram of stopping point minus target point"></svg>
 
 <p class="caveat">
-  The ranking is a fixed model with the given ROC curve.
+  The ranking is a fixed model with the binormal ROC curve given by these settings.
   Stopping points come from simulated reviews ranked by that model,
   with the criterion applied as in buscarpy after every batch of records.
   Until the simulations finish, the page shows a quick estimate that applies the criterion
@@ -111,7 +109,7 @@ function read() {
   const v = Object.fromEntries(new FormData(form));
   const N = Math.round(+v.N);
   return {
-    N, p: +v.prev / 100, model: v.model, auc: +v.auc, sigma: +v.sigma,
+    N, p: +v.prev / 100, model: "binormal", auc: +v.auc, sigma: +v.sigma,
     tau: +v.tau / 100, alpha: 1 - +v.conf / 100, rate: +v.rate,
     step: Math.round(+v.step) || defaultStep(N),
     hardShare: +v.hardShare / 100, hardAuc: +v.hardAuc,
@@ -373,8 +371,62 @@ function readHash() {
   }
 }
 
+// Ranking settings fitted to the screenings of Repke et al. (2026), written by calibrate.py.
+let reviews = null;
+
+// Weighted shares of rankings with a setting below and equal to x.
+function standing(key, x) {
+  let below = 0, equal = 0, total = 0;
+  for (const r of reviews.rankings) {
+    total += r.weight;
+    if (r[key] < x) below += r.weight;
+    else if (r[key] === x) equal += r.weight;
+  }
+  return { below: below / total, equal: equal / total };
+}
+
+function annotate() {
+  if (!reviews) return;
+  const P = read();
+  const whole = (x) => `${Math.round(100 * x)}%`;
+  const set = (key, text, warn = false) => {
+    const el = document.getElementById(`ref-${key}`);
+    el.textContent = text;
+    el.className = warn ? "ref warn" : "ref";
+  };
+  const compare = (key, x, more) => {
+    const s = standing(key, x);
+    if (s.below === 1) return set(key, `${more} than in every review in the evaluation`, true);
+    if (s.below + s.equal === 0) return set(key, `${more === "Higher" ? "Lower" : "Smaller"} than in every review in the evaluation`, true);
+    set(key, `${more} than in ${whole(s.below + s.equal / 2)} of reviews in the evaluation`);
+  };
+  compare("auc", P.auc, "Higher");
+  compare("sigma", P.sigma, "Larger");
+  if (P.hardShare === 0) {
+    set("hardShare", `${whole(standing("hardShare", 0).equal)} of reviews in the evaluation had none`);
+    set("hardAuc", "No effect without hard-to-find records");
+  } else {
+    compare("hardShare", P.hardShare, "Larger");
+    compare("hardAuc", P.hardAuc, "Higher");
+  }
+}
+
+fetch(new URL("./reviews.json", import.meta.url))
+  .then((r) => r.json())
+  .then((data) => {
+    reviews = data;
+    document.getElementById("reference").textContent =
+      `The notes under the ranking inputs compare each value with ROC curves fitted to ` +
+      `${data.rankings.length} simulated screenings of ${data.datasets} review datasets ` +
+      `in the evaluation of stopping methods by Repke et al. (2026), with each dataset weighted equally. ` +
+      `Reviews without a significant group of hard-to-find records count as having none, ` +
+      `with the AUC for them equal to the main AUC.`;
+    annotate();
+  })
+  .catch(() => {});
+
 function onChange() {
-  form.elements.sigma.disabled = form.elements.model.value !== "binormal";
+  annotate();
   update();
 }
 

@@ -8,6 +8,9 @@ dist/
 .venv/
 venv/
 
+# Data
+/data/
+
 # DVC
 .dvc/config.local
 .dvc/tmp/

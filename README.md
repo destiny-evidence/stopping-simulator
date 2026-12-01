@@ -60,9 +60,46 @@ Node and uv versions are pinned in `mise.toml`, which also defines the project t
 mise run test         # Python and JS tests
 mise run fixtures     # regenerate tests/fixtures/theory.json after changing theory.py or sim.py
 mise run conformance  # regenerate js/buscar/test/conformance.json from buscarpy
+mise run fetch        # download the Zenodo stopping-evaluation results to data/
+mise run calibrate    # fit ROC curves to the downloaded rankings, writing calibration/
+mise run validate     # compare buscar stops on the rankings with simulations from the fits
 mise run serve        # serve the calculator at http://localhost:8000
 mise run lint         # pre-commit hooks on all files
 ```
+
+## Data
+
+`mise run fetch` downloads the stopping-method evaluation results of Repke et al. (2026)
+from Zenodo record [18303280](https://doi.org/10.5281/zenodo.18303280) (CC-BY-4.0)
+to `data/zenodo-18303280`, which git ignores.
+The record holds one JSON file per screening dataset,
+with the screening order of each simulated review and the decisions of each stopping method.
+Files whose MD5 checksum matches the record are skipped,
+so rerunning the task completes or repairs a partial download.
+
+`mise run calibrate` fits the Lehmann, binormal and binormal-mixture ROC curves of `theory.py`
+to each screening order after its 500-record random start,
+with one hard-to-find AUC shared by all rankings.
+It writes the fits per ranking to `calibration/fits.csv`
+and the summed log-likelihood for each shared hard-to-find AUC to `calibration/hard_auc_profile.csv`.
+The `own_` columns of `fits.csv` refit the mixture with each ranking's best hard-to-find AUC,
+and `below_random_ll` is the best log-likelihood with a hard-to-find AUC below 0.5.
+`calibration/reviews.json` holds the ranking settings per ranking, each dataset weighted equally,
+and the calculator reads it through the link `web/reviews.json` to show how each setting compares with the evaluation.
+Rankings without a significant hard-to-find group take the binormal fit,
+with no hard-to-find records and a hard-to-find AUC equal to the main AUC.
+
+`mise run validate` screens each order after its random start with the buscar criterion
+and compares the stopping point and the point of reaching the target recall
+with 200 simulated reviews per fitted curve, at target recalls of 80–99% and 95% confidence.
+It writes the comparison per ranking to `calibration/stops.csv`
+and its summary per curve and target recall to `calibration/stops_summary.csv`.
+
+Repke, T., Tinsdeall, F., Danilenko, D., Graziosi, S., Müller-Hansen, F., Schmidt, L., Thomas, J. and van Valkenhoef, G. (2026).
+Don't stop me now, 'cause I'm having a good time screening:
+Evaluation of stopping methods for safe use of priority screening in systematic reviews.
+*Cochrane Evidence Synthesis and Methods*.
+https://doi.org/10.1002/cesm.70068
 
 The JS tests compare `web/calc.mjs` and `web/sim.mjs` with reference values
 in `tests/fixtures/theory.json`, written by the Python implementation.

@@ -31,6 +31,18 @@ run = "uv run python -m stopping_sim.fixtures tests/fixtures/theory.json"
 description = "Regenerate buscarpy's values for the buscar JS package tests"
 run = "uv run python -m stopping_sim.conformance js/buscar/test/conformance.json"
 
+[tasks.fetch]
+description = "Download the Zenodo stopping-evaluation results to data/"
+run = "uv run python -m stopping_sim.fetch data/zenodo-18303280"
+
+[tasks.calibrate]
+description = "Fit ROC curves to the Zenodo rankings, writing calibration/"
+run = "uv run python -m stopping_sim.calibrate data/zenodo-18303280 calibration"
+
+[tasks.validate]
+description = "Compare buscar stops on the Zenodo rankings with simulations from the fits"
+run = "uv run python -m stopping_sim.validate data/zenodo-18303280 calibration"
+
 [tasks.serve]
 description = "Serve the calculator at http://localhost:8000"
 run = "uv run python -m http.server -d web 8000"
