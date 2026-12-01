@@ -34,4 +34,4 @@ run = "uv run python -m http.server -d web 8000"
 
 [tasks.lint]
 description = "Run the pre-commit hooks on all files"
-run = "uvx prek run --all-files"
+run = "uv run prek run --all-files"

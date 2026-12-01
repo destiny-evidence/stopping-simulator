@@ -14,7 +14,7 @@ uv add -e .
 Run code quality checks before committing:
 
 ```
-uvx prek run --all-files
+uv run prek run --all-files
 ```
 
 The hooks check Python with ruff and ty,
