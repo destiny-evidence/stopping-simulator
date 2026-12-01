@@ -7,7 +7,9 @@
       "**/*.mjs",
       "**/*.json",
       "!tests/fixtures/theory.json",
-      "!js/buscar/test/conformance.json"
+      "!js/buscar/test/conformance.json",
+      "!calibration",
+      "!web/reviews.json"
     ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 }
