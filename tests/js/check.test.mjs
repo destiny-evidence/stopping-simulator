@@ -110,14 +110,20 @@ test("the sentences follow the verdict and the edge cases", () => {
     /could not reject the null hypothesis that recall was below 95%/,
   );
   assert.match(methodsSentence({ ...old, run: 800 }), /we rejected the null hypothesis/);
-  assert.match(verdictSentence(old), /^Keep screening\. With p = 0\.564, which is not below 0\.05/);
-  assert.match(verdictSentence({ ...old, run: 800 }), /^You can stop screening\./);
-  assert.match(urnSentence(old), /Missing 6 relevant records is the fewest/);
-  assert.match(urnSentence(old), /from the 1,100 records/);
+  assert.match(
+    verdictSentence(old),
+    /^Screening should continue\. With p = 0\.564, not below 0\.05/,
+  );
+  assert.match(verdictSentence({ ...old, run: 800 }), /^Screening can stop\./);
+  assert.match(
+    urnSentence(old),
+    /at least 6 relevant records are missed, giving a recall of 95 of 101/,
+  );
+  assert.match(urnSentence(old), /from 1,100 records/);
   assert.match(urnSentence({ ...old, run: 0 }), /p is 1/);
   const full = { ...old, screened: 1995, run: 0 };
   assert.equal(runTest(full).p, 0);
-  assert.match(urnSentence(full), /too few to hold 6 missed relevant records/);
+  assert.match(urnSentence(full), /too few to hold them, so p is 0/);
 });
 
 test("curveStart keeps the target in view", () => {

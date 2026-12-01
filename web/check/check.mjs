@@ -128,12 +128,11 @@ export const pValue = (p) => pText(p).replace(/^p = /, "").replace(/^p /, "");
  */
 export function verdictSentence(v) {
   const { p, alpha, stop } = runTest(v);
+  const h0 = `the null hypothesis that recall is below ${fmt(v.tau)}%`;
   const level = `at a ${fmt(v.conf)}% confidence level`;
   return stop
-    ? `You can stop screening. With ${pText(p)}, below ${fmt(alpha)}, you reject the hypothesis ` +
-        `that you have missed your ${fmt(v.tau)}% recall target, ${level}.`
-    : `Keep screening. With ${pText(p)}, which is not below ${fmt(alpha)}, you cannot reject the hypothesis ` +
-        `that you have missed your ${fmt(v.tau)}% recall target ${level}.`;
+    ? `Screening can stop. With ${pText(p)}, below ${fmt(alpha)}, ${h0} is rejected ${level}.`
+    : `Screening should continue. With ${pText(p)}, not below ${fmt(alpha)}, ${h0} cannot be rejected ${level}.`;
 }
 
 /**
@@ -144,21 +143,22 @@ export function urnSentence(v) {
   const { missed, population } = runTest(v);
   const total = v.relevant + missed;
   const short =
-    `Missing ${fmt(missed)} relevant record${missed === 1 ? "" : "s"} is the fewest that would put recall ` +
-    `below ${fmt(v.tau)}%, with ${fmt(v.relevant)} of ${fmt(total)} found.`;
+    `Under the null hypothesis, at least ${fmt(missed)} relevant record${missed === 1 ? " is" : "s are"} missed, ` +
+    `giving a recall of ${fmt(v.relevant)} of ${fmt(total)}, below ${fmt(v.tau)}%.`;
   if (missed > population) {
     return (
       `${short} Only ${fmt(population)} records are unscreened or in the run since the last relevant one, ` +
-      `too few to hold ${fmt(missed)} missed relevant records, so p is 0.`
+      `too few to hold them, so p is 0.`
     );
   }
   if (v.run === 0) {
-    return `${short} The last screened record was relevant, so there is no run of irrelevant records to test, and p is 1.`;
+    return `${short} The last screened record was relevant, so the run of irrelevant records is empty and p is 1.`;
   }
   return (
-    `${short} p is the probability of finding none of them in the ${fmt(v.run)} records ` +
-    `screened since the last relevant one, if those records were drawn at random ` +
-    `from the ${fmt(population)} records made up of the run and the ${fmt(v.N - v.screened)} not yet screened.`
+    `${short} p is the probability that a random sample of ${fmt(v.run)} records, drawn without replacement ` +
+    `from ${fmt(population)} records, contains none of them (hypergeometric distribution). ` +
+    `The sample is the run of irrelevant records since the last relevant one, ` +
+    `and the ${fmt(population)} records are the run and the ${fmt(v.N - v.screened)} records not yet screened.`
   );
 }
 
