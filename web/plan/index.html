@@ -7,7 +7,7 @@
 <style>
   :root {
     --ink: #191919; --muted: #666; --line: #ddd; --field: #b8b8b8; --bg: #fff; --panel: #f6f6f4;
-    --accent: #257de0; --stop: #f47230; --oracle: #008a17; --fail: #c62828; --fail-tint: #fbeaea; --good: #1b7a2f;
+    --accent: #257de0; --curve: #333; --sample: #999; --target: #257de0; --stop: #f47230; --fail: #a51c1c; --grid: #eee; --fail-tint: #fbeaea; --good: #1b7a2f;
   }
   * { box-sizing: border-box; }
   body { font: 15px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--bg); max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
@@ -68,8 +68,15 @@
   th, td { padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--line); text-align: right; }
   th:first-child, td:first-child { text-align: left; }
   svg text { font: 12px system-ui, sans-serif; fill: var(--muted); }
-  #hist .bar { transition: opacity 0.1s; }
-  #hist .bar:hover { opacity: 0.75; }
+  svg { display: block; touch-action: pan-y; }
+  #hist .bar path { transition: opacity 0.1s; }
+  #hist .bar:hover path { opacity: 0.75; }
+  .readout { font-size: 0.8rem; color: var(--muted); margin: 0.2rem 0 0; min-height: 1.45em; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; font-size: 0.8rem; margin: 0 0 0.3rem; }
+  .legend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 0.35rem; vertical-align: -1px; }
+  .sw.fail { background: var(--fail); }
+  .sw.stop { background: var(--stop); }
+  .sw.median { width: 0; border-left: 1.5px dashed var(--ink); border-radius: 0; }
 </style>
 </head>
 <body>
@@ -185,7 +192,8 @@
 <figure>
   <h2>Recall as screening proceeds</h2>
   <p class="caption" id="chart-caption"></p>
-  <svg id="chart" viewBox="0 0 900 340" width="100%" role="img" aria-label="Recall against records screened"></svg>
+  <svg id="chart" width="100%" role="img" aria-label="Recall against records screened"></svg>
+  <p class="readout" id="chart-readout" aria-live="polite"></p>
 </figure>
 
 <figure>
@@ -194,7 +202,9 @@
     Records screened at the stop minus records screened when that review reached the target recall.
     Reviews left of the target line stopped too early.
   </p>
-  <svg id="hist" viewBox="0 0 900 240" width="100%" role="img" aria-label="Histogram of stopping point minus target point"></svg>
+  <div class="legend" id="hist-legend"></div>
+  <svg id="hist" width="100%" role="img" aria-label="Histogram of stopping point minus target point"></svg>
+  <p class="readout" id="hist-readout" aria-live="polite"></p>
 </figure>
 
 <div class="meta">
@@ -270,45 +280,102 @@ const rangeRow = (name, lo, hi, recallLo, recallHi, P) =>
   row([name, `${fmt(lo * P.N)} – ${fmt(hi * P.N)}`, `${pct(lo)} – ${pct(hi)}`,
     `${fmt(lo * P.N / P.rate, 1)} – ${fmt(hi * P.N / P.rate, 1)}`, `${pct(recallLo)} – ${pct(recallHi)}`]);
 
-// Recall curve: either the expected curve, or median and percentile curves
-// from simulated reviews, as [depth, recall] pairs.
+// Charts are drawn in pixels at the width of their figure, so text keeps its size on small screens.
+const widthOf = (svg) => Math.max(280, Math.round(svg.parentElement.clientWidth));
+const textWidth = (s) => 6.6 * s.length;
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+let chartArgs = null;
+let histArgs = null;
+
+// Recall against records screened: the median curve with its band (or the expected curve),
+// and below the plot one row each for the random sample, reaching the target and the stop.
 function draw(P, curve, target, stop) {
+  chartArgs = [P, curve, target, stop];
   const svg = document.getElementById("chart");
-  const W = 900, H = 340, m = { l: 60, r: 20, t: 15, b: 45 };
-  const x = (d) => m.l + d * (W - m.l - m.r);
-  const y = (g) => H - m.b - g * (H - m.t - m.b);
-  const path = (pts) => pts.map(([d, g]) => `${x(d).toFixed(1)},${y(g).toFixed(1)}`).join(" ");
-  const ticks = [0, 0.25, 0.5, 0.75, 1];
-  const vline = (d, colour, text, dy, dash = "") =>
-    `<line x1="${x(d)}" x2="${x(d)}" y1="${y(0)}" y2="${y(1)}" stroke="${colour}" stroke-width="2" stroke-dasharray="${dash}"/>` +
-    (d > 0.8
-      ? `<text x="${x(d) - 5}" y="${y(0) - 8 - dy}" text-anchor="end" style="fill:${colour}">${text}</text>`
-      : `<text x="${x(d) + 5}" y="${y(0) - 8 - dy}" style="fill:${colour}">${text}</text>`);
+  const W = widthOf(svg);
+  const m = { l: 46, r: 12, t: 10 };
+  const plotH = Math.round(Math.min(260, Math.max(170, W * 0.36)));
+  const laneH = 20;
   const d0 = P.sample / P.N;
-  const sampleBand = d0 > 0
-    ? `<rect x="${x(0)}" y="${y(1)}" width="${x(d0) - x(0)}" height="${y(0) - y(1)}" fill="#999" opacity="0.12"/>` +
-      `<text x="${x(0) + 5}" y="${y(0.85)}">random sample</text>`
-    : "";
-  const band = (b, colour) => b.quick ? "" :
-    `<rect x="${x(b.lo)}" y="${y(1)}" width="${Math.max(1, x(b.hi) - x(b.lo))}" height="${y(0) - y(1)}" fill="${colour}" opacity="0.15"/>`;
-  const curveBand = curve.quick ? "" :
-    `<polygon points="${path(curve.hi)} ${path([...curve.lo].reverse())}" fill="var(--accent)" opacity="0.15"/>`;
+  const lanes = [
+    ...(d0 > 0 ? [{ name: "random sample", colour: "var(--sample)", lo: 0, hi: d0, mid: null }] : []),
+    { name: "target reached", colour: "var(--target)", lo: target.lo, hi: target.hi, mid: target.depth },
+    { name: "buscar stops", colour: "var(--stop)", lo: stop.lo, hi: stop.hi, mid: stop.depth },
+  ];
+  const lanesTop = m.t + plotH + 8;
+  const axisY = lanesTop + lanes.length * laneH + 4;
+  const H = axisY + 36;
+  const x = (d) => m.l + d * (W - m.l - m.r);
+  const y = (g) => m.t + plotH - g * plotH;
+  const path = (pts) => pts.map(([d, g]) => `${x(d).toFixed(1)},${y(g).toFixed(1)}`).join(" ");
+  const nTicks = W < 480 ? 3 : 5;
+  const xTicks = Array.from({ length: nTicks }, (_, i) => i / (nTicks - 1));
+  const yTicks = [0, 0.25, 0.5, 0.75, 1];
+  const dash = curve.quick ? "5 4" : "";
+
+  const lane = (l, i) => {
+    const cy = lanesTop + i * laneH + laneH / 2;
+    const range = l.lo === undefined ? "" :
+      `<rect x="${x(l.lo)}" y="${cy - 4}" width="${Math.max(4, x(l.hi) - x(l.lo))}" height="8" rx="4" fill="${l.colour}" opacity="${l.mid === null ? 0.5 : 0.35}"/>`;
+    const tick = l.mid === null ? "" :
+      `<rect x="${x(l.mid) - 1.5}" y="${cy - 7}" width="3" height="14" rx="1.5" fill="${l.colour}"/>`;
+    const right = Math.max(l.hi ?? l.mid, l.mid ?? 0);
+    const left = Math.min(l.lo ?? l.mid, l.mid ?? 1);
+    const fitsRight = x(right) + 8 + textWidth(l.name) <= W - m.r;
+    const label = fitsRight
+      ? `<text x="${x(right) + 8}" y="${cy + 4}">${l.name}</text>`
+      : `<text x="${x(left) - 8}" y="${cy + 4}" text-anchor="end">${l.name}</text>`;
+    return range + tick + label;
+  };
+
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
   svg.innerHTML =
-    ticks.map((t) => `<line x1="${x(0)}" x2="${x(1)}" y1="${y(t)}" y2="${y(t)}" stroke="#eee"/>` +
-      `<text x="${x(0) - 8}" y="${y(t) + 4}" text-anchor="end">${t * 100}%</text>` +
-      `<text x="${x(t)}" y="${y(0) + 18}" text-anchor="middle">${fmt(t * P.N)}</text>`).join("") +
-    sampleBand +
-    band(target, "var(--oracle)") +
-    band(stop, "var(--stop)") +
-    curveBand +
-    `<line x1="${x(0)}" x2="${x(1)}" y1="${y(P.tau)}" y2="${y(P.tau)}" stroke="#999" stroke-dasharray="4 4"/>` +
-    `<text x="${x(1) - 4}" y="${y(P.tau) + 15}" text-anchor="end">target recall</text>` +
-    vline(target.depth, "var(--oracle)", target.quick ? "target reached (expected curve)" : "target reached (median)", 0, target.quick ? "5 4" : "") +
-    vline(stop.depth, "var(--stop)", stop.quick ? "criterion stops (quick estimate)" : "criterion stops (median)", 18, stop.quick ? "5 4" : "") +
-    `<polyline points="${path(curve.median)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="${curve.quick ? "5 4" : ""}"/>` +
-    `<text x="${(x(0) + x(1)) / 2}" y="${H - 6}" text-anchor="middle">Records screened</text>` +
-    `<text transform="translate(14 ${(y(0) + y(1)) / 2}) rotate(-90)" text-anchor="middle">Recall</text>`;
+    yTicks.map((t) => `<line x1="${x(0)}" x2="${x(1)}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/>` +
+      `<text x="${x(0) - 6}" y="${y(t) + 4}" text-anchor="end">${t * 100}%</text>`).join("") +
+    xTicks.map((t) => `<line x1="${x(t)}" x2="${x(t)}" y1="${y(1)}" y2="${axisY}" stroke="var(--grid)"/>` +
+      `<text x="${x(t)}" y="${axisY + 14}" text-anchor="${t === 0 ? "start" : t === 1 ? "end" : "middle"}">${fmt(t * P.N)}</text>`).join("") +
+    (d0 > 0 ? `<rect x="${x(0)}" y="${y(1)}" width="${x(d0) - x(0)}" height="${plotH}" fill="var(--sample)" opacity="0.12"/>` : "") +
+    (curve.quick ? "" : `<polygon points="${path(curve.hi)} ${path([...curve.lo].reverse())}" fill="var(--curve)" opacity="0.14"/>`) +
+    `<line x1="${x(0)}" x2="${x(1)}" y1="${y(P.tau)}" y2="${y(P.tau)}" stroke="var(--muted)" stroke-dasharray="4 4"/>` +
+    `<text x="${x(d0) + 6}" y="${y(P.tau) - 5}">target recall</text>` +
+    `<line x1="${x(target.depth)}" x2="${x(target.depth)}" y1="${y(0)}" y2="${y(1)}" stroke="var(--target)" stroke-width="1.5" stroke-dasharray="${dash}"/>` +
+    `<line x1="${x(stop.depth)}" x2="${x(stop.depth)}" y1="${y(0)}" y2="${y(1)}" stroke="var(--stop)" stroke-width="1.5" stroke-dasharray="${dash}"/>` +
+    `<polyline points="${path(curve.median)}" fill="none" stroke="var(--curve)" stroke-width="2" stroke-dasharray="${dash}"/>` +
+    lanes.map((l, i) => lane(curve.quick && l.mid !== null ? { ...l, lo: undefined } : l, i)).join("") +
+    `<text x="${(x(0) + x(1)) / 2}" y="${H - 4}" text-anchor="middle">Records screened</text>` +
+    `<text transform="translate(11 ${y(0.5)}) rotate(-90)" text-anchor="middle">Recall</text>` +
+    `<line id="cross" x1="0" x2="0" y1="${y(1)}" y2="${axisY}" stroke="var(--ink)" stroke-width="1" visibility="hidden"/>`;
+
+  // Readout of recall at the pointer's depth.
+  const readout = document.getElementById("chart-readout");
+  const cross = svg.querySelector("#cross");
+  const at = (pts, d) => pts.reduce((a, b) => (Math.abs(b[0] - d) < Math.abs(a[0] - d) ? b : a))[1];
+  const show = (evt) => {
+    const box = svg.getBoundingClientRect();
+    const d = ((evt.clientX - box.left) * (W / box.width) - m.l) / (W - m.l - m.r);
+    if (d < 0 || d > 1) return hide();
+    cross.setAttribute("x1", x(d));
+    cross.setAttribute("x2", x(d));
+    cross.setAttribute("visibility", "visible");
+    const rec = `At ${fmt(d * P.N)} records screened`;
+    readout.textContent = curve.quick
+      ? `${rec}: expected recall ${whole(at(curve.median, d))}.`
+      : `${rec}: median recall ${whole(at(curve.median, d))}, ` +
+        `${whole(at(curve.lo, d))}–${whole(at(curve.hi, d))} across simulated reviews.`;
+  };
+  const hide = () => {
+    cross.setAttribute("visibility", "hidden");
+    readout.textContent = "Hover over or tap the chart to read the recall at any point.";
+  };
+  svg.onpointermove = show;
+  svg.onpointerdown = show;
+  svg.onpointerleave = hide;
+  hide();
 }
+
+const whole = (x) => `${fmt(100 * x, 1).replace(/\.0$/, "")}%`;
 
 // Step of about span / n rounded to 1, 2 or 5 times a power of ten.
 function niceStep(span, n) {
@@ -321,14 +388,23 @@ function niceStep(span, n) {
 const signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v));
 
 function drawHistogram(P, margins) {
+  histArgs = [P, margins];
   const svg = document.getElementById("hist");
-  const W = 900, H = 240, m = { l: 60, r: 20, t: 38, b: 40 };
+  const legend = document.getElementById("hist-legend");
+  const readout = document.getElementById("hist-readout");
+  const W = widthOf(svg);
+  const H = Math.round(Math.min(220, Math.max(160, W * 0.3)));
+  const m = { l: 46, r: 12, t: 10, b: 40 };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
   if (!margins) {
     svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Simulating reviews…</text>`;
+    legend.replaceChildren();
+    readout.textContent = "";
     return;
   }
   // Bin width follows the spread of the data; the axis always includes zero.
-  const w = niceStep(Math.max(...margins) - Math.min(...margins), 25);
+  const w = niceStep(Math.max(...margins) - Math.min(...margins), W < 480 ? 15 : 25);
   const lo = Math.min(0, ...margins);
   const hi = Math.max(0, ...margins);
   const start = Math.floor(lo / w) * w;
@@ -342,52 +418,77 @@ function drawHistogram(P, margins) {
   const y = (c) => H - m.b - c / maxCount * (H - m.t - m.b);
   const binW = x(start + w) - x(start);
   const gap = Math.min(2, binW * 0.2);
+  const label = (i, c) =>
+    `${c} review${c === 1 ? "" : "s"} stopped between ${signed(start + i * w)} and ${signed(start + (i + 1) * w)} records from their target.`;
 
   const bars = counts.map((c, i) => {
     if (!c) return "";
     const a = start + i * w;
-    const left = a < 0;
     const top = y(c);
     const bw = binW - gap;
     const r = Math.min(3, bw / 2, (y(0) - top) / 2);
     const x0 = x(a) + gap / 2;
     const d = `M${x0},${y(0)} V${top + r} Q${x0},${top} ${x0 + r},${top} H${x0 + bw - r} Q${x0 + bw},${top} ${x0 + bw},${top + r} V${y(0)} Z`;
-    const label = `${c} review${c === 1 ? "" : "s"} stopped ${signed(a)} to ${signed(a + w)} records from their target`;
-    return `<path class="bar" d="${d}" fill="${left ? "var(--fail)" : "var(--stop)"}"><title>${label}</title></path>`;
+    // The hit area covers the whole column, so short bars are easy to hover and tap.
+    return `<g class="bar" data-i="${i}"><rect x="${x(a)}" y="${m.t}" width="${binW}" height="${y(0) - m.t}" fill="transparent"/>` +
+      `<path d="${d}" fill="${a < 0 ? "var(--fail)" : "var(--stop)"}"><title>${esc(label(i, c))}</title></path></g>`;
   }).join("");
 
-  const xStep = niceStep(end - start, 8);
+  const xStep = niceStep(end - start, Math.max(3, Math.floor((W - m.l - m.r) / 90)));
   const xTicks = [];
   for (let t = Math.ceil(start / xStep) * xStep; t <= end; t += xStep) xTicks.push(t);
   const yStep = niceStep(maxCount, 4);
   const yTicks = [];
   for (let t = 0; t <= maxCount; t += yStep) yTicks.push(t);
 
+  const edge = (px, s) => (px + textWidth(s) / 2 > W ? "end" : px - textWidth(s) / 2 < 0 ? "start" : "middle");
   const nLeft = margins.filter((v) => v < 0).length;
   const nRight = margins.length - nLeft;
-  const share = (k) => pct(k / margins.length);
   const median = quantile(margins, 0.5);
 
   svg.innerHTML =
-    yTicks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="#eee"/>` +
-      `<text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("") +
-    `<rect x="${m.l}" y="${m.t}" width="${x(0) - m.l}" height="${y(0) - m.t}" fill="var(--fail)" opacity="0.05"/>` +
+    yTicks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/>` +
+      `<text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("") +
+    (x(0) > m.l ? `<rect x="${m.l}" y="${m.t}" width="${x(0) - m.l}" height="${y(0) - m.t}" fill="var(--fail)" opacity="0.05"/>` : "") +
     bars +
-    `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="#bbb"/>` +
+    `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)"/>` +
     xTicks.map((t) => t === 0
-      ? `<text x="${x(0)}" y="${y(0) + 18}" text-anchor="middle" style="fill:var(--ink);font-weight:600">target</text>`
-      : `<text x="${x(t)}" y="${y(0) + 18}" text-anchor="middle">${signed(t)}</text>`).join("") +
-    `<line x1="${x(0)}" x2="${x(0)}" y1="${m.t - 4}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.5"/>` +
-    `<line x1="${x(median)}" x2="${x(median)}" y1="${m.t - 4}" y2="${y(0)}" stroke="var(--ink)" stroke-dasharray="3 3"/>` +
-    `<rect x="${m.l}" y="6" width="11" height="11" rx="2" fill="var(--fail)"/>` +
-    `<text x="${m.l + 17}" y="16" style="fill:var(--ink)">${nLeft} stopped too early (${share(nLeft)})</text>` +
-    `<rect x="${m.l + 250}" y="6" width="11" height="11" rx="2" fill="var(--stop)"/>` +
-    `<text x="${m.l + 267}" y="16" style="fill:var(--ink)">${nRight} stopped after their target (${share(nRight)})</text>` +
-    `<line x1="${m.l + 530}" x2="${m.l + 530}" y1="5" y2="18" stroke="var(--ink)" stroke-dasharray="3 3"/>` +
-    `<text x="${m.l + 538}" y="16" style="fill:var(--ink)">median ${signed(median)} records</text>` +
+      ? `<text x="${x(0)}" y="${y(0) + 16}" text-anchor="middle" style="fill:var(--ink);font-weight:600">target</text>`
+      : `<text x="${x(t)}" y="${y(0) + 16}" text-anchor="${edge(x(t), signed(t))}">${signed(t)}</text>`).join("") +
+    `<line x1="${x(0)}" x2="${x(0)}" y1="${m.t}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.5"/>` +
+    `<line x1="${x(median)}" x2="${x(median)}" y1="${m.t}" y2="${y(0)}" stroke="var(--ink)" stroke-dasharray="3 3"/>` +
     `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Records screened at the stop, relative to the target point</text>` +
-    `<text transform="translate(14 ${(m.t + y(0)) / 2}) rotate(-90)" text-anchor="middle">Reviews</text>`;
+    `<text transform="translate(11 ${(m.t + y(0)) / 2}) rotate(-90)" text-anchor="middle">Reviews</text>`;
+
+  const item = (swatch, text) => {
+    const span = document.createElement("span");
+    span.append(Object.assign(document.createElement("i"), { className: swatch }), text);
+    return span;
+  };
+  legend.replaceChildren(
+    item("sw fail", `${nLeft} stopped too early (${whole(nLeft / margins.length)})`),
+    item("sw stop", `${nRight} stopped after their target (${whole(nRight / margins.length)})`),
+    item("sw median", `median ${signed(median)} records`),
+  );
+
+  const idle = "Hover over or tap a bar for its count.";
+  readout.textContent = idle;
+  for (const g of svg.querySelectorAll(".bar")) {
+    const show = () => { readout.textContent = label(+g.dataset.i, counts[+g.dataset.i]); };
+    g.addEventListener("pointerenter", show);
+    g.addEventListener("pointerdown", show);
+    g.addEventListener("pointerleave", () => { readout.textContent = idle; });
+  }
 }
+
+let drawnWidth = 0;
+new ResizeObserver(([entry]) => {
+  const width = Math.round(entry.contentRect.width);
+  if (width === drawnWidth) return;
+  drawnWidth = width;
+  if (chartArgs) draw(...chartArgs);
+  if (histArgs) drawHistogram(...histArgs);
+}).observe(document.querySelector("main"));
 
 function render(P, curve, target, stop) {
   const R = Math.floor(P.N * P.p + 0.5);
@@ -411,7 +512,6 @@ function render(P, curve, target, stop) {
   document.getElementById("results").replaceChildren(...rows);
 
   const text = (id, value) => { document.getElementById(id).textContent = value; };
-  const whole = (x) => `${fmt(100 * x, 1).replace(/\.0$/, "")}%`;
   const hours = (n) => `${fmt(n / P.rate, n / P.rate < 10 ? 1 : 0)} hours`;
 
   document.getElementById("summary").classList.toggle("quick", !!stop.quick);
@@ -421,8 +521,9 @@ function render(P, curve, target, stop) {
       (P.sample > 0 ? `after the random sample and every ${fmt(P.step)} records from there` : `every ${fmt(P.step)} records`));
   text("chart-caption", stop.quick
     ? "Dashed lines come from the expected recall curve until the simulated reviews are ready."
-    : `The line is the median recall of the simulated reviews and the blue band spans the ${span}. ` +
-      `The green and orange columns span the same range for where reviews reached the target and where buscar stopped.`);
+    : `The line is the median recall of the simulated reviews and the grey band spans the ${span}. ` +
+      `The rows below show the same range for where reviews reached the target and where buscar stopped, ` +
+      `with a tick at the median.`);
 
   const saved = Math.max(0, 1 - stop.depth) * P.N;
   const gap = (stop.depth - target.depth) * P.N;
