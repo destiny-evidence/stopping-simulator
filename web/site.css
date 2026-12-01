@@ -31,7 +31,7 @@ h2 + p { margin-top: 0; }
 p.lead { color: var(--muted); margin: 0 0 1.5rem; }
 .caveat { color: var(--muted); font-size: 0.85rem; }
 
-.layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+.layout { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 2.5rem; align-items: start; }
 .inputs { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; background: var(--tint); border-radius: 8px; padding: 0.4rem 1rem 1rem; }
 @media (max-width: 760px) {
   .layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
@@ -39,13 +39,22 @@ p.lead { color: var(--muted); margin: 0 0 1.5rem; }
 }
 
 .group { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin: 1rem 0 0.4rem; }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem; align-items: center; column-gap: 0.6rem; margin-bottom: 0.45rem; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 11.5rem; align-items: center; column-gap: 0.6rem; margin-bottom: 0.45rem; }
 .row > label:not(.field) { font-size: 0.9rem; }
-.field { display: flex; align-items: center; gap: 0.35rem; height: 2.3rem; padding: 0 0.6rem; border: 1px solid var(--field); border-radius: 6px; background: var(--bg); cursor: text; transition: border-color 0.15s, box-shadow 0.15s; }
+.field { display: flex; align-items: center; gap: 0.35rem; height: 2.3rem; padding: 0 0.6rem; overflow: hidden; border: 1px solid var(--field); border-radius: 6px; background: var(--bg); cursor: text; transition: border-color 0.15s, box-shadow 0.15s; }
 .field:hover { border-color: var(--field-hover); }
 .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
 .field:has(input[aria-invalid="true"]) { border-color: var(--fail); }
-.field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+.field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; text-align: right; appearance: textfield; -moz-appearance: textfield; }
+.field input::-webkit-inner-spin-button, .field input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.field:has(.step) { padding: 0; }
+.field:has(.step) input { padding: 0 0.35rem; }
+.field:has(.step) .unit { margin-right: 0.35rem; }
+.field .step { flex: none; display: grid; place-items: center; width: 1.9rem; height: 100%; padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; touch-action: manipulation; }
+.field .step:hover { background: var(--hover); color: var(--accent); }
+.field .step:active { color: var(--accent); }
+.field .step.down { border-right: 1px solid var(--line); }
+.field .step.up { border-left: 1px solid var(--line); }
 .field input::placeholder { color: var(--ink); opacity: 0.45; }
 .field .unit { flex: none; font-size: 0.85rem; color: var(--muted); }
 .row small { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }

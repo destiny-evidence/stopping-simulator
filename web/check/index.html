@@ -165,6 +165,7 @@
 </div>
 
 <script type="module">
+import { addSteppers } from "../fields.mjs";
 import { linear, niceStep, onWidthChange, textWidth, ticks, track, widthOf } from "../chart.mjs";
 import { clearHash, copyButton, linkPages, readHash, writeHash } from "../state.mjs";
 import {
@@ -393,6 +394,7 @@ window.addEventListener("hashchange", () => {
   readHash(form);
   update();
 });
+addSteppers(form);
 readHash(form);
 update();
 </script>

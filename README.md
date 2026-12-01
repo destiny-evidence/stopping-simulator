@@ -29,9 +29,12 @@ CI runs the same hooks, and installs its tools only from `mise.lock`.
 The site in `web/` is static and has no build step.
 `web/index.html` is a placeholder for the landing page and links to the two calculator pages.
 They share the stylesheet `web/site.css`, with colour tokens for light and dark mode.
-`web/state.mjs` keeps a page's inputs in the URL hash,
-and `web/chart.mjs` holds helpers for charts drawn at the width of their container.
-The check page uses both modules, and the plan page has its own code for these.
+`web/state.mjs` keeps a page's inputs in the URL hash and links the pages in the nav bar,
+`web/chart.mjs` holds helpers for charts drawn at the width of their container,
+and `web/fields.mjs` adds − and + buttons to the number inputs.
+The check page uses all three modules.
+The plan page uses `fields.mjs` and the nav links of `state.mjs`,
+and has its own code for the hash and its charts.
 
 `web/check/index.html` tests whether a review can stop screening now.
 It replaces the buscar web calculator at https://mcallaghan.github.io/buscar-app/

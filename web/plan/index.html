@@ -201,6 +201,7 @@
 <script type="module">
 import { makeRoc, oracle, pluginStop, recallCurve } from "./calc.mjs";
 import { defaultStep, targetCount } from "./sim.mjs";
+import { addSteppers } from "../fields.mjs";
 import { linkPages } from "../state.mjs";
 
 const RUNS = 200;
@@ -706,6 +707,7 @@ resetButton.addEventListener("click", () => {
   document.getElementById("more").open = false;
   onChange();
 });
+addSteppers(form);
 readHash();
 onChange();
 </script>
