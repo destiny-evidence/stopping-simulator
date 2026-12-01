@@ -34,15 +34,27 @@
   .row small { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
   .ref.warn { color: var(--fail); }
 
+  details > summary { list-style: none; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.8rem; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  details > summary .chevron { flex: none; color: var(--muted); transition: transform 0.2s; margin-top: 0.05rem; }
+  details[open] > summary .chevron { transform: rotate(180deg); }
+  details > summary small { display: block; font-weight: normal; font-size: 0.8rem; color: var(--muted); margin-top: 0.1rem; }
+
   details.more { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
-  details.more > summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; }
-  details.more > summary small { display: block; font-weight: normal; color: var(--muted); margin: 0.1rem 0 0 1rem; }
+  details.more > summary { font-size: 0.9rem; font-weight: 600; }
   details.more[open] > summary small { display: none; }
   details.more .caveat { margin: 0.3rem 0 0; }
 
+  details.card { background: var(--panel); border-radius: 8px; margin-top: 1.8rem; }
+  details.card > summary { padding: 0.9rem 1.2rem; font-weight: 600; }
+  details.card > summary:hover .chevron { color: var(--ink); }
+  details.card .card-body { padding: 0 1.2rem 0.4rem; }
+  details.card .card-body p { margin: 0 0 0.8rem; }
+
   .summary { background: var(--panel); border-radius: 8px; padding: 1rem 1.2rem; transition: opacity 0.2s; }
   .summary.quick { opacity: 0.55; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem 2rem; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem 2rem; }
   .tile .label { font-size: 0.85rem; color: var(--muted); }
   .tile .value { font-size: 2.2rem; font-weight: 600; line-height: 1.15; }
   .tile .sub { font-size: 0.85rem; color: var(--muted); }
@@ -68,12 +80,6 @@
   .action .icon[data-state="done"], .action.done .icon[data-state="idle"] { display: none; }
   .action.done .icon[data-state="done"] { display: inline; color: var(--good); }
 
-  details.extra { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
-  details.extra > summary { cursor: pointer; font-weight: 600; }
-  .scroll { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-variant-numeric: tabular-nums; }
-  th, td { padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--line); text-align: right; }
-  th:first-child, td:first-child { text-align: left; }
   svg text { font: 12px system-ui, sans-serif; fill: var(--muted); }
   svg { display: block; touch-action: pan-y; }
   #hist .bar path { transition: opacity 0.1s; }
@@ -150,7 +156,7 @@
   </p>
 
   <details class="more" id="more">
-    <summary>More assumptions<small id="more-summary"></small></summary>
+    <summary><span>More assumptions<small id="more-summary"></small></span><svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
     <h2 class="group">Ranking</h2>
     <div class="row">
       <label for="in-sigma">Score spread σ</label>
@@ -206,11 +212,17 @@
       <div class="label" id="saved-label">Estimated records saved</div>
       <div class="value" id="saved-value"></div>
       <div class="sub" id="saved-sub"></div>
+      <div class="sub" id="saved-range"></div>
     </div>
     <div class="tile">
       <div class="label" id="cert-label">Screened after reaching the target</div>
       <div class="value" id="cert-value"></div>
       <div class="sub" id="cert-sub"></div>
+    </div>
+    <div class="tile">
+      <div class="label">Recall at stopping point</div>
+      <div class="value" id="recall-value"></div>
+      <div class="sub" id="recall-sub"></div>
     </div>
   </div>
   <p class="verdict" id="coverage"></p>
@@ -239,18 +251,12 @@
   <span id="status"></span>
 </div>
 
-<details class="extra">
-  <summary>Table of results</summary>
-  <div class="scroll">
-    <table>
-      <thead><tr><th></th><th>Records screened</th><th>Share of records</th><th>Hours</th><th>Recall</th></tr></thead>
-      <tbody id="results"></tbody>
-    </table>
-  </div>
-</details>
-
-<details class="extra">
-  <summary>About these simulations</summary>
+<details class="card">
+  <summary>
+    <span>About these simulations<small>How the ranking is modelled, and what the notes under the inputs compare with</small></span>
+    <svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </summary>
+  <div class="card-body">
   <p class="caveat">
     The simulated reviews rank records with a fixed model
     whose binormal ROC (receiver operating characteristic) curve is set by the ranking inputs.
@@ -262,6 +268,7 @@
     and applies the buscar criterion as buscarpy does, after every batch of records.
   </p>
   <p class="caveat" id="reference"></p>
+  </div>
 </details>
 </main>
 </div>
@@ -274,7 +281,6 @@ const RUNS = 200;
 const SEED = 1;
 const form = document.getElementById("params");
 const fmt = (x, digits = 0) => x.toLocaleString("en-GB", { maximumFractionDigits: digits, minimumFractionDigits: digits });
-const pct = (x) => `${fmt(100 * x, 1)}%`;
 const quantile = (xs, q) => {
   const s = [...xs].sort((a, b) => a - b);
   return s[Math.round(q * (s.length - 1))];
@@ -292,18 +298,6 @@ function read() {
   };
 }
 
-function row(cells) {
-  const tr = document.createElement("tr");
-  for (const c of cells) tr.appendChild(Object.assign(document.createElement("td"), { textContent: c }));
-  return tr;
-}
-
-const stepRow = (name, depth, recall, P) =>
-  row([name, fmt(depth * P.N), pct(depth), fmt(depth * P.N / P.rate, 1), pct(recall)]);
-
-const rangeRow = (name, lo, hi, recallLo, recallHi, P) =>
-  row([name, `${fmt(lo * P.N)} – ${fmt(hi * P.N)}`, `${pct(lo)} – ${pct(hi)}`,
-    `${fmt(lo * P.N / P.rate, 1)} – ${fmt(hi * P.N / P.rate, 1)}`, `${pct(recallLo)} – ${pct(recallHi)}`]);
 
 // Charts are drawn in pixels at the width of their figure, so text keeps its size on small screens.
 const widthOf = (svg) => Math.max(280, Math.round(svg.parentElement.clientWidth));
@@ -519,27 +513,16 @@ new ResizeObserver(([entry]) => {
   if (histArgs) drawHistogram(...histArgs);
 }).observe(document.querySelector("main"));
 
-function render(P, curve, target, stop) {
-  const R = Math.floor(P.N * P.p + 0.5);
-  const qLo = fmt(100 * P.alpha, 1).replace(/\.0$/, "");
-  const qHi = fmt(100 * (1 - P.alpha), 1).replace(/\.0$/, "");
-  const span = `${qLo}th–${qHi}th percentile`;
-  const rows = [
-    row(["Relevant records", fmt(R), "", "", ""]),
-    stepRow("Screen everything", 1, 1, P),
-  ];
-  if (P.sample > 0) rows.push(stepRow("Random sample (expected recall)", P.sample / P.N, P.sample / P.N, P));
-  if (target.quick) {
-    rows.push(stepRow("Target recall reached (expected curve)", target.depth, target.recall, P));
-    rows.push(stepRow("buscar stops (quick estimate)", stop.depth, stop.recall, P));
-  } else {
-    rows.push(stepRow("Target recall reached (median)", target.depth, target.recall, P));
-    rows.push(rangeRow(`Target recall reached (${span})`, target.lo, target.hi, target.recall, target.recall, P));
-    rows.push(stepRow("buscar stops (median)", stop.depth, stop.recall, P));
-    rows.push(rangeRow(`buscar stops (${span})`, stop.lo, stop.hi, stop.recallLo, stop.recallHi, P));
-  }
-  document.getElementById("results").replaceChildren(...rows);
+// 5 -> "5th", 2 -> "2nd", 2.5 -> "2.5th".
+function ordinal(x) {
+  const s = fmt(x, 1).replace(/\.0$/, "");
+  const n = Number(s);
+  if (!Number.isInteger(n) || (n % 100 >= 11 && n % 100 <= 13)) return `${s}th`;
+  return s + (["th", "st", "nd", "rd"][n % 10] ?? "th");
+}
 
+function render(P, curve, target, stop) {
+  const span = `${ordinal(100 * P.alpha)}–${ordinal(100 * (1 - P.alpha))} percentile`;
   const text = (id, value) => { document.getElementById(id).textContent = value; };
   const hours = (n) => `${fmt(n / P.rate, n / P.rate < 10 ? 1 : 0)} hours`;
 
@@ -566,6 +549,18 @@ function render(P, curve, target, stop) {
   text("saved-sub", stop.depth >= 1
     ? "buscar is not expected to stop before every record is screened"
     : `${whole(saved / P.N)} of ${fmt(P.N)} records · ${hours(saved)}`);
+  // Ranges run between the percentiles set by the confidence level.
+  const middle = `(${span})`;
+  const ranged = !stop.quick && P.alpha < 0.5;
+  text("saved-range", ranged && stop.depth < 1
+    ? `${fmt((1 - stop.hi) * P.N)}–${fmt((1 - stop.lo) * P.N)} ${middle}`
+    : "");
+  text("recall-value", whole(stop.recall));
+  text("recall-sub", stop.quick
+    ? "expected recall at the quick estimate"
+    : !ranged ? "median of simulated reviews"
+    : stop.recallLo === stop.recallHi ? `${whole(stop.recallLo)} ${middle}`
+    : `${whole(stop.recallLo)}–${whole(stop.recallHi)} ${middle}`);
   text("cert-label", gap < 0 ? "Stops before reaching the target" : "Screened after reaching the target");
   text("cert-value", fmt(Math.abs(gap)));
   text("cert-sub", gap < 0
