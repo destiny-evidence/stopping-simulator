@@ -14,22 +14,42 @@ from stopping_sim.theory import Mixture, Roc, hypergeom_logcdf, round_half_up
 
 
 def sample_relevant_positions(
-    N: int, p: float, roc: Roc, rng: random.Random
+    N: int, p: float, roc: Roc, rng: random.Random, sample: int = 0
 ) -> list[int]:
-    """Screening positions (0-based) of the relevant records in one simulated ranking.
+    """Screening positions (0-based) of the relevant records in one simulated review.
 
+    The first `sample` records are a uniform random sample and the rest are ranked.
     The share of irrelevant records ranked above a relevant record is distributed
     as fpr_at(U) for uniform U, using the curve of the record's group, and the
-    irrelevant records falling between consecutive relevant records are multinomial.
+    irrelevant records falling between consecutive ranked relevant records are
+    multinomial.
+    The random sample is independent of the scores, so the records left after it
+    are ranked by the same curve.
     """
     R = round_half_up(N * p)
-    fs = sorted(
+    fs = [
         min(1.0, max(0.0, curve.fpr_at(_open_uniform(rng))))
         for curve, count in _groups(roc, R)
         for _ in range(count)
-    )
-    positions = []
-    remaining = N - R
+    ]
+    head: list[int] = []
+    if sample > 0:
+        # Selection sampling of `sample` of the N records, relevant ones first.
+        ranked = []
+        for j, f in enumerate(fs):
+            if rng.random() * (N - j) < sample - len(head):
+                head.append(j)
+            else:
+                ranked.append(f)
+        fs = ranked
+        r0 = len(head)
+        head = []
+        for t in range(sample):
+            if rng.random() * (sample - t) < r0 - len(head):
+                head.append(t)
+    fs.sort()
+    positions = head
+    remaining = N - sample - len(fs)
     above = 0
     prev = 0.0
     for i, f in enumerate(fs):
@@ -38,7 +58,7 @@ def sample_relevant_positions(
         above += c
         remaining -= c
         prev = f
-        positions.append(above + i)
+        positions.append(sample + above + i)
     return positions
 
 
@@ -110,16 +130,17 @@ class Run:
 
 
 def stop_point(
-    positions: list[int], N: int, tau: float, alpha: float, step: int
+    positions: list[int], N: int, tau: float, alpha: float, step: int, sample: int = 0
 ) -> Run:
     """Outcome of screening until the criterion first rejects.
 
-    The criterion is applied after every `step` records and after the last record.
+    The criterion is applied after the first `sample` records, after every `step`
+    records from there, and after the last record.
     """
     need = target_count(len(positions), tau)
     target = positions[need - 1] + 1 if need > 0 else 0
     log_alpha = math.log(alpha)
-    checks = list(range(step, N, step)) + [N]
+    checks = list(range(sample or step, N, step)) + [N]
     for n in checks:
         if min_log_p(positions, n, N, tau, log_alpha) < log_alpha:
             return Run(n, bisect.bisect_left(positions, n), target)
@@ -135,10 +156,18 @@ def simulate(
     runs: int,
     seed: int = 0,
     step: int | None = None,
+    sample: int = 0,
 ) -> list[Run]:
     rng = random.Random(seed)
     step = step or default_step(N)
     return [
-        stop_point(sample_relevant_positions(N, p, roc, rng), N, tau, alpha, step)
+        stop_point(
+            sample_relevant_positions(N, p, roc, rng, sample),
+            N,
+            tau,
+            alpha,
+            step,
+            sample,
+        )
         for _ in range(runs)
     ]

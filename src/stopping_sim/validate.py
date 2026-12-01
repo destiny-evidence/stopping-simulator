@@ -3,10 +3,11 @@
 Run as `uv run python -m stopping_sim.validate data/zenodo-18303280 calibration`
 after `stopping_sim.calibrate`.
 
-The order after each ranking's random start is screened as a review of its own,
-and its stopping point and the point where it reaches the target recall are
-compared with simulated reviews of the same size and number of relevant records,
-ranked by each curve fitted to that order.
+Each whole order is screened with the criterion applied from the end of its
+random start, and its stopping point and the point where it reaches the target
+recall are compared with simulated reviews of the same size and number of
+relevant records that screen a random sample of the same size first and rank
+the rest by each curve fitted to the order after the start.
 A PIT value is the share of simulated reviews below the observed one, counting
 ties as half; across rankings it is uniform when the curve fits.
 """
@@ -59,22 +60,25 @@ def quantile(sorted_sample: list[int], q: float) -> int:
 
 def compare(job: tuple[int, Ranking, dict[str, str]]) -> list[dict]:
     i, r, fit = job
-    step = sim.default_step(r.N)
-    p = len(r.positions) / r.N
+    sample = r.random_start
+    N = sample + r.N
+    positions = r.start_positions + [sample + q for q in r.positions]
+    step = sim.default_step(N)
+    p = len(positions) / N
     rows = []
     for j, tau in enumerate(TAUS):
-        observed = sim.stop_point(r.positions, r.N, tau, ALPHA, step)
+        observed = sim.stop_point(positions, N, tau, ALPHA, step, sample)
         for k, (model, roc) in enumerate(curves(fit).items()):
             seed = 100 * i + 10 * j + k
-            runs = sim.simulate(r.N, p, roc, tau, ALPHA, RUNS, seed, step)
+            runs = sim.simulate(N, p, roc, tau, ALPHA, RUNS, seed, step, sample)
             stops = sorted(run.screened for run in runs)
             targets = sorted(run.target for run in runs)
             rows.append(
                 {
                     "dataset": r.dataset,
                     "run": r.run,
-                    "N": r.N,
-                    "relevant": len(r.positions),
+                    "N": N,
+                    "relevant": len(positions),
                     "tau": tau,
                     "model": model,
                     "observed_stop": observed.screened,

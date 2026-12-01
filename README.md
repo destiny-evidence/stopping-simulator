@@ -29,6 +29,9 @@ CI runs the same hooks, and installs its tools only from `mise.lock`.
 `web/index.html` is a static calculator with no build step.
 It estimates how many records a review screens before the buscar stopping criterion fires,
 given the number of records, prevalence, ranking quality, target recall and confidence level.
+A review can screen a random sample of records first.
+The model ranks the records left after the sample with the same ROC curve,
+and the criterion is applied to the whole screened sequence from the end of the sample onwards.
 It shows an estimate from the expected recall curve as soon as an input changes,
 and replaces it with the median and a range of 200 simulated reviews,
 between the percentiles set by the confidence level (5th–95th at 95%),
@@ -89,9 +92,11 @@ and the calculator reads it through the link `web/reviews.json` to show how each
 Rankings without a significant hard-to-find group take the binormal fit,
 with no hard-to-find records and a hard-to-find AUC equal to the main AUC.
 
-`mise run validate` screens each order after its random start with the buscar criterion
+`mise run validate` screens each whole order with the buscar criterion,
+applied from the end of its 500-record random start,
 and compares the stopping point and the point of reaching the target recall
-with 200 simulated reviews per fitted curve, at target recalls of 80–99% and 95% confidence.
+with 200 simulated reviews per fitted curve that screen a random sample of the same size first,
+at target recalls of 80–99% and 95% confidence.
 It writes the comparison per ranking to `calibration/stops.csv`
 and its summary per curve and target recall to `calibration/stops_summary.csv`.
 

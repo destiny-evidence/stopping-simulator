@@ -16,8 +16,8 @@ self.onmessage = ({ data: P }) => {
   const curves = [];
   let lastPost = performance.now();
   for (let i = 0; i < P.runs; i++) {
-    const positions = sampleRelevantPositions(P.N, P.p, roc, rng);
-    const s = stopPoint(positions, P.N, P.tau, P.alpha, step);
+    const positions = sampleRelevantPositions(P.N, P.p, roc, rng, P.sample);
+    const s = stopPoint(positions, P.N, P.tau, P.alpha, step, P.sample);
     screened.push(s.screened);
     found.push(s.found);
     target.push(s.target);
