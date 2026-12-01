@@ -27,6 +27,30 @@ export function readHash(form) {
   }
 }
 
+/** Inputs that carry over between pages through the nav bar. */
+const SHARED = ["N", "tau", "conf"];
+
+/**
+ * Points the nav bar's links to other pages at those pages with the shared inputs of a form
+ * in the hash, and the link to the current page at the current URL.
+ * @param {HTMLFormElement} form
+ */
+export function linkPages(form) {
+  const params = new URLSearchParams();
+  for (const name of SHARED) {
+    const el = form.elements.namedItem(name);
+    if (el instanceof HTMLInputElement && el.value !== "") params.set(name, el.value);
+  }
+  const hash = params.size ? `#${params}` : "";
+  for (const a of document.querySelectorAll(".site-nav a[data-page]")) {
+    const link = /** @type {HTMLAnchorElement} */ (a);
+    link.href =
+      link.getAttribute("aria-current") === "page"
+        ? location.href
+        : link.href.replace(/#.*$/, "") + hash;
+  }
+}
+
 /** Removes the hash from the URL. */
 export function clearHash() {
   history.replaceState(null, "", location.pathname + location.search);

@@ -7,6 +7,15 @@
 <link rel="stylesheet" href="../site.css">
 <style>
   .verdict.keep .icon { color: var(--stop); }
+  .summary.stop { background: var(--good-tint); box-shadow: inset 4px 0 var(--good); }
+  .summary.keep { background: var(--stop-tint); box-shadow: inset 4px 0 var(--stop); }
+  .summary.stop #p-value { color: var(--good); }
+  .summary.keep #p-value { color: var(--stop-ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; font-size: 0.8rem; margin: 0 0 0.3rem; }
+  .legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.35rem; vertical-align: -1px; }
+  .sw.below { background: var(--good); }
+  .sw.above { background: var(--stop); }
+  .sw.target { background: var(--accent); width: 12px; height: 12px; vertical-align: -2px; }
   .urn { margin: 0.9rem 0 0; font-size: 0.9rem; }
   .methods { background: var(--panel); border-radius: 8px; padding: 0.9rem 1.2rem; margin-top: 1.8rem; }
   .methods h2 { margin: 0 0 0.4rem; }
@@ -19,6 +28,11 @@
 </style>
 </head>
 <body>
+<nav class="site-nav" aria-label="Site">
+  <a class="wordmark" href="../">buscar</a>
+  <a href="../check/" data-page="check" aria-current="page">Can I stop now?</a>
+  <a href="../plan/" data-page="plan">How much will I save?</a>
+</nav>
 <h1>Can I stop screening now?</h1>
 <p class="lead">
   Enter the counts from your screening so far.
@@ -119,6 +133,7 @@
     The curve shows how p depends on the target.
     The test of your review uses the target you set before screening, marked on the curve.
   </p>
+  <div class="legend" id="curve-legend"></div>
   <svg id="curve" width="100%" role="img" aria-label="p against recall target"></svg>
   <p class="readout" id="curve-readout" aria-live="polite"></p>
 </figure>
@@ -156,7 +171,7 @@
 
 <script type="module">
 import { linear, niceStep, onWidthChange, textWidth, ticks, track, widthOf } from "../chart.mjs";
-import { clearHash, copyButton, readHash, writeHash } from "../state.mjs";
+import { clearHash, copyButton, linkPages, readHash, writeHash } from "../state.mjs";
 import {
   CITATION,
   FIELDS,
@@ -204,7 +219,7 @@ function render(v) {
     verdict.replaceChildren(Object.assign(document.createElement("span"), { className: "icon", textContent: icon }), message);
   };
   if (!v) {
-    summary.classList.add("empty");
+    summary.className = "summary empty";
     setVerdict("warn", "⚠", "Correct the inputs marked in red to see the result.");
     text("urn", "");
     document.getElementById("methods").hidden = true;
@@ -212,10 +227,10 @@ function render(v) {
     drawn = null;
     return;
   }
-  summary.classList.remove("empty");
   document.getElementById("methods").hidden = false;
   document.getElementById("curve-figure").hidden = false;
   const { p, alpha, stop } = runTest(v);
+  summary.className = `summary ${stop ? "stop" : "keep"}`;
   text("p-label", `p for your ${fmt(v.tau)}% recall target`);
   text("p-value", pValue(p));
   text("p-sub", `You can stop when p is below ${fmt(alpha)}, at a ${fmt(v.conf)}% confidence level`);
@@ -257,6 +272,11 @@ function drawCurve() {
   const xTicks = ticks(from, 100, niceStep(100 - from, W < 480 ? 4 : 8, 1));
   const yTicks = [0, 0.25, 0.5, 0.75, 1];
   const points = curve.map(([t, q]) => `${x(t).toFixed(1)},${y(q).toFixed(1)}`).join(" ");
+  // One dot per whole-percent target, green where p is below the threshold and orange where it is not.
+  const whole = curve.filter(([t]) => Number.isInteger(t) && t !== v.tau);
+  const r = Math.min(4.5, Math.max(2, (x(from + 1) - x(from)) * 0.35));
+  const dots = whole.map(([t, q]) =>
+    `<circle cx="${x(t).toFixed(1)}" cy="${y(q).toFixed(1)}" r="${r.toFixed(1)}" fill="var(--${q < alpha ? "good" : "stop"})" opacity="0.9"/>`).join("");
   const label = pText(p);
   // The curve rises to the right, so the label sits above it on the left of the point when it fits.
   const labelRight = x(v.tau) - 9 - textWidth(label) < m.l;
@@ -273,16 +293,29 @@ function drawCurve() {
       `<text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("") +
     xTicks.map((t) => `<line x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--grid)"/>` +
       `<text x="${x(t)}" y="${H - m.b + 16}" text-anchor="${t === 100 ? "end" : "middle"}">${t}%</text>`).join("") +
-    `<line x1="${m.l}" x2="${W - m.r}" y1="${y(alpha)}" y2="${y(alpha)}" stroke="var(--muted)" stroke-dasharray="4 4"/>` +
+    `<rect x="${m.l}" y="${y(alpha)}" width="${W - m.r - m.l}" height="${y(0) - y(alpha)}" fill="var(--good)" opacity="0.1"/>` +
+    `<line x1="${m.l}" x2="${W - m.r}" y1="${y(alpha)}" y2="${y(alpha)}" stroke="var(--good)" stroke-dasharray="4 4"/>` +
     `<text class="halo" x="${thresholdRight ? W - m.r - 6 : m.l + 6}" y="${y(alpha) - 5}" text-anchor="${thresholdRight ? "end" : "start"}">${threshold}</text>` +
-    `<polyline points="${points}" fill="none" stroke="var(--curve)" stroke-width="2" stroke-linejoin="round"/>` +
-    `<line x1="${x(v.tau)}" x2="${x(v.tau)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--accent)" stroke-width="1.5"/>` +
-    `<circle cx="${x(v.tau)}" cy="${y(p)}" r="5" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5"/>` +
+    `<polyline points="${points}" fill="none" stroke="var(--field)" stroke-width="1.25" stroke-linejoin="round"/>` +
+    `<line x1="${x(v.tau)}" x2="${x(v.tau)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--accent)" stroke-width="1.5" opacity="0.6"/>` +
+    dots +
+    `<circle cx="${x(v.tau)}" cy="${y(p)}" r="${(r + 2).toFixed(1)}" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>` +
     `<text class="halo" x="${x(v.tau) + (labelRight ? 9 : -9)}" y="${labelY}" text-anchor="${labelRight ? "start" : "end"}" style="fill:var(--ink);font-weight:600">${label}</text>` +
     `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Recall target</text>` +
     `<text transform="translate(11 ${y(0.5)}) rotate(-90)" text-anchor="middle">p</text>` +
     `<line id="cross" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" visibility="hidden"/>` +
     `<circle id="cross-dot" r="3.5" fill="var(--ink)" visibility="hidden"/>`;
+
+  const item = (swatch, text) => {
+    const span = document.createElement("span");
+    span.append(Object.assign(document.createElement("i"), { className: `sw ${swatch}` }), text);
+    return span;
+  };
+  document.getElementById("curve-legend").replaceChildren(
+    item("below", `p below ${fmt(alpha)}`),
+    item("above", `p not below ${fmt(alpha)}`),
+    item("target", `your ${fmt(v.tau)}% target`),
+  );
 
   const cross = svg.querySelector("#cross");
   const dot = svg.querySelector("#cross-dot");
@@ -328,6 +361,7 @@ function update() {
   showErrors(errors);
   resetButton.disabled = [...form.querySelectorAll("input")].every((el) => el.value === el.defaultValue);
   linkPlan(v);
+  linkPages(form);
   render(Object.keys(errors).length ? null : v);
 }
 

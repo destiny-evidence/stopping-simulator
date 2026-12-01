@@ -24,6 +24,11 @@
 </style>
 </head>
 <body>
+<nav class="site-nav" aria-label="Site">
+  <a class="wordmark" href="../">buscar</a>
+  <a href="../check/" data-page="check">Can I stop now?</a>
+  <a href="../plan/" data-page="plan" aria-current="page">How much will I save?</a>
+</nav>
 <h1>Estimated work savings from AI prioritised screening with early stopping</h1>
 <p class="lead">
   The page simulates reviews that screen records in a ranked order
@@ -207,6 +212,7 @@
 <script type="module">
 import { makeRoc, oracle, pluginStop, recallCurve } from "./calc.mjs";
 import { defaultStep, targetCount } from "./sim.mjs";
+import { linkPages } from "../state.mjs";
 
 const RUNS = 200;
 const SEED = 1;
@@ -673,6 +679,7 @@ function onChange() {
   describe();
   annotate();
   update();
+  linkPages(form);
 }
 
 form.addEventListener("input", () => {
