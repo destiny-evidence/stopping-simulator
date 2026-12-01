@@ -26,8 +26,27 @@ CI runs the same hooks, and installs its tools only from `mise.lock`.
 
 ## Calculator
 
-`web/plan/index.html` is a static calculator with no build step.
-`web/index.html` is a placeholder for the landing page and links to it.
+The site in `web/` is static and has no build step.
+`web/index.html` is the landing page, which links to the two calculator pages and to buscarpy and buscarR.
+They share the stylesheet `web/site.css`, with colour tokens for light and dark mode.
+`web/state.mjs` keeps a page's inputs in the URL hash and links the pages in the nav bar,
+`web/chart.mjs` holds helpers for charts drawn at the width of their container,
+and `web/fields.mjs` adds − and + buttons to the number inputs.
+The check page uses all three modules.
+The plan page uses `fields.mjs` and the nav links of `state.mjs`,
+and has its own code for the hash and its charts.
+
+`web/check/index.html` tests whether a review can stop screening now.
+It replaces the buscar web calculator at https://mcallaghan.github.io/buscar-app/
+and computes the same test, on the run of irrelevant records since the last relevant one,
+with `irrelevantRunH0` from the buscar package.
+It reports p for the recall target set before screening,
+the number of further irrelevant records that would bring p below the threshold,
+a sentence for the methods section of a review,
+and a curve of p against recall target with the same counts.
+Its logic is in `web/check/check.mjs`, tested by `tests/js/check.test.mjs`.
+
+`web/plan/index.html` is the plan page.
 It estimates how many records a review screens before the buscar stopping criterion fires,
 given the number of records, prevalence, ranking quality, target recall and confidence level.
 A review can screen a random sample of records first.
@@ -123,7 +142,8 @@ Evaluation of stopping methods for safe use of priority screening in systematic 
 *Cochrane Evidence Synthesis and Methods*.
 https://doi.org/10.1002/cesm.70068
 
-The JS tests compare `web/plan/calc.mjs` and `web/plan/sim.mjs` with reference values
+The JS tests check the logic of the check page,
+and compare `web/plan/calc.mjs` and `web/plan/sim.mjs` with reference values
 in `tests/fixtures/theory.json`, written by the Python implementation.
 The package tests compare `js/buscar` with values from buscarpy 0.0.2
 in `js/buscar/test/conformance.json`, written by `stopping_sim.conformance`.
