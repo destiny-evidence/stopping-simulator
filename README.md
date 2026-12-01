@@ -41,6 +41,7 @@ mise run test       # Python and JS tests
 mise run fixtures   # regenerate tests/fixtures/theory.json after changing theory.py or sim.py
 mise run fetch      # download the Zenodo stopping-evaluation results to data/
 mise run calibrate  # fit ROC curves to the downloaded rankings, writing calibration/
+mise run validate   # compare buscar stops on the rankings with simulations from the fits
 mise run serve      # serve the calculator at http://localhost:8000
 mise run lint       # pre-commit hooks on all files
 ```
@@ -60,6 +61,12 @@ to each screening order after its 500-record random start,
 with one hard-to-find AUC shared by all rankings.
 It writes the fits per ranking to `calibration/fits.csv`
 and the summed log-likelihood for each shared hard-to-find AUC to `calibration/hard_auc_profile.csv`.
+
+`mise run validate` screens each order after its random start with the buscar criterion
+and compares the stopping point and the point of reaching the target recall
+with 200 simulated reviews per fitted curve, at target recalls of 80–99% and 95% confidence.
+It writes the comparison per ranking to `calibration/stops.csv`
+and its summary per curve and target recall to `calibration/stops_summary.csv`.
 
 Repke, T., Tinsdeall, F., Danilenko, D., Graziosi, S., Müller-Hansen, F., Schmidt, L., Thomas, J. and van Valkenhoef, G. (2026).
 Don't stop me now, 'cause I'm having a good time screening:
