@@ -39,9 +39,26 @@ Node and uv versions are pinned in `mise.toml`, which also defines the project t
 ```
 mise run test       # Python and JS tests
 mise run fixtures   # regenerate tests/fixtures/theory.json after changing theory.py or sim.py
+mise run fetch      # download the Zenodo stopping-evaluation results to data/
 mise run serve      # serve the calculator at http://localhost:8000
 mise run lint       # pre-commit hooks on all files
 ```
+
+## Data
+
+`mise run fetch` downloads the stopping-method evaluation results of Repke et al. (2026)
+from Zenodo record [18303280](https://doi.org/10.5281/zenodo.18303280) (CC-BY-4.0)
+to `data/zenodo-18303280`, which git ignores.
+The record holds one JSON file per screening dataset,
+with the screening order of each simulated review and the decisions of each stopping method.
+Files whose MD5 checksum matches the record are skipped,
+so rerunning the task completes or repairs a partial download.
+
+Repke, T., Tinsdeall, F., Danilenko, D., Graziosi, S., Müller-Hansen, F., Schmidt, L., Thomas, J. and van Valkenhoef, G. (2026).
+Don't stop me now, 'cause I'm having a good time screening:
+Evaluation of stopping methods for safe use of priority screening in systematic reviews.
+*Cochrane Evidence Synthesis and Methods*.
+https://doi.org/10.1002/cesm.70068
 
 The JS tests compare `web/calc.mjs` and `web/sim.mjs` with reference values
 in `tests/fixtures/theory.json`, written by the Python implementation.

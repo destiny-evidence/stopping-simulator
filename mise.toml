@@ -18,6 +18,10 @@ run = "node --test tests/js/calc.test.mjs"
 description = "Regenerate the reference values for the JS tests"
 run = "uv run python -m stopping_sim.fixtures tests/fixtures/theory.json"
 
+[tasks.fetch]
+description = "Download the Zenodo stopping-evaluation results to data/"
+run = "uv run python -m stopping_sim.fetch data/zenodo-18303280"
+
 [tasks.serve]
 description = "Serve the calculator at http://localhost:8000"
 run = "uv run python -m http.server -d web 8000"
