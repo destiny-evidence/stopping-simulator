@@ -52,38 +52,32 @@
   <h2 class="group">Your review</h2>
   <div class="row">
     <label for="in-N">Records</label>
-    <input id="in-N" name="N" type="number" min="100" step="100" value="10000">
-    <span class="unit"></span>
+    <label class="field"><input id="in-N" name="N" type="number" min="100" step="100" value="10000"></label>
   </div>
   <div class="row">
     <label for="in-prev">Relevant records</label>
-    <input id="in-prev" name="prev" type="number" min="0.01" max="50" step="0.1" value="1" aria-describedby="ref-prev">
-    <span class="unit">%</span>
+    <label class="field"><input id="in-prev" name="prev" type="number" min="0.01" max="50" step="0.1" value="1" aria-describedby="ref-prev"><span class="unit">%</span></label>
     <small id="ref-prev"></small>
   </div>
   <div class="row">
     <label for="in-rate">Screening rate</label>
-    <input id="in-rate" name="rate" type="number" min="1" step="10" value="100">
-    <span class="unit">per hour</span>
+    <label class="field"><input id="in-rate" name="rate" type="number" min="1" step="10" value="100"><span class="unit">per hour</span></label>
   </div>
 
   <h2 class="group">Stopping rule</h2>
   <div class="row">
     <label for="in-tau">Target recall</label>
-    <input id="in-tau" name="tau" type="number" min="50" max="99.5" step="0.5" value="95">
-    <span class="unit">%</span>
+    <label class="field"><input id="in-tau" name="tau" type="number" min="50" max="99.5" step="0.5" value="95"><span class="unit">%</span></label>
   </div>
   <div class="row">
     <label for="in-conf">Confidence level</label>
-    <input id="in-conf" name="conf" type="number" min="50" max="99.9" step="0.5" value="95">
-    <span class="unit">%</span>
+    <label class="field"><input id="in-conf" name="conf" type="number" min="50" max="99.9" step="0.5" value="95"><span class="unit">%</span></label>
   </div>
 
   <h2 class="group">Ranking</h2>
   <div class="row">
     <label for="in-auc">AUC</label>
-    <input id="in-auc" name="auc" type="number" min="0.55" max="0.999" step="0.005" value="0.925" aria-describedby="ref-auc">
-    <span class="unit"></span>
+    <label class="field"><input id="in-auc" name="auc" type="number" min="0.55" max="0.999" step="0.005" value="0.925" aria-describedby="ref-auc"></label>
     <small class="ref" id="ref-auc"></small>
   </div>
   <p class="caveat">
@@ -96,8 +90,7 @@
     <h2 class="group">Ranking</h2>
     <div class="row">
       <label for="in-sigma">Score spread σ</label>
-      <input id="in-sigma" name="sigma" type="number" min="0.2" max="3" step="0.05" value="0.55" aria-describedby="ref-sigma">
-      <span class="unit"></span>
+      <label class="field"><input id="in-sigma" name="sigma" type="number" min="0.2" max="3" step="0.05" value="0.55" aria-describedby="ref-sigma"></label>
       <small class="ref" id="ref-sigma"></small>
     </div>
     <p class="caveat">
@@ -109,27 +102,23 @@
     <h2 class="group">Screening</h2>
     <div class="row">
       <label for="in-sample">Random sample</label>
-      <input id="in-sample" name="sample" type="number" min="0" step="100" value="500">
-      <span class="unit">records</span>
+      <label class="field"><input id="in-sample" name="sample" type="number" min="0" step="100" value="500"><span class="unit">records</span></label>
     </div>
     <div class="row">
       <label for="in-step">Test interval</label>
-      <input id="in-step" name="step" type="number" min="1" step="1" aria-describedby="note-step">
-      <span class="unit">records</span>
+      <label class="field"><input id="in-step" name="step" type="number" min="1" step="1" aria-describedby="note-step"><span class="unit">records</span></label>
       <small id="note-step">Left empty, the number of records divided by 500, rounded up</small>
     </div>
 
     <h2 class="group">Hard-to-find relevant records</h2>
     <div class="row">
       <label for="in-hardShare">Share</label>
-      <input id="in-hardShare" name="hardShare" type="number" min="0" max="90" step="1" value="0" aria-describedby="ref-hardShare">
-      <span class="unit">%</span>
+      <label class="field"><input id="in-hardShare" name="hardShare" type="number" min="0" max="90" step="1" value="0" aria-describedby="ref-hardShare"><span class="unit">%</span></label>
       <small class="ref" id="ref-hardShare"></small>
     </div>
     <div class="row">
       <label for="in-hardAuc">AUC</label>
-      <input id="in-hardAuc" name="hardAuc" type="number" min="0.01" max="0.99" step="0.01" value="0.9" aria-describedby="ref-hardAuc">
-      <span class="unit"></span>
+      <label class="field"><input id="in-hardAuc" name="hardAuc" type="number" min="0.01" max="0.99" step="0.01" value="0.9" aria-describedby="ref-hardAuc"></label>
       <small class="ref" id="ref-hardAuc"></small>
     </div>
     <p class="caveat">

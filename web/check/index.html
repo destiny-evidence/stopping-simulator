@@ -58,40 +58,34 @@
   <h2 class="group">Your screening</h2>
   <div class="row">
     <label for="in-N">Records</label>
-    <input id="in-N" name="N" type="number" inputmode="numeric" min="1" step="1" value="2000" aria-describedby="note-N">
-    <span class="unit"></span>
+    <label class="field"><input id="in-N" name="N" type="number" inputmode="numeric" min="1" step="1" value="2000" aria-describedby="note-N"></label>
     <small id="note-N" data-note="All records found by the searches after deduplication, screened or not"></small>
   </div>
   <div class="row">
     <label for="in-screened">Screened so far</label>
-    <input id="in-screened" name="screened" type="number" inputmode="numeric" min="0" step="1" value="1000" aria-describedby="note-screened">
-    <span class="unit">records</span>
+    <label class="field"><input id="in-screened" name="screened" type="number" inputmode="numeric" min="0" step="1" value="1000" aria-describedby="note-screened"><span class="unit">records</span></label>
     <small id="note-screened"></small>
   </div>
   <div class="row">
     <label for="in-relevant">Relevant found</label>
-    <input id="in-relevant" name="relevant" type="number" inputmode="numeric" min="0" step="1" value="95" aria-describedby="note-relevant">
-    <span class="unit">records</span>
+    <label class="field"><input id="in-relevant" name="relevant" type="number" inputmode="numeric" min="0" step="1" value="95" aria-describedby="note-relevant"><span class="unit">records</span></label>
     <small id="note-relevant"></small>
   </div>
   <div class="row">
     <label for="in-run">Irrelevant run</label>
-    <input id="in-run" name="run" type="number" inputmode="numeric" min="0" step="1" value="100" aria-describedby="note-run">
-    <span class="unit">records</span>
+    <label class="field"><input id="in-run" name="run" type="number" inputmode="numeric" min="0" step="1" value="100" aria-describedby="note-run"><span class="unit">records</span></label>
     <small id="note-run" data-note="Irrelevant records screened since the last relevant one"></small>
   </div>
 
   <h2 class="group">Stopping rule</h2>
   <div class="row">
     <label for="in-tau">Target recall</label>
-    <input id="in-tau" name="tau" type="number" inputmode="decimal" min="1" max="100" step="0.5" value="95" aria-describedby="note-tau">
-    <span class="unit">%</span>
+    <label class="field"><input id="in-tau" name="tau" type="number" inputmode="decimal" min="1" max="100" step="0.5" value="95" aria-describedby="note-tau"><span class="unit">%</span></label>
     <small id="note-tau" data-note="Set before screening, as the share of relevant records you aim to find"></small>
   </div>
   <div class="row">
     <label for="in-conf">Confidence level</label>
-    <input id="in-conf" name="conf" type="number" inputmode="decimal" min="50" max="99.9" step="0.5" value="95" aria-describedby="note-conf">
-    <span class="unit">%</span>
+    <label class="field"><input id="in-conf" name="conf" type="number" inputmode="decimal" min="50" max="99.9" step="0.5" value="95" aria-describedby="note-conf"><span class="unit">%</span></label>
     <small id="note-conf"></small>
   </div>
 </form>
