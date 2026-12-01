@@ -1,6 +1,3 @@
 {
-  "recommendations": [
-    "charliermarsh.ruff",
-    "smacke.ty"
-  ]
+  "recommendations": ["charliermarsh.ruff", "smacke.ty", "biomejs.biome"]
 }
