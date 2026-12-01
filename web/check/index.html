@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can I stop screening now? · buscar</title>
+<link rel="stylesheet" href="../site.css">
+<style>
+  .verdict.keep .icon { color: var(--stop); }
+  .urn { margin: 0.9rem 0 0; font-size: 0.9rem; }
+  .methods { background: var(--panel); border-radius: 8px; padding: 0.9rem 1.2rem; margin-top: 1.8rem; }
+  .methods h2 { margin: 0 0 0.4rem; }
+  .methods blockquote { margin: 0 0 0.6rem; padding-left: 0.8rem; border-left: 3px solid var(--line); }
+  .methods .cite { font-size: 0.85rem; color: var(--muted); margin: 0; }
+  .methods .actions { margin: 0.6rem 0 0; justify-content: flex-start; }
+  .empty .tiles, .empty .urn { display: none; }
+  .empty .verdict { margin: 0; }
+  #curve .halo { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<h1>Can I stop screening now?</h1>
+<p class="lead">
+  Enter the counts from your screening so far.
+  The page tests whether you can stop with the buscar stopping criterion
+  (Callaghan &amp; Müller-Hansen 2020),
+  using the run of irrelevant records you have screened since the last relevant one.
+</p>
+
+<div class="layout">
+<form id="params" class="inputs" novalidate>
+  <div class="actions">
+    <button type="button" class="action" id="copy-link">
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-state="idle"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-state="done"><polyline points="20 6 9 17 4 12"/></svg>
+      <span aria-live="polite">Copy link</span>
+    </button>
+    <button type="button" class="action" id="reset-inputs">
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      <span>Reset</span>
+    </button>
+  </div>
+  <h2 class="group">Your screening</h2>
+  <div class="row">
+    <label for="in-N">Records</label>
+    <input id="in-N" name="N" type="number" inputmode="numeric" min="1" step="1" value="2000" aria-describedby="note-N">
+    <span class="unit"></span>
+    <small id="note-N" data-note="All records found by the searches after deduplication, screened or not"></small>
+  </div>
+  <div class="row">
+    <label for="in-screened">Screened so far</label>
+    <input id="in-screened" name="screened" type="number" inputmode="numeric" min="0" step="1" value="1000" aria-describedby="note-screened">
+    <span class="unit">records</span>
+    <small id="note-screened"></small>
+  </div>
+  <div class="row">
+    <label for="in-relevant">Relevant found</label>
+    <input id="in-relevant" name="relevant" type="number" inputmode="numeric" min="0" step="1" value="95" aria-describedby="note-relevant">
+    <span class="unit">records</span>
+    <small id="note-relevant"></small>
+  </div>
+  <div class="row">
+    <label for="in-run">Irrelevant run</label>
+    <input id="in-run" name="run" type="number" inputmode="numeric" min="0" step="1" value="100" aria-describedby="note-run">
+    <span class="unit">records</span>
+    <small id="note-run" data-note="Irrelevant records screened since the last relevant one"></small>
+  </div>
+
+  <h2 class="group">Stopping rule</h2>
+  <div class="row">
+    <label for="in-tau">Target recall</label>
+    <input id="in-tau" name="tau" type="number" inputmode="decimal" min="1" max="100" step="0.5" value="95" aria-describedby="note-tau">
+    <span class="unit">%</span>
+    <small id="note-tau" data-note="Set before screening, as the share of relevant records you aim to find"></small>
+  </div>
+  <div class="row">
+    <label for="in-conf">Confidence level</label>
+    <input id="in-conf" name="conf" type="number" inputmode="decimal" min="50" max="99.9" step="0.5" value="95" aria-describedby="note-conf">
+    <span class="unit">%</span>
+    <small id="note-conf"></small>
+  </div>
+</form>
+
+<main>
+<section class="summary" id="summary" aria-live="polite">
+  <div class="tiles">
+    <div class="tile">
+      <div class="label" id="p-label">p</div>
+      <div class="value" id="p-value">–</div>
+      <div class="sub" id="p-sub">–</div>
+    </div>
+    <div class="tile">
+      <div class="label" id="next-label">–</div>
+      <div class="value" id="next-value">–</div>
+      <div class="sub" id="next-sub">–</div>
+    </div>
+  </div>
+  <p class="verdict" id="verdict"></p>
+  <p class="urn" id="urn"></p>
+</section>
+
+<section class="methods" id="methods">
+  <h2>For your methods section</h2>
+  <blockquote id="methods-text"></blockquote>
+  <p class="cite" id="citation"></p>
+  <div class="actions">
+    <button type="button" class="action" id="copy-methods">
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-state="idle"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-state="done"><polyline points="20 6 9 17 4 12"/></svg>
+      <span aria-live="polite">Copy sentence and citation</span>
+    </button>
+  </div>
+</section>
+
+<figure id="curve-figure">
+  <h2>p for other recall targets</h2>
+  <p class="caption" id="curve-caption">
+    With the same counts, a higher recall target leaves room for fewer missed relevant records and gives a higher p.
+    The curve shows how p depends on the target.
+    The test of your review uses the target you set before screening, marked on the curve.
+  </p>
+  <svg id="curve" width="100%" role="img" aria-label="p against recall target"></svg>
+  <p class="readout" id="curve-readout" aria-live="polite"></p>
+</figure>
+
+<details class="card">
+  <summary>
+    <span>About this test<small>When it is conservative, when it can stop too early, and how it relates to buscarpy and buscarR</small></span>
+    <svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </summary>
+  <div class="card-body">
+  <p class="caveat">
+    The test treats the run of irrelevant records as if it were drawn at random
+    from the run and the records not yet screened.
+    A ranking that places relevant records first leaves fewer of them among the unscreened records than random order would,
+    so as long as the ranking is no worse than random for every relevant record,
+    the test is conservative and stops later than it needs to.
+    If some relevant records are ranked below random,
+    for example records without abstracts or from a subtopic the model has not learned,
+    the test can stop too early.
+    <a id="plan-link" href="../plan/">The planning page simulates such a review.</a>
+  </p>
+  <p class="caveat">
+    This page tests only the run of irrelevant records since the last relevant one.
+    The criterion in Callaghan &amp; Müller-Hansen (2020) tests every run of the most recently screened records,
+    including runs that contain relevant records, and takes the lowest p,
+    which is never higher than p on this page.
+    The Python package <a href="https://buscarpy.readthedocs.io/en/latest/">buscarpy</a>
+    and the R package <a href="https://mcallaghan.github.io/buscarR/">buscarR</a>
+    compute it from the sequence of your screening decisions.
+  </p>
+  </div>
+</details>
+</main>
+</div>
+
+<script type="module">
+import { linear, niceStep, onWidthChange, textWidth, ticks, track, widthOf } from "../chart.mjs";
+import { clearHash, copyButton, readHash, writeHash } from "../state.mjs";
+import {
+  CITATION,
+  FIELDS,
+  curveStart,
+  fmt,
+  furtherRecords,
+  methodsSentence,
+  missedUnderH0,
+  pCurve,
+  pText,
+  pValue,
+  parse,
+  runTest,
+  urnSentence,
+  validate,
+  verdictSentence,
+} from "./check.mjs";
+
+const form = document.getElementById("params");
+const text = (id, value) => { document.getElementById(id).textContent = value; };
+document.getElementById("citation").textContent = CITATION;
+
+function read() {
+  return parse(Object.fromEntries(new FormData(form)));
+}
+
+// Each input's note shows its error while the input is invalid.
+function showErrors(errors) {
+  for (const name of FIELDS) {
+    const input = form.elements.namedItem(name);
+    const note = document.getElementById(`note-${name}`);
+    input.setAttribute("aria-invalid", errors[name] ? "true" : "false");
+    note.textContent = errors[name] ?? note.dataset.note ?? "";
+    note.className = errors[name] ? "error" : "";
+  }
+}
+
+let drawn = null;
+
+function render(v) {
+  const summary = document.getElementById("summary");
+  const verdict = document.getElementById("verdict");
+  const setVerdict = (cls, icon, message) => {
+    verdict.className = `verdict ${cls}`;
+    verdict.replaceChildren(Object.assign(document.createElement("span"), { className: "icon", textContent: icon }), message);
+  };
+  if (!v) {
+    summary.classList.add("empty");
+    setVerdict("warn", "⚠", "Correct the inputs marked in red to see the result.");
+    text("urn", "");
+    document.getElementById("methods").hidden = true;
+    document.getElementById("curve-figure").hidden = true;
+    drawn = null;
+    return;
+  }
+  summary.classList.remove("empty");
+  document.getElementById("methods").hidden = false;
+  document.getElementById("curve-figure").hidden = false;
+  const { p, alpha, stop } = runTest(v);
+  text("p-label", `p for your ${fmt(v.tau)}% recall target`);
+  text("p-value", pValue(p));
+  text("p-sub", `You can stop when p is below ${fmt(alpha)}, at a ${fmt(v.conf)}% confidence level`);
+  const left = v.N - v.screened;
+  if (stop) {
+    text("next-label", "Records left unscreened");
+    text("next-value", fmt(left));
+    text("next-sub", `${fmt(Math.round(100 * left / v.N))}% of ${fmt(v.N)} records`);
+  } else {
+    const more = furtherRecords(v);
+    text("next-label", "Further irrelevant records needed");
+    text("next-value", fmt(more));
+    text("next-sub", `in a row from now, before p falls below ${fmt(alpha)}` +
+      (more === left ? ", which means screening every record" : ""));
+  }
+  setVerdict(stop ? "ok" : "keep", stop ? "✓" : "→", verdictSentence(v));
+  text("urn", urnSentence(v));
+  text("methods-text", methodsSentence(v));
+  drawn = v;
+  drawCurve();
+}
+
+// p against recall target, with the target marked and a dashed line at the threshold.
+function drawCurve() {
+  const svg = document.getElementById("curve");
+  const readout = document.getElementById("curve-readout");
+  const W = widthOf(svg);
+  if (!drawn) return;
+  const H = Math.round(Math.min(300, Math.max(200, W * 0.42)));
+  const m = { l: 46, r: 14, t: 12, b: 40 };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
+  const v = drawn;
+  const { p, alpha } = runTest(v);
+  const from = curveStart(v.tau);
+  const curve = pCurve(v, from);
+  const x = linear(from, 100, m.l, W - m.r);
+  const y = linear(0, 1, H - m.b, m.t);
+  const xTicks = ticks(from, 100, niceStep(100 - from, W < 480 ? 4 : 8, 1));
+  const yTicks = [0, 0.25, 0.5, 0.75, 1];
+  const points = curve.map(([t, q]) => `${x(t).toFixed(1)},${y(q).toFixed(1)}`).join(" ");
+  const label = pText(p);
+  // The curve rises to the right, so the label sits above it on the left of the point when it fits.
+  const labelRight = x(v.tau) - 9 - textWidth(label) < m.l;
+  const labelY = Math.max(m.t + 10, Math.min(y(p) - 8, H - m.b - 6));
+  const threshold = `threshold ${fmt(alpha)}`;
+  // The threshold label sits above its line at the right end, or the left end,
+  // where the curve does not pass through it.
+  const clear = (x0, x1) => curve.every(([t, q]) => x(t) < x0 || x(t) > x1 || q < alpha || y(q) < y(alpha) - 16);
+  const tw = textWidth(threshold);
+  const thresholdRight = clear(W - m.r - 6 - tw, W - m.r) || !clear(m.l, m.l + 6 + tw);
+
+  svg.innerHTML =
+    yTicks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/>` +
+      `<text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("") +
+    xTicks.map((t) => `<line x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--grid)"/>` +
+      `<text x="${x(t)}" y="${H - m.b + 16}" text-anchor="${t === 100 ? "end" : "middle"}">${t}%</text>`).join("") +
+    `<line x1="${m.l}" x2="${W - m.r}" y1="${y(alpha)}" y2="${y(alpha)}" stroke="var(--muted)" stroke-dasharray="4 4"/>` +
+    `<text class="halo" x="${thresholdRight ? W - m.r - 6 : m.l + 6}" y="${y(alpha) - 5}" text-anchor="${thresholdRight ? "end" : "start"}">${threshold}</text>` +
+    `<polyline points="${points}" fill="none" stroke="var(--curve)" stroke-width="2" stroke-linejoin="round"/>` +
+    `<line x1="${x(v.tau)}" x2="${x(v.tau)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--accent)" stroke-width="1.5"/>` +
+    `<circle cx="${x(v.tau)}" cy="${y(p)}" r="5" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5"/>` +
+    `<text class="halo" x="${x(v.tau) + (labelRight ? 9 : -9)}" y="${labelY}" text-anchor="${labelRight ? "start" : "end"}" style="fill:var(--ink);font-weight:600">${label}</text>` +
+    `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Recall target</text>` +
+    `<text transform="translate(11 ${y(0.5)}) rotate(-90)" text-anchor="middle">p</text>` +
+    `<line id="cross" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" visibility="hidden"/>` +
+    `<circle id="cross-dot" r="3.5" fill="var(--ink)" visibility="hidden"/>`;
+
+  const cross = svg.querySelector("#cross");
+  const dot = svg.querySelector("#cross-dot");
+  const idle = "Hover over or tap the chart to read p for another recall target.";
+  const hide = () => {
+    cross.setAttribute("visibility", "hidden");
+    dot.setAttribute("visibility", "hidden");
+    readout.textContent = idle;
+  };
+  track(svg, W, (px) => {
+    const t = Math.round(10 * (from + (px - m.l) / (W - m.l - m.r) * (100 - from))) / 10;
+    const point = curve.find(([c]) => c === t);
+    if (!point) return hide();
+    const [, q] = point;
+    cross.setAttribute("x1", x(t));
+    cross.setAttribute("x2", x(t));
+    dot.setAttribute("cx", x(t));
+    dot.setAttribute("cy", y(q));
+    cross.setAttribute("visibility", "visible");
+    dot.setAttribute("visibility", "visible");
+    const missed = missedUnderH0(v.relevant, t / 100);
+    readout.textContent = `Recall target ${fmt(t)}%: ${pText(q)}, testing for at least ` +
+      `${fmt(missed)} missed relevant record${missed === 1 ? "" : "s"}.`;
+  }, hide);
+}
+
+onWidthChange(document.querySelector("main"), drawCurve);
+
+// The link to the planning page carries the target and confidence level,
+// with a fifth of relevant records ranked below random.
+function linkPlan(v) {
+  const params = new URLSearchParams();
+  if (v && !Number.isNaN(v.tau)) params.set("tau", String(v.tau));
+  if (v && !Number.isNaN(v.conf)) params.set("conf", String(v.conf));
+  params.set("hardShare", "20");
+  params.set("hardAuc", "0.3");
+  document.getElementById("plan-link").href = `../plan/#${params}`;
+}
+
+function update() {
+  const v = read();
+  const errors = validate(v);
+  showErrors(errors);
+  resetButton.disabled = [...form.querySelectorAll("input")].every((el) => el.value === el.defaultValue);
+  linkPlan(v);
+  render(Object.keys(errors).length ? null : v);
+}
+
+copyButton(document.getElementById("copy-link"), () => {
+  writeHash(form);
+  return location.href;
+});
+copyButton(document.getElementById("copy-methods"), () =>
+  `${document.getElementById("methods-text").textContent}\n\n${CITATION}`);
+
+const resetButton = document.getElementById("reset-inputs");
+resetButton.addEventListener("click", () => {
+  form.reset();
+  clearHash();
+  update();
+});
+form.addEventListener("input", () => {
+  writeHash(form);
+  update();
+});
+window.addEventListener("hashchange", () => {
+  readHash(form);
+  update();
+});
+readHash(form);
+update();
+</script>
+</body>
+</html>

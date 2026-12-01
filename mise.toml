@@ -16,8 +16,8 @@ description = "Run the Python tests"
 run = "uv run pytest"
 
 [tasks."test:js"]
-description = "Check the calculator JS against the Python reference values"
-run = "node --test tests/js/calc.test.mjs"
+description = "Check the calculator JS against the Python reference values, and the check page logic"
+run = "node --test tests/js/calc.test.mjs tests/js/check.test.mjs"
 
 [tasks."test:buscar"]
 description = "Check the buscar JS package against buscarpy's values"
