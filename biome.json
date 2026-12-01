@@ -9,7 +9,8 @@
       "!tests/fixtures/theory.json",
       "!js/buscar/test/conformance.json",
       "!calibration",
-      "!web/reviews.json"
+      "!web/reviews.json",
+      "!.mise"
     ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 }
