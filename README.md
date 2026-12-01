@@ -20,6 +20,7 @@ uv run prek run --all-files
 The hooks check Python with ruff and ty,
 and JavaScript and JSON with Biome, configured in `biome.json`.
 tsc checks the JSDoc types of the buscar package against `js/buscar/tsconfig.json`.
+prek, ruff and ty are dev dependencies locked in `uv.lock`,
 Biome and TypeScript are pinned in `mise.toml`, and CI runs the same hooks.
 
 ## Calculator
