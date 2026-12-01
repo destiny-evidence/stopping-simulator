@@ -1,0 +1,16 @@
+{
+  "name": "buscar",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The buscar stopping criterion for prioritised screening in systematic reviews",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test test/buscar.test.mjs"
+  }
+}
