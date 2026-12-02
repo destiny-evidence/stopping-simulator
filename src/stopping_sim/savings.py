@@ -25,7 +25,7 @@ from stopping_sim.validate import quantile
 RECORDS = [1000, 1500, 2000, 3000, 5000, 7000, 10000, 15000, 20000, 30000, 50000]
 PREVALENCES = [0.01, 0.03, 0.1]
 # Recall target and confidence level.
-SETTINGS = [(0.95, 0.95), (0.95, 0.99), (0.99, 0.95)]
+SETTINGS = [(0.9, 0.9), (0.95, 0.95), (0.99, 0.99)]
 SAMPLE = 500
 RUNS = 200
 
