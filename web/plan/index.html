@@ -159,7 +159,6 @@
       <div class="sub" id="recall-sub"></div>
     </div>
   </div>
-  <p class="verdict" id="coverage"></p>
 </section>
 
 <figure>
@@ -543,27 +542,6 @@ function render(P, curve, target, stop) {
     : `${signed(lo)} to ${signed(hi)}`;
   text("cert-range", ranged ? `${records(stop.gapLo, stop.gapHi)} ${middle}` : "");
 
-  const coverage = document.getElementById("coverage");
-  const verdict = (cls, icon, message) => {
-    coverage.className = `verdict ${cls}`;
-    coverage.replaceChildren(Object.assign(document.createElement("span"), { className: "icon", textContent: icon }), message);
-  };
-  if (stop.quick) {
-    verdict("pending", "", "Checking the target recall in simulated reviews…");
-  } else {
-    // Flag coverage more than two standard errors below the confidence level.
-    const nominal = 1 - P.alpha;
-    const se = Math.sqrt(nominal * P.alpha / stop.done);
-    const met = Math.round(stop.coverage * stop.done);
-    if (stop.coverage < nominal - 2 * se) {
-      verdict("warn", "⚠", `${met} of ${stop.done} simulated reviews met the ${whole(P.tau)} target recall, ` +
-        `fewer than the ${whole(nominal)} confidence level requires. With this ranking, buscar stops too early.` +
-        ` The ${ordinal(100 * P.alpha)} percentile of recall at the stop was ${whole(stop.recallLo)}.`);
-    } else {
-      verdict("ok", "✓", `${met} of ${stop.done} simulated reviews met the ${whole(P.tau)} target recall ` +
-        `(confidence level ${whole(nominal)}).`);
-    }
-  }
   draw(P, curve, target, stop);
 }
 
@@ -608,7 +586,6 @@ function update() {
         recall: quantile(recalls, 0.5),
         recallLo: quantile(recalls, P.alpha),
         recallHi: quantile(recalls, 1 - P.alpha),
-        coverage: data.found.filter((k) => k >= need).length / data.found.length,
         gap: quantile(gaps, 0.5),
         gapLo: quantile(gaps, P.alpha),
         gapHi: quantile(gaps, 1 - P.alpha),
