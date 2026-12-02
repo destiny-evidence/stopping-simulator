@@ -21,7 +21,6 @@ def test_stricter_settings_save_no_more():
     base = rows[(0.95, 0.95)]
     for q in ("saved_q05", "saved_q50", "saved_q95"):
         assert 0 <= base[q] <= 2000 - savings.SAMPLE
-        assert rows[(0.99, 0.95)][q] <= base[q]
-        assert rows[(0.95, 0.99)][q] <= base[q]
+        assert rows[(0.99, 0.99)][q] <= base[q] <= rows[(0.9, 0.9)][q]
     assert base["saved_q05"] <= base["saved_q50"] <= base["saved_q95"]
     assert savings.simulate_cell(job) == savings.simulate_cell(job)

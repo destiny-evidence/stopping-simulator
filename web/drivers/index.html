@@ -36,7 +36,8 @@
   The records that buscar saves depend on the number of records in the review,
   the share of them that are relevant, the stopping rule and the quality of the ranking.
   The figure shows simulated reviews of 1,000 to 50,000 records
-  with 1%, 3% or 10% of records relevant, under three stopping rules.
+  with 1%, 3% or 10% of records relevant, under three stopping rules
+  that set the target recall and the confidence level to the same value of 90%, 95% or 99%.
   Each review takes its ranking from one of the screenings in Repke et al. (2026),
   so the bands include the variation in ranking quality across those screenings.
 </p>
@@ -50,9 +51,9 @@
 <div class="rules">
   <span class="group" id="rule-label">Target recall / confidence level</span>
   <div class="segmented" role="radiogroup" aria-labelledby="rule-label">
-    <label><input type="radio" name="rule" value="0" checked><span>95% / 95%</span></label>
-    <label><input type="radio" name="rule" value="1"><span>95% / 99%</span></label>
-    <label><input type="radio" name="rule" value="2"><span>99% / 95%</span></label>
+    <label><input type="radio" name="rule" value="0"><span>90% / 90%</span></label>
+    <label><input type="radio" name="rule" value="1" checked><span>95% / 95%</span></label>
+    <label><input type="radio" name="rule" value="2"><span>99% / 99%</span></label>
   </div>
 </div>
 <p class="caveat" id="rule-note"></p>
@@ -70,21 +71,26 @@
   <p class="readout" id="savings-readout" aria-live="polite"></p>
 </figure>
 
-<h2>What the figure shows</h2>
+<h2>Findings</h2>
 <ul class="findings">
   <li>
     The number of records and the share of relevant records act together, through the number of relevant records.
     With fewer than 20 relevant records, a 95% target recall can only be met by finding all of them,
     and ruling out a single unfound record takes screening nearly all of the records left.
-    Savings start once a review has about 20 relevant records, or about 100 at a 99% target recall.
+    Savings start once a review has about 20 relevant records at 95%, or about 100 at 99%.
+    At 90%, reviews with 10 relevant records can miss one of them, and save records from the smallest review size.
   </li>
   <li>
-    Above that point, the share of records saved grows with the number of records,
-    to over 40% at 50,000 records with a 95% target recall and 95% confidence.
+    Above that point, the share of records saved grows with the number of records.
+    At 50,000 records, the median share saved is about 60% at 90% / 90%,
+    40–50% at 95% / 95% and 13–27% at 99% / 99%.
   </li>
   <li>
-    Raising the target recall from 95% to 99% costs more records than raising the confidence level from 95% to 99%,
-    in every simulated review with 20 or more relevant records.
+    The step from 95% to 99% costs more records than the step from 90% to 95%.
+    At 50,000 records, the median share saved falls by 9–16 percentage points from 90% / 90% to 95% / 95%,
+    and by 23–29 points from 95% / 95% to 99% / 99%.
+    <a href="../plan/" data-page="plan">Stopping simulations</a>
+    estimates the savings with the target recall and the confidence level set separately.
   </li>
   <li>
     The bands are wide, because they include the variation in ranking quality.
@@ -125,10 +131,11 @@ import { bySetting, drawSavings, parseSavings } from "./savings.mjs";
 
 // Stopping rules simulated by savings.py, in the order of the buttons.
 const RULES = [
+  { tau: 90, conf: 90 },
   { tau: 95, conf: 95 },
-  { tau: 95, conf: 99 },
-  { tau: 99, conf: 95 },
+  { tau: 99, conf: 99 },
 ];
+const DEFAULT_RULE = 1;
 const fmt = (x) => x.toLocaleString("en-GB", { maximumFractionDigits: 1 });
 const form = document.getElementById("shared");
 const field = (name) => form.elements.namedItem(name);
@@ -140,13 +147,13 @@ let rows = null;
 const rule = () => RULES[radios.findIndex((r) => r.checked)];
 
 // The hash carries the records, target recall and confidence level of the other pages.
-// The matching rule is selected; other values leave the first rule selected and a note.
+// The matching rule is selected; other values select the 95% / 95% rule and leave a note.
 function fromHash() {
   readHash(form);
   const tau = field("tau").value;
   const conf = field("conf").value;
   const i = RULES.findIndex((r) => r.tau === Number(tau) && r.conf === Number(conf));
-  radios[Math.max(0, i)].checked = true;
+  radios[i < 0 ? DEFAULT_RULE : i].checked = true;
   document.getElementById("rule-note").textContent =
     i < 0 && tau !== "" && conf !== ""
       ? `The ${fmt(Number(tau))}% target recall and ${fmt(Number(conf))}% confidence level ` +

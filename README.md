@@ -64,7 +64,7 @@ which mirror `src/stopping_sim/theory.py` and `src/stopping_sim/sim.py`.
 `web/drivers/index.html` is the drivers page, titled "What drives work savings?".
 It draws `calibration/savings.csv`, written by `mise run savings`, through the link `web/drivers/savings.csv`,
 with one panel per prevalence for the share and the number of records saved,
-and buttons for the three simulated stopping rules.
+and buttons for the three simulated stopping rules, 90% / 90%, 95% / 95% and 99% / 99%.
 It reads the number of records, target recall and confidence level from the URL hash,
 marks the number of records with a dashed line,
 and selects the stopping rule that matches the target recall and confidence level, if one was simulated.
@@ -137,8 +137,7 @@ and 1%, 3% or 10% relevant records.
 Each review screens a random sample of 500 records first
 and ranks the rest with a ranking drawn from `calibration/reviews.json` with its weight,
 so the results also vary with ranking quality as it varied in the evaluation.
-The same reviews are stopped with the buscar criterion at a 95% recall target with 95% and 99% confidence,
-and at a 99% recall target with 95% confidence.
+The same reviews are stopped with the buscar criterion at recall targets and confidence levels of 90% / 90%, 95% / 95% and 99% / 99%.
 The records saved are the records left unscreened, with the random sample counted as screened.
 The task writes the 5th, 50th and 95th percentiles of the records saved, as a number and as a share of all records,
 the 5th and 50th percentiles of the recall at the stopping point,
