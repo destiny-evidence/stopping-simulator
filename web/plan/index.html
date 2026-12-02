@@ -403,7 +403,10 @@ function drawHistogram(id, values, spec) {
   for (const v of values) counts[Math.floor((v - start) / w)]++;
   const maxCount = Math.max(...counts);
 
-  const x = (v) => m.l + (v - start) / (end - start) * (W - m.l - m.r);
+  // The first bin starts `pad` pixels right of the plot's left edge, so the target line
+  // stays clear of the axis labels when no review stopped before the target.
+  const pad = 10;
+  const x = (v) => m.l + pad + (v - start) / (end - start) * (W - m.l - m.r - pad);
   const y = (c) => H - m.b - c / maxCount * (H - m.t - m.b);
   const binW = x(start + w) - x(start);
   const gap = Math.min(2, binW * 0.2);
