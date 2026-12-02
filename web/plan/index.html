@@ -21,6 +21,7 @@
   .sw.fail { background: var(--fail); }
   .sw.stop { background: var(--stop); }
   .sw.median { width: 0; border-left: 1.5px dashed var(--ink); border-radius: 0; }
+  .sw.low { width: 0; border-left: 2px dotted var(--ink); border-radius: 0; }
 </style>
 </head>
 <body>
@@ -376,7 +377,8 @@ const nReviews = (c) => `${c} review${c === 1 ? "" : "s"}`;
 // The spec places a value at `at` within its unit of the axis (0 at the left edge, 0.5 at the centre),
 // places the target line at `line` on the same scale, and gives the range of tick values,
 // their labels, the axis title, the readout for a bar, the legend entries and, if set,
-// a label for the target line above the plot.
+// a label for the target line above the plot. If the spec sets `low`, the plot also marks
+// that quantile of the values.
 function drawHistogram(id, values, spec) {
   histArgs.set(id, [id, values, spec]);
   const svg = document.getElementById(id);
@@ -439,6 +441,7 @@ function drawHistogram(id, values, spec) {
   const nLeft = values.filter((v) => v < 0).length;
   const nRight = values.length - nLeft;
   const median = quantile(values, 0.5);
+  const low = spec.low === undefined ? null : quantile(values, spec.low);
   const xLine = x(spec.line);
   const tick = (t) => {
     const px = x(t + spec.at);
@@ -457,6 +460,7 @@ function drawHistogram(id, values, spec) {
     xTicks.map(tick).join("") +
     (spec.target ? `<text x="${xLine}" y="${m.t - 8}" text-anchor="${edge(xLine, spec.target)}" style="${strong}">${spec.target}</text>` : "") +
     `<line x1="${x(median + spec.at)}" x2="${x(median + spec.at)}" y1="${m.t}" y2="${y(0)}" stroke="var(--ink)" stroke-dasharray="3 3"/>` +
+    (low === null ? "" : `<line x1="${x(low + spec.at)}" x2="${x(low + spec.at)}" y1="${m.t}" y2="${y(0)}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-dasharray="0 4"/>`) +
     `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">${spec.axis}</text>` +
     `<text transform="translate(11 ${(m.t + y(0)) / 2}) rotate(-90)" text-anchor="middle">Reviews</text>`;
 
@@ -465,7 +469,7 @@ function drawHistogram(id, values, spec) {
     span.append(Object.assign(document.createElement("i"), { className: `sw ${swatch}` }), text);
     return span;
   };
-  legend.replaceChildren(...spec.legend(values, nLeft, nRight, median).map(item));
+  legend.replaceChildren(...spec.legend({ values, nLeft, nRight, median, low }).map(item));
 
   const idle = "Hover over or tap a bar for its count.";
   readout.textContent = idle;
@@ -485,7 +489,7 @@ const marginSpec = {
   tick: signed,
   axis: "Records screened at the stop, relative to reaching the target",
   bar: (a, b, c) => `${nReviews(c)} stopped between ${signed(a)} and ${signed(b)} records relative to reaching the target.`,
-  legend: (values, nLeft, nRight, median) => [
+  legend: ({ values, nLeft, nRight, median }) => [
     ["fail", `${nLeft} stopped too early (${whole(nLeft / values.length)})`],
     ["stop", `${nRight} stopped after reaching it (${whole(nRight / values.length)})`],
     ["median", `median ${signed(median)} records`],
@@ -501,6 +505,7 @@ function recallSpec(P, R, need) {
     at: 0.5,
     // The target recall on the scale on which each bar is centred on its recall.
     line: P.tau * R - need + 0.5,
+    low: P.alpha,
     range: (start, end) => [Math.max(start, -need), Math.min(end - 1, R - need)],
     tick: (t) => whole(recall(t)),
     target: `target ${whole(P.tau)}`,
@@ -511,10 +516,10 @@ function recallSpec(P, R, need) {
       return `${nReviews(c)} stopped with ${span(lo, hi, (t) => fmt(need + t))} of ${fmt(R)} relevant records found ` +
         `(${span(lo, hi, (t) => whole(recall(t)))} recall).`;
     },
-    legend: (values, nLeft, nRight, median) => [
-      ["fail", `${nLeft} below the target recall (${whole(nLeft / values.length)})` +
-        (nLeft ? `, lowest ${whole(recall(Math.min(...values)))}` : "")],
+    legend: ({ values, nLeft, nRight, median, low }) => [
+      ["fail", `${nLeft} below the target recall (${whole(nLeft / values.length)})`],
       ["stop", `${nRight} at or above it (${whole(nRight / values.length)})`],
+      ["low", `${ordinal(100 * P.alpha)} percentile ${whole(recall(low))}`],
       ["median", `median ${whole(recall(median))}`],
     ],
   };
