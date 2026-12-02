@@ -14,8 +14,8 @@
   .summary.quick { opacity: 0.55; }
   .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 1.2rem 0 0; font-size: 0.8rem; color: var(--muted); }
 
-  svg .bar path { transition: opacity 0.1s; }
-  svg .bar:hover path { opacity: 0.75; }
+  #hist .bar path { transition: opacity 0.1s; }
+  #hist .bar:hover path { opacity: 0.75; }
   .legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; font-size: 0.8rem; margin: 0 0 0.3rem; }
   .legend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 0.35rem; vertical-align: -1px; }
   .sw.fail { background: var(--fail); }
@@ -151,6 +151,7 @@
       <div class="label" id="cert-label">Screened after reaching the target</div>
       <div class="value" id="cert-value"></div>
       <div class="sub" id="cert-sub"></div>
+      <div class="sub" id="cert-range"></div>
     </div>
     <div class="tile">
       <div class="label">Recall at stopping point</div>
@@ -169,27 +170,14 @@
 </figure>
 
 <figure>
-  <h2>When each review stopped relative to reaching the target</h2>
-  <p class="caption">
-    Each bar counts simulated reviews by the number of records they screened
-    between reaching the target recall and stopping.
-    Reviews left of the target line stopped before they reached it.
-  </p>
-  <div class="legend" id="hist-legend"></div>
-  <svg id="hist" width="100%" role="img" aria-label="Histogram of stopping point minus target point"></svg>
-  <p class="readout" id="hist-readout" aria-live="polite"></p>
-</figure>
-
-<figure>
   <h2>Recall when each review stopped</h2>
   <p class="caption">
     Each bar counts simulated reviews by the recall they had reached when buscar stopped them.
-    Reviews left of the target line found fewer relevant records than the target recall requires;
-    they are the reviews that stopped too early in the chart above.
+    Reviews left of the target line stopped before reaching the target recall.
   </p>
-  <div class="legend" id="recall-hist-legend"></div>
-  <svg id="recall-hist" width="100%" role="img" aria-label="Histogram of recall at the stopping point"></svg>
-  <p class="readout" id="recall-hist-readout" aria-live="polite"></p>
+  <div class="legend" id="hist-legend"></div>
+  <svg id="hist" width="100%" role="img" aria-label="Histogram of recall at the stopping point"></svg>
+  <p class="readout" id="hist-readout" aria-live="polite"></p>
 </figure>
 
 <div class="meta">
@@ -265,7 +253,7 @@ const textWidth = (s) => 6.6 * s.length;
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 let chartArgs = null;
-const histArgs = new Map();
+let histArgs = null;
 
 // Recall against records screened: the median curve with its band (or the expected curve),
 // and below the plot one row each for the random sample, reaching the target and the stop.
@@ -370,50 +358,53 @@ function niceStep(span, n) {
 
 const signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v));
 
-const nReviews = (c) => `${c} review${c === 1 ? "" : "s"}`;
-
-// Histogram of one whole-number value per simulated review, measured from the target at zero.
+// Histogram of recall at the stop, with bins of whole relevant records. `margins` holds, for each
+// simulated review, the relevant records found at the stop minus the `need` the target recall requires.
 // Bars below zero, the reviews that stopped before reaching the target, are red.
-// The spec places a value at `at` within its unit of the axis (0 at the left edge, 0.5 at the centre),
-// places the target line at `line` on the same scale, and gives the range of tick values,
-// their labels, the axis title, the readout for a bar, the legend entries and, if set,
-// a label for the target line above the plot. If the spec sets `low`, the plot also marks
-// that quantile of the values.
-function drawHistogram(id, values, spec) {
-  histArgs.set(id, [id, values, spec]);
-  const svg = document.getElementById(id);
-  const legend = document.getElementById(`${id}-legend`);
-  const readout = document.getElementById(`${id}-readout`);
+function drawHistogram(P, R, need, margins) {
+  histArgs = [P, R, need, margins];
+  const svg = document.getElementById("hist");
+  const legend = document.getElementById("hist-legend");
+  const readout = document.getElementById("hist-readout");
   const W = widthOf(svg);
   const H = Math.round(Math.min(220, Math.max(160, W * 0.3)));
-  const m = { l: 46, r: 12, t: spec.target ? 24 : 10, b: 40 };
+  const m = { l: 46, r: 12, t: 24, b: 40 };
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("height", H);
-  if (!values) {
+  if (!margins) {
     svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Simulating reviews…</text>`;
     legend.replaceChildren();
     readout.textContent = "";
     return;
   }
+  const recall = (t) => (R ? (need + t) / R : 1);
+  // Each bar is centred on its recall, so margin t is drawn at t + 0.5 and the target recall at `line`.
+  const line = P.tau * R - need + 0.5;
   // Bin width follows the spread of the data; the axis always includes zero and the target line.
-  const w = niceStep(Math.max(...values) - Math.min(...values), W < 480 ? 15 : 25);
-  const lo = Math.min(0, Math.floor(spec.line), ...values);
-  const hi = Math.max(0, ...values);
+  const w = niceStep(Math.max(...margins) - Math.min(...margins), W < 480 ? 15 : 25);
+  const lo = Math.min(0, Math.floor(line), ...margins);
+  const hi = Math.max(0, ...margins);
   const start = Math.floor(lo / w) * w;
   const end = Math.floor(hi / w) * w + w;
   const nBins = Math.round((end - start) / w);
   const counts = new Array(nBins).fill(0);
-  for (const v of values) counts[Math.floor((v - start) / w)]++;
+  for (const v of margins) counts[Math.floor((v - start) / w)]++;
   const maxCount = Math.max(...counts);
 
   // The first bin starts `pad` pixels right of the plot's left edge, so the target line
-  // stays clear of the axis labels when no review stopped before the target.
+  // stays clear of the axis labels.
   const pad = 10;
   const x = (v) => m.l + pad + (v - start) / (end - start) * (W - m.l - m.r - pad);
   const y = (c) => H - m.b - c / maxCount * (H - m.t - m.b);
   const binW = x(start + w) - x(start);
   const gap = Math.min(2, binW * 0.2);
-  const label = (i, c) => spec.bar(start + i * w, start + (i + 1) * w, c);
+  const label = (i, c) => {
+    const a = Math.max(start + i * w, -need);
+    const b = Math.min(start + (i + 1) * w - 1, R - need);
+    const span = (f) => (a === b ? f(a) : `${f(a)}–${f(b)}`);
+    return `${c} review${c === 1 ? "" : "s"} stopped with ${span((t) => fmt(need + t))} of ${fmt(R)} ` +
+      `relevant records found (${span((t) => whole(recall(t)))} recall).`;
+  };
 
   const bars = counts.map((c, i) => {
     if (!c) return "";
@@ -429,47 +420,48 @@ function drawHistogram(id, values, spec) {
   }).join("");
 
   const xStep = niceStep(end - start, Math.max(3, Math.floor((W - m.l - m.r) / 90)));
-  const [t0, t1] = spec.range(start, end);
   const xTicks = [];
-  for (let t = Math.ceil(t0 / xStep) * xStep; t <= t1; t += xStep) xTicks.push(t);
+  for (let t = Math.ceil(Math.max(start, -need) / xStep) * xStep; t <= Math.min(end - 1, R - need); t += xStep) xTicks.push(t);
   const yStep = niceStep(maxCount, 4);
   const yTicks = [];
   for (let t = 0; t <= maxCount; t += yStep) yTicks.push(t);
 
   const edge = (px, s) => (px + textWidth(s) / 2 > W ? "end" : px - textWidth(s) / 2 < 0 ? "start" : "middle");
-  const strong = "fill:var(--ink);font-weight:600";
-  const nLeft = values.filter((v) => v < 0).length;
-  const nRight = values.length - nLeft;
-  const median = quantile(values, 0.5);
-  const low = spec.low === undefined ? null : quantile(values, spec.low);
-  const xLine = x(spec.line);
-  const tick = (t) => {
-    const px = x(t + spec.at);
-    if (t === 0 && !spec.target) return `<text x="${px}" y="${y(0) + 16}" text-anchor="middle" style="${strong}">target</text>`;
-    const s = spec.tick(t);
-    return `<text x="${px}" y="${y(0) + 16}" text-anchor="${edge(px, s)}">${s}</text>`;
-  };
+  const nLeft = margins.filter((v) => v < 0).length;
+  const nRight = margins.length - nLeft;
+  const median = quantile(margins, 0.5);
+  const low = quantile(margins, P.alpha);
+  const target = `target ${whole(P.tau)}`;
+  const vline = (v, attrs) => `<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${y(0)}" stroke="var(--ink)" ${attrs}/>`;
 
   svg.innerHTML =
     yTicks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/>` +
       `<text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("") +
-    `<rect x="${m.l}" y="${m.t}" width="${xLine - m.l}" height="${y(0) - m.t}" fill="var(--fail)" opacity="0.05"/>` +
-    `<line x1="${xLine}" x2="${xLine}" y1="${m.t}" y2="${y(0)}" stroke="var(--ink)" stroke-width="1.5"/>` +
+    `<rect x="${m.l}" y="${m.t}" width="${x(line) - m.l}" height="${y(0) - m.t}" fill="var(--fail)" opacity="0.05"/>` +
+    vline(line, `stroke-width="1.5"`) +
     bars +
     `<line x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--muted)"/>` +
-    xTicks.map(tick).join("") +
-    (spec.target ? `<text x="${xLine}" y="${m.t - 8}" text-anchor="${edge(xLine, spec.target)}" style="${strong}">${spec.target}</text>` : "") +
-    `<line x1="${x(median + spec.at)}" x2="${x(median + spec.at)}" y1="${m.t}" y2="${y(0)}" stroke="var(--ink)" stroke-dasharray="3 3"/>` +
-    (low === null ? "" : `<line x1="${x(low + spec.at)}" x2="${x(low + spec.at)}" y1="${m.t}" y2="${y(0)}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-dasharray="0 4"/>`) +
-    `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">${spec.axis}</text>` +
+    xTicks.map((t) => {
+      const s = whole(recall(t));
+      return `<text x="${x(t + 0.5)}" y="${y(0) + 16}" text-anchor="${edge(x(t + 0.5), s)}">${s}</text>`;
+    }).join("") +
+    `<text x="${x(line)}" y="${m.t - 8}" text-anchor="${edge(x(line), target)}" style="fill:var(--ink);font-weight:600">${target}</text>` +
+    vline(median + 0.5, `stroke-dasharray="3 3"`) +
+    vline(low + 0.5, `stroke-width="2" stroke-linecap="round" stroke-dasharray="0 4"`) +
+    `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Recall at the stop</text>` +
     `<text transform="translate(11 ${(m.t + y(0)) / 2}) rotate(-90)" text-anchor="middle">Reviews</text>`;
 
-  const item = ([swatch, text]) => {
+  const item = (swatch, text) => {
     const span = document.createElement("span");
-    span.append(Object.assign(document.createElement("i"), { className: `sw ${swatch}` }), text);
+    span.append(Object.assign(document.createElement("i"), { className: swatch }), text);
     return span;
   };
-  legend.replaceChildren(...spec.legend({ values, nLeft, nRight, median, low }).map(item));
+  legend.replaceChildren(
+    item("sw fail", `${nLeft} below the target recall (${whole(nLeft / margins.length)})`),
+    item("sw stop", `${nRight} at or above it (${whole(nRight / margins.length)})`),
+    item("sw low", `${ordinal(100 * P.alpha)} percentile ${whole(recall(low))}`),
+    item("sw median", `median ${whole(recall(median))}`),
+  );
 
   const idle = "Hover over or tap a bar for its count.";
   readout.textContent = idle;
@@ -481,57 +473,13 @@ function drawHistogram(id, values, spec) {
   }
 }
 
-// Reviews by records screened at the stop minus records screened on reaching the target.
-const marginSpec = {
-  at: 0,
-  line: 0,
-  range: (start, end) => [start, end],
-  tick: signed,
-  axis: "Records screened at the stop, relative to reaching the target",
-  bar: (a, b, c) => `${nReviews(c)} stopped between ${signed(a)} and ${signed(b)} records relative to reaching the target.`,
-  legend: ({ values, nLeft, nRight, median }) => [
-    ["fail", `${nLeft} stopped too early (${whole(nLeft / values.length)})`],
-    ["stop", `${nRight} stopped after reaching it (${whole(nRight / values.length)})`],
-    ["median", `median ${signed(median)} records`],
-  ],
-};
-
-// Reviews by relevant records found at the stop minus the number the target recall requires,
-// labelled with the recall they give.
-function recallSpec(P, R, need) {
-  const recall = (t) => (R ? (need + t) / R : 1);
-  const span = (a, b, f) => (a === b ? f(a) : `${f(a)}–${f(b)}`);
-  return {
-    at: 0.5,
-    // The target recall on the scale on which each bar is centred on its recall.
-    line: P.tau * R - need + 0.5,
-    low: P.alpha,
-    range: (start, end) => [Math.max(start, -need), Math.min(end - 1, R - need)],
-    tick: (t) => whole(recall(t)),
-    target: `target ${whole(P.tau)}`,
-    axis: "Recall at the stop",
-    bar: (a, b, c) => {
-      const lo = Math.max(a, -need);
-      const hi = Math.min(b - 1, R - need);
-      return `${nReviews(c)} stopped with ${span(lo, hi, (t) => fmt(need + t))} of ${fmt(R)} relevant records found ` +
-        `(${span(lo, hi, (t) => whole(recall(t)))} recall).`;
-    },
-    legend: ({ values, nLeft, nRight, median, low }) => [
-      ["fail", `${nLeft} below the target recall (${whole(nLeft / values.length)})`],
-      ["stop", `${nRight} at or above it (${whole(nRight / values.length)})`],
-      ["low", `${ordinal(100 * P.alpha)} percentile ${whole(recall(low))}`],
-      ["median", `median ${whole(recall(median))}`],
-    ],
-  };
-}
-
 let drawnWidth = 0;
 new ResizeObserver(([entry]) => {
   const width = Math.round(entry.contentRect.width);
   if (width === drawnWidth) return;
   drawnWidth = width;
   if (chartArgs) draw(...chartArgs);
-  for (const args of histArgs.values()) drawHistogram(...args);
+  if (histArgs) drawHistogram(...histArgs);
 }).observe(document.querySelector("main"));
 
 // 5 -> "5th", 2 -> "2nd", 2.5 -> "2.5th".
@@ -565,7 +513,9 @@ function render(P, curve, target, stop) {
       `The rows under the plot repeat both ranges, with a tick at the median.`);
 
   const saved = Math.max(0, 1 - stop.depth) * P.N;
-  const gap = (stop.depth - target.depth) * P.N;
+  // Records screened between reaching the target and stopping: the median over simulated reviews,
+  // or the difference between the quick estimates.
+  const gap = stop.quick ? (stop.depth - target.depth) * P.N : stop.gap;
   text("saved-value", fmt(saved));
   text("saved-sub", stop.depth >= 1
     ? "buscar is not expected to stop before every record is screened"
@@ -585,8 +535,13 @@ function render(P, curve, target, stop) {
   text("cert-label", gap < 0 ? "Stops before reaching the target" : "Screened after reaching the target");
   text("cert-value", fmt(Math.abs(gap)));
   text("cert-sub", gap < 0
-    ? "records before the median review reaches the target recall"
+    ? "records before reaching the target recall"
     : `${hours(gap)} spent confirming the target`);
+  // Negative values are records before reaching the target; a range with both signs is shown signed.
+  const records = (lo, hi) => lo >= 0 ? `${fmt(lo)}–${fmt(hi)}`
+    : hi < 0 ? `${fmt(-hi)}–${fmt(-lo)}`
+    : `${signed(lo)} to ${signed(hi)}`;
+  text("cert-range", ranged ? `${records(stop.gapLo, stop.gapHi)} ${middle}` : "");
 
   const coverage = document.getElementById("coverage");
   const verdict = (cls, icon, message) => {
@@ -633,8 +588,7 @@ function update() {
     { quick: true, depth: quick.depth, recall: quick.recall });
   const R = Math.floor(P.N * P.p + 0.5);
   const need = targetCount(R, P.tau);
-  drawHistogram("hist", null, marginSpec);
-  drawHistogram("recall-hist", null, recallSpec(P, R, need));
+  drawHistogram(P, R, need, null);
 
   timer = setTimeout(() => {
     const w = new Worker(new URL("./worker.mjs", import.meta.url), { type: "module" });
@@ -644,6 +598,7 @@ function update() {
       const depths = data.screened.map((n) => n / P.N);
       const recalls = data.found.map((k) => k / R);
       const targets = data.target.map((n) => n / P.N);
+      const gaps = data.screened.map((n, i) => n - data.target[i]);
       const stop = {
         quick: false,
         done: data.done,
@@ -654,6 +609,9 @@ function update() {
         recallLo: quantile(recalls, P.alpha),
         recallHi: quantile(recalls, 1 - P.alpha),
         coverage: data.found.filter((k) => k >= need).length / data.found.length,
+        gap: quantile(gaps, 0.5),
+        gapLo: quantile(gaps, P.alpha),
+        gapHi: quantile(gaps, 1 - P.alpha),
       };
       const target = {
         quick: false,
@@ -665,8 +623,7 @@ function update() {
       const at = (q) => data.depths.map((n, i) => [n / P.N, quantile(data.curves.map((c) => c[i]), q)]);
       const curve = { quick: false, median: at(0.5), lo: at(P.alpha), hi: at(1 - P.alpha) };
       render(P, curve, target, stop);
-      drawHistogram("hist", data.screened.map((n, i) => n - data.target[i]), marginSpec);
-      drawHistogram("recall-hist", data.found.map((k) => k - need), recallSpec(P, R, need));
+      drawHistogram(P, R, need, data.found.map((k) => k - need));
     };
     w.postMessage({ ...P, runs: RUNS, seed: SEED });
   }, 150);
