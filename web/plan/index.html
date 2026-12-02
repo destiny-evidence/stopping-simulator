@@ -12,6 +12,7 @@
   details.more .caveat { margin: 0.3rem 0 0; }
 
   .summary.quick { opacity: 0.55; }
+  .summary .sub { min-height: 1.45em; }
   .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 1.2rem 0 0; font-size: 0.8rem; color: var(--muted); }
 
   #hist .bar path { transition: opacity 0.1s; }
@@ -472,13 +473,22 @@ function drawHistogram(P, R, need, margins) {
   }
 }
 
+// Text in these elements changes length as results come in. Each keeps the tallest height it has had
+// at the current width, so the content below it stays in place.
+const held = ["summary", "chart-caption", "hist-legend", "status"].map((id) => document.getElementById(id));
+function hold() {
+  for (const el of held) el.style.minHeight = `${el.getBoundingClientRect().height}px`;
+}
+
 let drawnWidth = 0;
 new ResizeObserver(([entry]) => {
   const width = Math.round(entry.contentRect.width);
   if (width === drawnWidth) return;
   drawnWidth = width;
+  for (const el of held) el.style.minHeight = "";
   if (chartArgs) draw(...chartArgs);
   if (histArgs) drawHistogram(...histArgs);
+  hold();
 }).observe(document.querySelector("main"));
 
 // 5 -> "5th", 2 -> "2nd", 2.5 -> "2.5th".
@@ -567,6 +577,7 @@ function update() {
   const R = Math.floor(P.N * P.p + 0.5);
   const need = targetCount(R, P.tau);
   drawHistogram(P, R, need, null);
+  hold();
 
   timer = setTimeout(() => {
     const w = new Worker(new URL("./worker.mjs", import.meta.url), { type: "module" });
@@ -601,6 +612,7 @@ function update() {
       const curve = { quick: false, median: at(0.5), lo: at(P.alpha), hi: at(1 - P.alpha) };
       render(P, curve, target, stop);
       drawHistogram(P, R, need, data.found.map((k) => k - need));
+      hold();
     };
     w.postMessage({ ...P, runs: RUNS, seed: SEED });
   }, 150);
