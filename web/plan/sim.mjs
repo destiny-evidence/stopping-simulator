@@ -143,7 +143,7 @@ export function sampleRelevantPositions(N, p, roc, rng, sample = 0) {
 }
 
 // Number of positions below n.
-function countBelow(positions, n) {
+export function countBelow(positions, n) {
   let lo = 0,
     hi = positions.length;
   while (lo < hi) {

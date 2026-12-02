@@ -23,6 +23,12 @@
   .sw.stop { background: var(--stop); }
   .sw.median { width: 0; border-left: 1.5px dashed var(--ink); border-radius: 0; }
   .sw.low { width: 0; border-left: 2px dotted var(--ink); border-radius: 0; }
+
+  .row.wide { grid-template-columns: minmax(0, 1fr); row-gap: 0.3rem; }
+  .field select { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; font-size: 0.9rem; cursor: pointer; }
+  .field select option, .field select optgroup { background: var(--bg); color: var(--ink); }
+  #rule-note { margin: 0.1rem 0 0.45rem; }
+  .row[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -75,6 +81,31 @@
   <div class="row">
     <label for="in-conf">Confidence level</label>
     <label class="field"><input id="in-conf" name="conf" type="number" min="50" max="99.9" step="0.5" value="95"><span class="unit">%</span></label>
+  </div>
+  <div class="row wide">
+    <label for="in-rule">Test</label>
+    <label class="field"><select id="in-rule" name="rule" aria-describedby="rule-note">
+      <option value="buscar" selected>buscar: all windows (buscarpy, buscarR)</option>
+      <option value="run">Irrelevant run (earlier web calculator)</option>
+      <optgroup label="Candidate corrections (experimental)">
+        <option value="calibrated">Irrelevant run, threshold calibrated on random orders</option>
+        <option value="grid">Fixed window starts, Bonferroni</option>
+        <option value="trigger">Trigger, then the window from the trigger</option>
+        <option value="spent">Trigger, then irrelevant runs with the level split</option>
+        <option value="switch">Trigger, then random sampling</option>
+        <option value="egrid">Fixed window starts, averaged e-values</option>
+        <option value="etrigger">Trigger, then e-values from each run</option>
+      </optgroup>
+    </select></label>
+  </div>
+  <p class="caveat" id="rule-note"></p>
+  <div class="row" id="row-triggerP" hidden>
+    <label for="in-triggerP">Trigger at buscar p below</label>
+    <label class="field"><input id="in-triggerP" name="triggerP" type="number" min="0.05" max="0.95" step="0.05" value="0.5"></label>
+  </div>
+  <div class="row" id="row-gridStarts" hidden>
+    <label for="in-gridStarts">Window starts</label>
+    <label class="field"><input id="in-gridStarts" name="gridStarts" type="number" min="1" max="100" step="1" value="20"></label>
   </div>
 
   <h2 class="group">Ranking</h2>
@@ -172,7 +203,7 @@
 <figure>
   <h2>Recall when each review stopped</h2>
   <p class="caption">
-    Each bar counts simulated reviews by the recall they had reached when buscar stopped them.
+    Each bar counts simulated reviews by the recall they had reached when screening stopped.
     Reviews left of the target line stopped before reaching the target recall.
   </p>
   <div class="legend" id="hist-legend"></div>
@@ -222,6 +253,7 @@
 <script type="module">
 import { makeRoc, oracle, pluginStop, recallCurve } from "./calc.mjs";
 import { defaultStep, targetCount } from "./sim.mjs";
+import { GRID_RULES, TRIGGER_RULES } from "./rules.mjs";
 import { addSteppers } from "../fields.mjs";
 import { linkPages } from "../state.mjs";
 
@@ -243,8 +275,57 @@ function read() {
     step: Math.round(+v.step) || defaultStep(N),
     sample: Math.min(Math.round(+v.sample) || 0, N),
     hardShare: +v.hardShare / 100, hardAuc: +v.hardAuc,
+    rule: v.rule || "buscar",
+    triggerP: +v.triggerP, gridStarts: Math.round(+v.gridStarts),
   };
 }
+
+// Description of each test under the test selector.
+const experimental = "It is a candidate correction under evaluation.";
+const ruleNotes = {
+  buscar: () =>
+    "The criterion of buscarpy and buscarR. " +
+    "It tests every window of the most recently screened records " +
+    "and stops when the lowest p is below 1 − the confidence level.",
+  run: () =>
+    "The test of the earlier buscar web calculator. " +
+    "It tests only the run of irrelevant records screened since the last relevant one, " +
+    "so it stops no earlier than the full criterion.",
+  calibrated: () =>
+    "Tests the run of irrelevant records since the last relevant one at a lowered threshold, " +
+    "set so that the chance of stopping below the target recall on a random order equals 1 − the confidence level. " +
+    "The threshold comes from a union approximation over the runs after each relevant record, tested after every record, " +
+    "at the smallest number of relevant records that puts recall below the target. " + experimental,
+  grid: (P) =>
+    `Tests the windows that start at ${P.gridStarts} records fixed in advance, evenly spaced from the first record, ` +
+    `and stops when the lowest p is below (1 − the confidence level) / ${P.gridStarts}. ` +
+    "Each window grows from its start, so repeated tests of one window behave close to a single test. " + experimental,
+  trigger: (P) =>
+    `Fixes the start of a single window at the first test where buscar's p falls below ${P.triggerP}, ` +
+    "then tests only the window from there at 1 − the confidence level. " +
+    "The records after the trigger are screened in the ranked order. " + experimental,
+  spent: (P) =>
+    `After the first test where buscar's p falls below ${P.triggerP}, tests the run of irrelevant records ` +
+    "since that point or since the last relevant record after it. " +
+    "The k-th such run is tested at (1 − the confidence level) / (k(k + 1)). " +
+    "These levels sum to 1 − the confidence level, " +
+    "so on a random order the chance of stopping below the target stays within it. " + experimental,
+  switch: (P) =>
+    `Fixes the start of a single window at the first test where buscar's p falls below ${P.triggerP}, ` +
+    "and screens the records left after that point in random order. " +
+    "This is the random-sampling procedure of Callaghan & Müller-Hansen (2020), " +
+    "whose error rate holds whatever the ranking.",
+  egrid: (P) =>
+    "Uses e-values, which keep their error rate when tested after every record. " +
+    `Each of ${P.gridStarts} starts fixed in advance has an e-value from bets that fewer relevant records are missing ` +
+    "than the null hypothesis allows, and screening stops when their average reaches 1 / (1 − the confidence level). " +
+    experimental,
+  etrigger: (P) =>
+    "Uses e-values, as the averaged e-value test does, for windows that start at the first test " +
+    `where buscar's p falls below ${P.triggerP} and after each relevant record found since. ` +
+    "The k-th window has weight 1 / (k(k + 1)), " +
+    "and screening stops when the weighted sum reaches 1 / (1 − the confidence level). " + experimental,
+};
 
 
 // Charts are drawn in pixels at the width of their figure, so text keeps its size on small screens.
@@ -268,7 +349,7 @@ function draw(P, curve, target, stop) {
   const lanes = [
     ...(d0 > 0 ? [{ name: "random sample", colour: "var(--sample)", lo: 0, hi: d0, mid: null }] : []),
     { name: "target reached", colour: "var(--target)", lo: target.lo, hi: target.hi, mid: target.depth },
-    { name: "buscar stops", colour: "var(--stop)", lo: stop.lo, hi: stop.hi, mid: stop.depth },
+    { name: P.rule === "buscar" ? "buscar stops" : "test stops", colour: "var(--stop)", lo: stop.lo, hi: stop.hi, mid: stop.depth },
   ];
   const lanesTop = m.t + plotH + 8;
   const axisY = lanesTop + lanes.length * laneH + 4;
@@ -505,10 +586,11 @@ function render(P, curve, target, stop) {
   const hours = (n) => `${fmt(n / P.rate, n / P.rate < 10 ? 1 : 0)} hours`;
 
   document.getElementById("summary").classList.toggle("quick", !!stop.quick);
+  const test = P.rule === "buscar" ? "the buscar test" : "the selected test";
   const schedule = P.sample > 0
-    ? `Each review applies the buscar test after its random sample of ${fmt(P.sample)} records ` +
+    ? `Each review applies ${test} after its random sample of ${fmt(P.sample)} records ` +
       `and again after every further ${fmt(P.step)} records.`
-    : `Each review applies the buscar test after every ${fmt(P.step)} records.`;
+    : `Each review applies ${test} after every ${fmt(P.step)} records.`;
   text("status", stop.quick
     ? "Showing a quick estimate from the expected recall curve while the simulated reviews run."
     : stop.done < RUNS
@@ -518,7 +600,7 @@ function render(P, curve, target, stop) {
     ? "Until the simulated reviews are ready, the dashed lines show the expected recall curve and a quick estimate of the stop."
     : `The line shows the median recall of the simulated reviews, and the grey band their ${span}. ` +
       `The blue column covers the same percentiles of the point where reviews reached the target recall, ` +
-      `and the orange column the point where buscar stopped them. ` +
+      `and the orange column the point where ${P.rule === "buscar" ? "buscar" : "the selected test"} stopped them. ` +
       `The rows under the plot repeat both ranges, with a tick at the median.`);
 
   const saved = Math.max(0, 1 - stop.depth) * P.N;
@@ -565,7 +647,8 @@ function update() {
   const P = read();
   if (!(P.N > 0 && P.p > 0 && P.p < 1 && P.auc > 0 && P.auc < 1 && P.alpha > 0 && P.alpha < 1 &&
     P.tau > 0 && P.tau < 1 && P.rate > 0 && P.hardShare >= 0 && P.hardShare < 1 &&
-    P.hardAuc > 0 && P.hardAuc < 1 && P.sample >= 0 && P.sample <= P.N)) return;
+    P.hardAuc > 0 && P.hardAuc < 1 && P.sample >= 0 && P.sample <= P.N &&
+    P.triggerP > 0 && P.triggerP < 1 && P.gridStarts >= 1)) return;
   const roc = makeRoc(P.model, P.auc, P.sigma, P.hardShare, P.hardAuc);
   const d0 = P.sample / P.N;
   const orc = oracle(P.p, roc, P.tau, d0);
@@ -644,6 +727,9 @@ function describe() {
   const P = read();
   const R = Math.floor(P.N * P.p + 0.5);
   document.getElementById("ref-prev").textContent = `= ${fmt(R)} relevant record${R === 1 ? "" : "s"}`;
+  document.getElementById("rule-note").textContent = ruleNotes[P.rule]?.(P) ?? "";
+  document.getElementById("row-triggerP").hidden = !TRIGGER_RULES.includes(P.rule);
+  document.getElementById("row-gridStarts").hidden = !GRID_RULES.includes(P.rule);
   form.elements.namedItem("step").placeholder = String(defaultStep(P.N));
   const hard = P.hardShare > 0
     ? `${fmt(100 * P.hardShare)}% hard to find at AUC ${P.hardAuc}`
@@ -708,7 +794,8 @@ fetch(new URL("./reviews.json", import.meta.url))
   .catch(() => {});
 
 function onChange() {
-  resetButton.disabled = [...form.querySelectorAll("input")].every((el) => el.value === el.defaultValue);
+  resetButton.disabled = [...form.querySelectorAll("input")].every((el) => el.value === el.defaultValue) &&
+    [...form.querySelectorAll("select")].every((el) => el.selectedOptions[0]?.defaultSelected);
   describe();
   annotate();
   update();
