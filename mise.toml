@@ -51,6 +51,17 @@ run = "uv run python -m stopping_sim.savings calibration"
 description = "Plot calibration/savings.csv to figures/savings.svg and figures/savings.png"
 run = "uv run python -m stopping_sim.savings_figure calibration/savings.csv figures/savings"
 
+[tasks.rules]
+description = "Compare the stopping rules of the stopping simulations page, writing calibration/rules_*.csv"
+run = """
+RULES=buscar,run,calibrated,grid,grid@10,trigger,trigger@0.2,trigger@0.05,spent,switch,switch@0.2,egrid,etrigger,etrigger@0.2
+node scripts/compare_rules.mjs random 1000 $RULES > calibration/rules_random.csv
+node scripts/compare_rules.mjs binormal 500 $RULES > calibration/rules_binormal.csv
+node scripts/compare_rules.mjs page 500 $RULES > calibration/rules_page.csv
+node scripts/compare_rules.mjs hard 300 $RULES > calibration/rules_hard.csv
+node scripts/compare_rules.mjs repke 20 $RULES > calibration/rules_repke.csv
+"""
+
 [tasks.serve]
 description = "Serve the calculator at http://localhost:8000"
 run = "uv run python -m http.server -d web 8000"

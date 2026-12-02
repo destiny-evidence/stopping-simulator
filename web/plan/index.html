@@ -312,9 +312,11 @@ const ruleNotes = {
     "so on a random order the chance of stopping below the target stays within it. " + experimental,
   switch: (P) =>
     `Fixes the start of a single window at the first test where buscar's p falls below ${P.triggerP}, ` +
-    "and screens the records left after that point in random order. " +
-    "This is the random-sampling procedure of Callaghan & Müller-Hansen (2020), " +
-    "whose error rate holds whatever the ranking.",
+    "and screens the records left after that point in random order, " +
+    "as in the random-sampling procedure of Callaghan & Müller-Hansen (2020). " +
+    "The test then rests on a random sample whatever the ranking, " +
+    "but repeated tests of the one window can stop below the target more often than the confidence level allows " +
+    "when the switch happens just below the target. " + experimental,
   egrid: (P) =>
     "Uses e-values, which keep their error rate when tested after every record. " +
     `Each of ${P.gridStarts} starts fixed in advance has an e-value from bets that fewer relevant records are missing ` +

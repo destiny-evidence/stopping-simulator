@@ -3,7 +3,8 @@
 // Rules are names from RULES, separated by commas; "trigger@0.2" sets the trigger p of a trigger
 // rule and "grid@10" the number of starts of a grid rule.
 // Blocks: random (random orders), binormal (sigma 1 at low AUC), page (the page's defaults),
-// repke (the 219 rankings fitted to Repke et al. 2026). Writes CSV to stdout.
+// hard (the page's 90/90 scenario with hard-to-find records), repke (the 219 rankings fitted
+// to Repke et al. 2026). Writes CSV to stdout.
 import { readFileSync } from "node:fs";
 import { makeRoc } from "../web/plan/calc.mjs";
 import { GRID_RULES, RULES, ruleStop } from "../web/plan/rules.mjs";
@@ -140,6 +141,26 @@ if (block === "random") {
     sample: 500,
     step: 20,
   });
+} else if (block === "hard") {
+  const plan = {
+    ...base,
+    N: 10000,
+    p: 0.0691,
+    auc: 0.925,
+    sigma: 0.55,
+    sample: 500,
+    step: 20,
+    tau: 0.9,
+    alpha: 0.1,
+  };
+  for (const [hardShare, hardAuc] of [
+    [0.1, 0.5],
+    [0.2, 0.5],
+    [0.2, 0.6],
+    [0.1, 0.3],
+  ]) {
+    scenarios.push({ ...plan, name: `hard ${100 * hardShare}% auc${hardAuc}`, hardShare, hardAuc });
+  }
 } else if (block === "repke") {
   const lines = readFileSync(new URL("../calibration/fits.csv", import.meta.url), "utf8")
     .trim()
