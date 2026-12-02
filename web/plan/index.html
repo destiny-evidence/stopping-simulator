@@ -84,9 +84,12 @@
   <p class="caveat">
     The AUC (area under the ROC curve) is the chance that the model ranks
     a randomly chosen relevant record above a randomly chosen irrelevant one.
-    Below 0.5 the ranking is worse than random,
-    and buscar, which assumes a ranking at least as good as random,
-    stops below the target recall more often than the confidence level allows.
+    The buscar criterion treats the records screened most recently as a random sample of those left,
+    which requires the model to rank clearly better than random at the end of screening.
+    How close to random the end of the ranking is depends on the score spread σ as well as on the AUC.
+    Where the lowest-ranked records are close to random,
+    the criterion stops below the target recall more often than the confidence level allows,
+    and more so in large reviews.
   </p>
 
   <details class="more" id="more">
