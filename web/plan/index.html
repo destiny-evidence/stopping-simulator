@@ -603,8 +603,7 @@ function render(P, curve, target, stop) {
     if (stop.coverage < nominal - 2 * se) {
       verdict("warn", "⚠", `${met} of ${stop.done} simulated reviews met the ${whole(P.tau)} target recall, ` +
         `fewer than the ${whole(nominal)} confidence level requires. With this ranking, buscar stops too early.` +
-        (stop.early ? ` In the reviews that stopped early, the median recall was ${whole(stop.early.median)} ` +
-          `and the lowest ${whole(stop.early.min)}.` : ""));
+        ` The ${ordinal(100 * P.alpha)} percentile of recall at the stop was ${whole(stop.recallLo)}.`);
     } else {
       verdict("ok", "✓", `${met} of ${stop.done} simulated reviews met the ${whole(P.tau)} target recall ` +
         `(confidence level ${whole(nominal)}).`);
@@ -645,7 +644,6 @@ function update() {
       const depths = data.screened.map((n) => n / P.N);
       const recalls = data.found.map((k) => k / R);
       const targets = data.target.map((n) => n / P.N);
-      const early = data.found.filter((k) => k < need).map((k) => k / R);
       const stop = {
         quick: false,
         done: data.done,
@@ -656,7 +654,6 @@ function update() {
         recallLo: quantile(recalls, P.alpha),
         recallHi: quantile(recalls, 1 - P.alpha),
         coverage: data.found.filter((k) => k >= need).length / data.found.length,
-        early: early.length ? { median: quantile(early, 0.5), min: Math.min(...early) } : null,
       };
       const target = {
         quick: false,
