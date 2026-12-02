@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What drives work savings? · buscar</title>
+<meta name="description" content="How the number of records, the share of relevant records and the stopping rule change the records that buscar saves, in simulated reviews.">
+<link rel="stylesheet" href="../site.css">
+<style>
+  main { max-width: 960px; }
+  .rules { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 0.6rem; }
+  .rules .group { margin: 0; }
+  .segmented { display: inline-flex; border: 1px solid var(--field); border-radius: 6px; overflow: hidden; }
+  .segmented label { position: relative; }
+  .segmented input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .segmented span { display: block; padding: 0.4rem 0.8rem; font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .segmented label + label span { border-left: 1px solid var(--field); }
+  .segmented label:hover input:not(:checked) + span { background: var(--hover); }
+  .segmented input:checked + span { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .segmented input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -3px; }
+  #rule-note:empty { display: none; }
+  ul.findings { padding-left: 1.2rem; margin: 0.4rem 0 0; }
+  ul.findings li { margin-bottom: 0.5rem; }
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site">
+  <a class="wordmark" href="../">buscar</a>
+  <a href="../check/" data-page="check">Calculator</a>
+  <a href="../plan/" data-page="plan">Stopping simulations</a>
+  <a href="../drivers/" data-page="drivers" aria-current="page">What drives work savings?</a>
+</nav>
+<main>
+<h1>What drives work savings?</h1>
+<p class="lead">
+  The records that buscar saves depend on the number of records in the review,
+  the share of them that are relevant, the stopping rule and the quality of the ranking.
+  The figure shows simulated reviews of 1,000 to 50,000 records
+  with 1%, 3% or 10% of records relevant, under three stopping rules.
+  Each review takes its ranking from one of the screenings in Repke et al. (2026),
+  so the bands include the variation in ranking quality across those screenings.
+</p>
+
+<form id="shared" hidden>
+  <input type="hidden" name="N">
+  <input type="hidden" name="tau">
+  <input type="hidden" name="conf">
+</form>
+
+<div class="rules">
+  <span class="group" id="rule-label">Target recall / confidence level</span>
+  <div class="segmented" role="radiogroup" aria-labelledby="rule-label">
+    <label><input type="radio" name="rule" value="0" checked><span>95% / 95%</span></label>
+    <label><input type="radio" name="rule" value="1"><span>95% / 99%</span></label>
+    <label><input type="radio" name="rule" value="2"><span>99% / 95%</span></label>
+  </div>
+</div>
+<p class="caveat" id="rule-note"></p>
+
+<figure>
+  <h2>Records saved by review size and prevalence</h2>
+  <p class="caption">
+    <span id="rule-text"></span>
+    The blue line shows their median, the band their 5th–95th percentiles,
+    and the grey lines the medians from the other panels.
+    <span id="n-text"></span>
+    <a href="savings.csv" download>Download the values (CSV)</a>
+  </p>
+  <svg id="savings" width="100%" role="img" aria-label="Records saved against the number of records in the review, for 1%, 3% and 10% of records relevant"></svg>
+  <p class="readout" id="savings-readout" aria-live="polite"></p>
+</figure>
+
+<h2>What the figure shows</h2>
+<ul class="findings">
+  <li>
+    The number of records and the share of relevant records act together, through the number of relevant records.
+    With fewer than 20 relevant records, a 95% target recall can only be met by finding all of them,
+    and ruling out a single unfound record takes screening nearly all of the records left.
+    Savings start once a review has about 20 relevant records, or about 100 at a 99% target recall.
+  </li>
+  <li>
+    Above that point, the share of records saved grows with the number of records,
+    to over 40% at 50,000 records with a 95% target recall and 95% confidence.
+  </li>
+  <li>
+    Raising the target recall from 95% to 99% costs more records than raising the confidence level from 95% to 99%,
+    in every simulated review with 20 or more relevant records.
+  </li>
+  <li>
+    The bands are wide, because they include the variation in ranking quality.
+    <a href="../plan/" data-page="plan">Stopping simulations</a>
+    estimates the savings for a ranking of a given quality.
+  </li>
+</ul>
+
+<details class="card">
+  <summary>
+    <span>About these simulations<small>How the reviews are simulated and where their rankings come from</small></span>
+    <svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </summary>
+  <div class="card-body">
+  <p class="caveat">
+    Each point summarises 200 simulated reviews.
+    Each review screens a random sample of 500 records, screens the remaining records in the order of its ranking,
+    and applies the buscar criterion after the sample and after every further number of records divided by 500, rounded up.
+    The same simulated reviews are stopped under each of the three rules.
+    The records saved are the records left unscreened when buscar stops, with the random sample counted as screened,
+    so at 1,000 records the sample alone takes half of the records.
+  </p>
+  <p class="caveat">
+    The ranking of each review is drawn at random from ROC (receiver operating characteristic) curves
+    fitted to 219 simulated screenings of 81 review datasets
+    from the evaluation of stopping methods by Repke et al. (2026), with each dataset weighted equally.
+    Those datasets hold up to about 13,000 records,
+    and the simulations give larger reviews rankings of the same quality.
+  </p>
+  </div>
+</details>
+</main>
+
+<script type="module">
+import { onWidthChange } from "../chart.mjs";
+import { linkPages, readHash, writeHash } from "../state.mjs";
+import { bySetting, drawSavings, parseSavings } from "./savings.mjs";
+
+// Stopping rules simulated by savings.py, in the order of the buttons.
+const RULES = [
+  { tau: 95, conf: 95 },
+  { tau: 95, conf: 99 },
+  { tau: 99, conf: 95 },
+];
+const fmt = (x) => x.toLocaleString("en-GB", { maximumFractionDigits: 1 });
+const form = document.getElementById("shared");
+const field = (name) => form.elements.namedItem(name);
+const radios = [...document.querySelectorAll('input[name="rule"]')];
+const svg = document.getElementById("savings");
+const readout = document.getElementById("savings-readout");
+let rows = null;
+
+const rule = () => RULES[radios.findIndex((r) => r.checked)];
+
+// The hash carries the records, target recall and confidence level of the other pages.
+// The matching rule is selected; other values leave the first rule selected and a note.
+function fromHash() {
+  readHash(form);
+  const tau = field("tau").value;
+  const conf = field("conf").value;
+  const i = RULES.findIndex((r) => r.tau === Number(tau) && r.conf === Number(conf));
+  radios[Math.max(0, i)].checked = true;
+  document.getElementById("rule-note").textContent =
+    i < 0 && tau !== "" && conf !== ""
+      ? `The ${fmt(Number(tau))}% target recall and ${fmt(Number(conf))}% confidence level ` +
+        `set on the other pages were not simulated, so the figure shows the rule selected above.`
+      : "";
+}
+
+function draw() {
+  const { tau, conf } = rule();
+  const N = Number(field("N").value);
+  document.getElementById("rule-text").textContent =
+    `Each point summarises 200 simulated reviews stopped at a ${tau}% target recall and ${conf}% confidence.`;
+  document.getElementById("n-text").textContent =
+    N >= 1000 && N <= 50000
+      ? `The dashed line marks the ${fmt(N)} records set on the other pages.`
+      : N > 0
+        ? `The ${fmt(N)} records set on the other pages are outside the simulated range.`
+        : "";
+  if (rows) drawSavings(svg, readout, bySetting(rows, tau / 100, conf / 100), N);
+}
+
+for (const radio of radios) {
+  radio.addEventListener("change", () => {
+    const { tau, conf } = rule();
+    field("tau").value = String(tau);
+    field("conf").value = String(conf);
+    document.getElementById("rule-note").textContent = "";
+    writeHash(form);
+    linkPages(form);
+    draw();
+  });
+}
+window.addEventListener("hashchange", () => {
+  fromHash();
+  linkPages(form);
+  draw();
+});
+
+fetch(new URL("./savings.csv", import.meta.url))
+  .then((r) => r.text())
+  .then((text) => {
+    rows = parseSavings(text);
+    draw();
+  })
+  .catch(() => {
+    readout.textContent = "The simulation results could not be loaded.";
+  });
+
+fromHash();
+linkPages(form);
+draw();
+onWidthChange(document.querySelector("main"), draw);
+</script>
+</body>
+</html>

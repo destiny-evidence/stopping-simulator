@@ -1,0 +1,241 @@
+// Small multiples of the records saved by number of records and prevalence,
+// from calibration/savings.csv, written by stopping_sim.savings.
+import { textWidth, widthOf } from "../chart.mjs";
+
+const fmt = (x) => x.toLocaleString("en-GB", { maximumFractionDigits: 0 });
+const pct = (x) => `${fmt(100 * x)}%`;
+const LO = 1000;
+const HI = 50000;
+
+const MEASURES = [
+  {
+    key: "saved_share",
+    scale: 100,
+    title: "Share of records saved",
+    lo: 0,
+    hi: 70,
+    ticks: [0, 20, 40, 60],
+    label: (v) => `${v}%`,
+    log: false,
+  },
+  {
+    key: "saved",
+    scale: 1,
+    title: "Records saved",
+    lo: 10,
+    hi: 50000,
+    ticks: [10, 100, 1000, 10000],
+    label: fmt,
+    log: true,
+  },
+];
+
+/** Rows of savings.csv as objects of numbers. */
+export function parseSavings(text) {
+  const [head, ...lines] = text.trim().split("\n");
+  const keys = head.split(",");
+  return lines.map((line) =>
+    Object.fromEntries(line.split(",").map((v, i) => [keys[i], Number(v)])),
+  );
+}
+
+/** Rows at one recall target and confidence level by prevalence, ordered by number of records. */
+export function bySetting(rows, tau, confidence) {
+  const out = new Map();
+  const sel = rows.filter((r) => r.recall_target === tau && r.confidence === confidence);
+  for (const r of sel.sort((a, b) => a.prevalence - b.prevalence || a.records - b.records)) {
+    if (!out.has(r.prevalence)) out.set(r.prevalence, []);
+    out.get(r.prevalence).push(r);
+  }
+  return out;
+}
+
+/**
+ * The first and last of ticks, and the others whose labels fit between their neighbours,
+ * given the position of each tick; the first label starts at its tick and the last ends at it.
+ */
+export function fitTicks(ticks, at, pad = 8) {
+  const extent = (t, i) => {
+    const w = textWidth(fmt(t));
+    const x = at(t);
+    return i === 0 ? [x, x + w] : i === ticks.length - 1 ? [x - w, x] : [x - w / 2, x + w / 2];
+  };
+  const last = extent(ticks.at(-1), ticks.length - 1);
+  const kept = [ticks[0]];
+  let end = extent(ticks[0], 0)[1];
+  for (let i = 1; i < ticks.length - 1; i++) {
+    const [a, b] = extent(ticks[i], i);
+    if (a >= end + pad && b + pad <= last[0]) {
+      kept.push(ticks[i]);
+      end = b;
+    }
+  }
+  return [...kept, ticks.at(-1)];
+}
+
+/** Row nearest to n records on a log scale. */
+export function nearest(rows, n) {
+  const d = (r) => Math.abs(Math.log(r.records / n));
+  return rows.reduce((a, b) => (d(b) < d(a) ? b : a));
+}
+
+/**
+ * Draws the share and the number of records saved for each prevalence in series,
+ * with a dashed line at N records, and a readout of the values under the pointer.
+ * Wide figures have one column per prevalence, narrow ones one row per prevalence.
+ */
+export function drawSavings(svg, readout, series, N) {
+  const W = widthOf(svg);
+  const wide = W >= 560;
+  const prevalences = [...series.keys()];
+  const nCols = wide ? prevalences.length : MEASURES.length;
+  const nRows = wide ? MEASURES.length : prevalences.length;
+  const cell = (r, c) =>
+    wide ? { p: prevalences[c], m: MEASURES[r] } : { p: prevalences[r], m: MEASURES[c] };
+
+  const yLab = 44;
+  const rowTitle = wide ? 18 : 0;
+  const gap = 18;
+  const right = 10;
+  const showY = (c) => !wide || c === 0;
+  const pw = wide
+    ? (W - rowTitle - yLab - (nCols - 1) * gap - right) / nCols
+    : (W - nCols * yLab - (nCols - 1) * gap - right) / nCols;
+  const left = (c) => (wide ? rowTitle + yLab + c * (pw + gap) : yLab + c * (pw + yLab + gap));
+  const ph = Math.round(Math.min(190, Math.max(120, pw * (wide ? 0.75 : 0.9))));
+  const head = 22;
+  const rowHead = wide ? 0 : 24;
+  const xLab = 18;
+  const rowGap = 14;
+  const showX = (r) => !wide || r === nRows - 1;
+  const tops = [];
+  let yc = head;
+  for (let r = 0; r < nRows; r++) {
+    yc += rowHead;
+    tops.push(yc);
+    yc += ph + (showX(r) ? xLab : 0) + rowGap;
+  }
+  const H = yc - rowGap + 22;
+
+  const lx = Math.log10(LO);
+  const hx = Math.log10(HI);
+  const xAt = (c, n) => left(c) + ((Math.log10(n) - lx) / (hx - lx)) * pw;
+  const yAt = (r, m, v) => {
+    const t = m.log
+      ? (Math.log10(Math.max(v, m.lo)) - Math.log10(m.lo)) / (Math.log10(m.hi) - Math.log10(m.lo))
+      : (v - m.lo) / (m.hi - m.lo);
+    return tops[r] + ph - Math.min(1, Math.max(0, t)) * ph;
+  };
+  const value = (row, m, q) => row[`${m.key}_q${q}`] * m.scale;
+  const xTicks = [1000, 3000, 10000, 50000];
+  const xLabels = fitTicks(xTicks, (t) => xAt(0, t) - left(0));
+  const heading = (x, y, s, anchor = "start") =>
+    `<text x="${x}" y="${y}" text-anchor="${anchor}" style="fill:var(--ink);font-weight:600">${s}</text>`;
+
+  let out = "";
+  for (let c = 0; c < nCols; c++) {
+    const title = wide ? `${pct(prevalences[c])} of records relevant` : MEASURES[c].title;
+    out += heading(left(c), 14, title);
+  }
+  for (let r = 0; r < nRows; r++) {
+    const top = tops[r];
+    const bottom = top + ph;
+    if (wide) {
+      out += `<text transform="translate(11 ${top + ph / 2}) rotate(-90)" text-anchor="middle">${MEASURES[r].title}</text>`;
+    } else {
+      out += heading(0, top - 8, `${pct(prevalences[r])} of records relevant`);
+    }
+    for (let c = 0; c < nCols; c++) {
+      const { p, m } = cell(r, c);
+      const x0 = left(c);
+      const pts = (rows, q) =>
+        rows
+          .map(
+            (row) => `${xAt(c, row.records).toFixed(1)},${yAt(r, m, value(row, m, q)).toFixed(1)}`,
+          )
+          .join(" ");
+      out += m.ticks
+        .map(
+          (t) =>
+            `<line x1="${x0}" x2="${x0 + pw}" y1="${yAt(r, m, t)}" y2="${yAt(r, m, t)}" stroke="var(--grid)"/>` +
+            (showY(c)
+              ? `<text x="${x0 - 6}" y="${yAt(r, m, t) + 4}" text-anchor="end">${m.label(t)}</text>`
+              : ""),
+        )
+        .join("");
+      out += xTicks
+        .map(
+          (t) =>
+            `<line x1="${xAt(c, t)}" x2="${xAt(c, t)}" y1="${top}" y2="${bottom}" stroke="var(--grid)"/>`,
+        )
+        .join("");
+      if (showX(r)) {
+        out += xLabels
+          .map((t, i) => {
+            const anchor = i === 0 ? "start" : i === xLabels.length - 1 ? "end" : "middle";
+            return `<text x="${xAt(c, t)}" y="${bottom + 14}" text-anchor="${anchor}">${fmt(t)}</text>`;
+          })
+          .join("");
+      }
+      out += `<line x1="${x0}" x2="${x0 + pw}" y1="${bottom}" y2="${bottom}" stroke="var(--line)"/>`;
+      for (const [other, rows] of series) {
+        if (other === p) continue;
+        out += `<polyline points="${pts(rows, "50")}" fill="none" stroke="var(--sample)" stroke-width="1" opacity="0.6"/>`;
+      }
+      const rows = series.get(p);
+      out +=
+        `<polygon points="${pts(rows, "95")} ${pts([...rows].reverse(), "05")}" fill="var(--accent)" opacity="0.14"/>` +
+        `<polyline points="${pts(rows, "50")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>`;
+      if (N >= LO && N <= HI) {
+        out += `<line x1="${xAt(c, N)}" x2="${xAt(c, N)}" y1="${top}" y2="${bottom}" stroke="var(--ink)" stroke-dasharray="3 3" opacity="0.7"/>`;
+      }
+    }
+  }
+  const mid = (left(0) + left(nCols - 1) + pw) / 2;
+  out += `<text x="${mid}" y="${H - 4}" text-anchor="middle">Records in the review</text>`;
+  out += `<g id="savings-hover" visibility="hidden"></g>`;
+
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
+  svg.innerHTML = out;
+
+  // Readout of the nearest simulated number of records under the pointer.
+  const hover = svg.querySelector("#savings-hover");
+  const idle = "Hover over or tap a panel to read the records saved at that number of records.";
+  const hide = () => {
+    hover.setAttribute("visibility", "hidden");
+    readout.textContent = idle;
+  };
+  const show = (evt) => {
+    const box = svg.getBoundingClientRect();
+    const px = (evt.clientX - box.left) * (W / box.width);
+    const py = (evt.clientY - box.top) * (H / box.height);
+    const c = [...Array(nCols).keys()].find((i) => px >= left(i) - 4 && px <= left(i) + pw + 4);
+    const r = [...Array(nRows).keys()].find((i) => py >= tops[i] && py <= tops[i] + ph + xLab);
+    if (c === undefined || r === undefined) return hide();
+    const { p } = cell(r, c);
+    const rows = series.get(p);
+    const n =
+      10 ** (lx + ((Math.min(Math.max(px, left(c)), left(c) + pw) - left(c)) / pw) * (hx - lx));
+    const row = nearest(rows, n);
+    const cells = MEASURES.map((m, i) => (wide ? [i, c, m] : [r, i, m]));
+    hover.innerHTML = cells
+      .map(([rr, cc, m]) => {
+        const x = xAt(cc, row.records);
+        return (
+          `<line x1="${x}" x2="${x}" y1="${tops[rr]}" y2="${tops[rr] + ph}" stroke="var(--ink)" stroke-width="1"/>` +
+          `<circle cx="${x}" cy="${yAt(rr, m, value(row, m, "50"))}" r="4" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>`
+        );
+      })
+      .join("");
+    hover.setAttribute("visibility", "visible");
+    readout.textContent =
+      `${fmt(row.records)} records with ${pct(p)} relevant: median ${fmt(row.saved_q50)} records saved ` +
+      `(${pct(row.saved_share_q50)}), and ${fmt(row.saved_q05)}–${fmt(row.saved_q95)} ` +
+      `(${pct(row.saved_share_q05)}–${pct(row.saved_share_q95)}) between the 5th and 95th percentiles.`;
+  };
+  svg.onpointermove = show;
+  svg.onpointerdown = show;
+  svg.onpointerleave = hide;
+  hide();
+}

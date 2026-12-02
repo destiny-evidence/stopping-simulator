@@ -31,8 +31,9 @@ export function readHash(form) {
 const SHARED = ["N", "tau", "conf"];
 
 /**
- * Points the nav bar's links to other pages at those pages with the shared inputs of a form
- * in the hash, and the link to the current page at the current URL.
+ * Points the links marked with data-page, in the nav bar and in the text, at their pages
+ * with the shared inputs of a form in the hash, and the nav link to the current page
+ * at the current URL.
  * @param {HTMLFormElement} form
  */
 export function linkPages(form) {
@@ -42,7 +43,7 @@ export function linkPages(form) {
     if (el instanceof HTMLInputElement && el.value !== "") params.set(name, el.value);
   }
   const hash = params.size ? `#${params}` : "";
-  for (const a of document.querySelectorAll(".site-nav a[data-page]")) {
+  for (const a of document.querySelectorAll("a[data-page]")) {
     const link = /** @type {HTMLAnchorElement} */ (a);
     link.href =
       link.getAttribute("aria-current") === "page"
