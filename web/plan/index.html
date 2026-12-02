@@ -78,12 +78,15 @@
   <h2 class="group">Ranking</h2>
   <div class="row">
     <label for="in-auc">AUC</label>
-    <label class="field"><input id="in-auc" name="auc" type="number" min="0.55" max="0.999" step="0.005" value="0.925" aria-describedby="ref-auc"></label>
+    <label class="field"><input id="in-auc" name="auc" type="number" min="0.005" max="0.999" step="0.005" value="0.925" aria-describedby="ref-auc"></label>
     <small class="ref" id="ref-auc"></small>
   </div>
   <p class="caveat">
     The AUC (area under the ROC curve) is the chance that the model ranks
     a randomly chosen relevant record above a randomly chosen irrelevant one.
+    Below 0.5 the ranking is worse than random,
+    and buscar, which assumes a ranking at least as good as random,
+    stops below the target recall more often than the confidence level allows.
   </p>
 
   <details class="more" id="more">
@@ -539,7 +542,7 @@ function update() {
   worker = null;
   clearTimeout(timer);
   const P = read();
-  if (!(P.N > 0 && P.p > 0 && P.p < 1 && P.auc > 0.5 && P.auc < 1 && P.alpha > 0 && P.alpha < 1 &&
+  if (!(P.N > 0 && P.p > 0 && P.p < 1 && P.auc > 0 && P.auc < 1 && P.alpha > 0 && P.alpha < 1 &&
     P.tau > 0 && P.tau < 1 && P.rate > 0 && P.hardShare >= 0 && P.hardShare < 1 &&
     P.hardAuc > 0 && P.hardAuc < 1 && P.sample >= 0 && P.sample <= P.N)) return;
   const roc = makeRoc(P.model, P.auc, P.sigma, P.hardShare, P.hardAuc);
