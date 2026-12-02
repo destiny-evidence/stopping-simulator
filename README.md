@@ -27,7 +27,7 @@ CI runs the same hooks, and installs its tools only from `mise.lock`.
 ## Calculator
 
 The site in `web/` is static and has no build step.
-`web/index.html` is the landing page, which links to the three pages below and to buscarpy and buscarR.
+`web/index.html` is the landing page, which links to the four pages below and to buscarpy and buscarR.
 They share the stylesheet `web/site.css`, with colour tokens for light and dark mode.
 `web/state.mjs` keeps a page's inputs in the URL hash and links the pages in the nav bar,
 `web/chart.mjs` holds helpers for charts drawn at the width of their container,
@@ -35,7 +35,8 @@ and `web/fields.mjs` adds − and + buttons to the number inputs.
 The check page uses all three modules.
 The plan page uses `fields.mjs` and the nav links of `state.mjs`,
 and has its own code for the hash and its charts.
-The drivers page uses `state.mjs` and `chart.mjs`.
+The drivers page uses `state.mjs` and `chart.mjs`,
+and the game page uses all three modules.
 
 `web/check/index.html` tests whether a review can stop screening now.
 It replaces the buscar web calculator at https://mcallaghan.github.io/buscar-app/
@@ -70,6 +71,25 @@ marks the number of records with a dashed line,
 and selects the stopping rule that matches the target recall and confidence level, if one was simulated.
 The figure is drawn by `web/drivers/savings.mjs`, tested by `tests/js/savings.test.mjs`.
 
+`web/game/index.html` is the game page, titled "Stopping by judgement", for teaching.
+Each round replays one screening order from Repke et al. (2026),
+drawing the relevant records found against the records screened in 25 seconds,
+with the y-axis scaled to the records found so far, so the total stays hidden.
+The player presses Stop once the target recall seems reached.
+The page then shows the recall at that point, the point where the target was reached
+and the stop of the full buscar criterion on the same order,
+applied after the random sample and then every `defaultStep(N)` records as in `mise run validate`.
+A summary after the last round compares the stops below the target and the median share of records left unscreened
+with those of buscar.
+The target recall, confidence level, number of rounds and a sequence name are kept in the URL hash.
+The sequence name seeds the choice of orders, one per dataset,
+so players who open the same link play the same orders in the same rounds.
+The page reads `calibration/screenings.json` through the link `web/game/screenings.json`.
+Its logic is in `web/game/game.mjs`, tested by `tests/js/game.test.mjs`,
+which also checks that buscar's stops on every order match `calibration/stops.csv`.
+It is a static version of the SvelteKit app in destiny-evidence/stopping-game,
+which needed a server and a local database of runs.
+
 The workflow in `.github/workflows/pages.yml` runs the tests on every push and pull request,
 and publishes `web/` to GitHub Pages from `main` when they pass.
 
@@ -96,6 +116,7 @@ mise run conformance  # regenerate js/buscar/test/conformance.json from buscarpy
 mise run fetch        # download the Zenodo stopping-evaluation results to data/
 mise run calibrate    # fit ROC curves to the downloaded rankings, writing calibration/
 mise run validate     # compare buscar stops on the rankings with simulations from the fits
+mise run screenings   # write the screening orders for the game to calibration/screenings.json
 mise run savings      # simulate the records saved by number of records and prevalence
 mise run savings:figure  # plot the records saved to figures/
 mise run serve        # serve the calculator at http://localhost:8000
@@ -132,6 +153,11 @@ at target recalls of 80–99% and 95% confidence.
 It writes the comparison per ranking to `calibration/stops.csv`
 and its summary per curve and target recall to `calibration/stops_summary.csv`.
 
+`mise run screenings` writes the 219 whole screening orders to `calibration/screenings.json` for the game page,
+with the dataset name, number of records, size of the random sample
+and the positions of the relevant records as gaps between them.
+The file is derived from the Zenodo record and shared under the same licence, CC-BY-4.0, with the citation below.
+
 `mise run savings` simulates 200 reviews for each combination of 1,000 to 50,000 records
 and 1%, 3% or 10% relevant records.
 Each review screens a random sample of 500 records first
@@ -152,7 +178,7 @@ Evaluation of stopping methods for safe use of priority screening in systematic 
 *Cochrane Evidence Synthesis and Methods*.
 https://doi.org/10.1002/cesm.70068
 
-The JS tests check the logic of the check page,
+The JS tests check the logic of the check page and the game page,
 and compare `web/plan/calc.mjs` and `web/plan/sim.mjs` with reference values
 in `tests/fixtures/theory.json`, written by the Python implementation.
 The package tests compare `js/buscar` with values from buscarpy 0.0.2

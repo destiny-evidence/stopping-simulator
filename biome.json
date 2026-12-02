@@ -10,6 +10,7 @@
       "!js/buscar/test/conformance.json",
       "!calibration",
       "!web/plan/reviews.json",
+      "!web/game/screenings.json",
       "!.mise"
     ]
   },
