@@ -96,6 +96,10 @@
   #test-label { font-size: 0.9rem; }
   .row .segmented { display: flex; }
   .row .segmented label { flex: 1; text-align: center; }
+  /* Both notes of the criterion share one cell, so the rows below stay in place when it changes. */
+  .row .notes { grid-column: 1 / -1; display: grid; }
+  .row .notes small { grid-area: 1 / 1; }
+  .row .notes [hidden] { display: block; visibility: hidden; }
 </style>
 </head>
 <body>
@@ -263,8 +267,13 @@
         <label><input type="radio" name="test" value="original" checked><span>Original</span></label>
         <label><input type="radio" name="test" value="exact"><span>Exact</span></label>
       </div>
-      <small data-test="original">The lowest p over every run of the most recently screened records</small>
-      <small data-test="exact" hidden>The run of irrelevant records since the last relevant one, at a lower threshold</small>
+      <div class="notes">
+        <small data-test="original">The lowest p over every run of the most recently screened records</small>
+        <small data-test="exact" hidden>
+          The exact criterion stops below the target with a chance of at most 1&nbsp;−&nbsp;the confidence level,
+          provided each record screened is at least as likely to be relevant as the records left on average
+        </small>
+      </div>
     </div>
     <div class="row">
       <label for="in-rounds">Rounds</label>
