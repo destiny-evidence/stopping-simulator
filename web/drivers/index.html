@@ -18,7 +18,6 @@
   .sw.original { border-color: var(--accent); }
   .sw.faded { opacity: 0.5; }
   .sw.corrected { border-color: var(--corrected); }
-  .sw.other { border-top-width: 1px; border-color: var(--sample); opacity: 0.6; }
 </style>
 </head>
 <body>
@@ -84,7 +83,6 @@
     <span id="rule-text"></span>
     The coloured lines show their medians and the bands their 5th–95th percentiles.
     With the corrected criterion selected, the original stays in view, faded.
-    The grey lines repeat the median of the selected criterion from the other panels.
     <span id="n-text"></span>
     <a href="savings.csv" download>Download the values (CSV)</a>
   </p>
@@ -225,12 +223,8 @@ function drawLegend(test) {
   };
   document.getElementById("savings-legend").replaceChildren(
     ...(test === "corrected"
-      ? [
-          item("corrected", "Corrected criterion"),
-          item("original faded", "Original criterion"),
-          item("other", "Corrected criterion in the other panels"),
-        ]
-      : [item("original", "Original criterion"), item("other", "Original criterion in the other panels")]),
+      ? [item("corrected", "Corrected criterion"), item("original faded", "Original criterion")]
+      : [item("original", "Original criterion")]),
   );
 }
 

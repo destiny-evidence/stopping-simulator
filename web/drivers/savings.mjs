@@ -188,10 +188,6 @@ export function drawSavings(svg, readout, series, N, original = null) {
           .join("");
       }
       out += `<line x1="${x0}" x2="${x0 + pw}" y1="${bottom}" y2="${bottom}" stroke="var(--line)"/>`;
-      for (const [other, rows] of series) {
-        if (other === p) continue;
-        out += `<polyline points="${pts(rows, "50")}" fill="none" stroke="var(--sample)" stroke-width="1" opacity="0.6"/>`;
-      }
       const band = (rows, fill, opacity) =>
         `<polygon points="${pts(rows, "95")} ${pts([...rows].reverse(), "05")}" fill="${fill}" opacity="${opacity}"/>`;
       const line = (rows, stroke, opacity) =>
