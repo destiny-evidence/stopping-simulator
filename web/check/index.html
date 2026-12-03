@@ -55,8 +55,12 @@
       as the earlier buscar calculator does.
     </p>
     <p class="caveat" data-test="exact" hidden>
-      The exact criterion stops below the target with a chance of at most 1&nbsp;−&nbsp;the confidence level,
+      Each relevant record found starts a new run of irrelevant records,
+      and each run is a further chance to stop below the target.
+      The exact criterion raises p to account for all of these chances,
+      so over a whole screening it stops below the target with a chance of at most 1&nbsp;−&nbsp;the confidence level,
       provided each record screened is at least as likely to be relevant as the records left on average.
+      <a href="../exact/">Exact criterion</a>
     </p>
   </div>
 </div>

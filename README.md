@@ -27,8 +27,10 @@ CI runs the same hooks, and installs its tools only from `mise.lock`.
 ## Calculator
 
 The site in `web/` is static and has no build step.
-`web/index.html` is the landing page, which links to the four pages below and to buscarpy and buscarR.
-They share the stylesheet `web/site.css`, with colour tokens for light and dark mode.
+`web/index.html` is the landing page, which links to the four pages below, to the exact criterion's page and to buscarpy and buscarR.
+`web/exact/index.html` explains the exact criterion's adjusted p, the condition behind its bound and its cost in records saved,
+and is linked from the note beside the criterion picker on each page.
+The pages share the stylesheet `web/site.css`, with colour tokens for light and dark mode.
 `web/state.mjs` keeps a page's inputs in the URL hash and links the pages in the nav bar,
 `web/chart.mjs` holds helpers for charts drawn at the width of their container,
 and `web/fields.mjs` adds − and + buttons to the number inputs.

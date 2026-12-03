@@ -270,8 +270,9 @@
       <div class="notes">
         <small data-test="original">The lowest p over every run of the most recently screened records</small>
         <small data-test="exact" hidden>
-          The exact criterion stops below the target with a chance of at most 1&nbsp;−&nbsp;the confidence level,
-          provided each record screened is at least as likely to be relevant as the records left on average
+          p is raised to account for the further chance to stop that each run of irrelevant records gives,
+          which keeps the chance of stopping below the target within 1&nbsp;−&nbsp;the confidence level.
+          <a href="../exact/">Exact criterion</a>
         </small>
       </div>
     </div>
