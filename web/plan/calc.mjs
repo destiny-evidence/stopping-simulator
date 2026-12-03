@@ -185,7 +185,7 @@ const SAMPLE_POINTS = 50;
 
 // First grid depth at which buscar's test rejects on the expected recall curve,
 // applied from the end of a random sample of the first `sample` records.
-// With `test` "corrected", only the run of irrelevant records is tested, from the first
+// With `test` "exact", only the run of irrelevant records is tested, from the first
 // grid point with the relevant records found, at the threshold of irrelevantRunThreshold.
 export function pluginStop(N, p, roc, tau, alpha, sample = 0, test = "original") {
   const R = N * p;
@@ -200,7 +200,7 @@ export function pluginStop(N, p, roc, tau, alpha, sample = 0, test = "original")
     ...fs.map((f) => sample + (N - sample) * (p * roc.tpr(f) + (1 - p) * f)),
   ];
   const r = g.map((gi) => roundHalfUp(R * gi));
-  if (test === "corrected") return pluginRunStop(N, tau, alpha, g, d, r, Math.max(1, head.length));
+  if (test === "exact") return pluginRunStop(N, tau, alpha, g, d, r, Math.max(1, head.length));
   if (test !== "original") throw new RangeError(`unknown test ${test}`);
   const logAlpha = Math.log(alpha);
   for (let j = Math.max(1, head.length); j < g.length; j++) {
@@ -221,7 +221,7 @@ export function pluginStop(N, p, roc, tau, alpha, sample = 0, test = "original")
   return { depth: 1, recall: 1, index: -1 };
 }
 
-// pluginStop for the corrected test, tested from grid index `first`.
+// pluginStop for the exact test, tested from grid index `first`.
 function pluginRunStop(N, tau, alpha, g, d, r, first) {
   let start = 0;
   for (let j = 1; j < g.length; j++) {

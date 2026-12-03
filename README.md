@@ -37,13 +37,13 @@ The plan page uses `fields.mjs` and `state.mjs`, and has its own code for its ch
 The drivers page uses `state.mjs` and `chart.mjs`,
 and the game page uses all three modules.
 
-The check, plan and drivers pages have a picker near the top that chooses the criterion, original or corrected,
+The check, plan and drivers pages have a picker near the top that chooses the criterion, original or exact,
 and the game page has the same choice in its settings.
 The original criterion is the run test at a threshold of 1 − the confidence level on the check page,
 and the lowest p over every window of the most recently screened records, as buscarpy computes it, on the other two pages.
-The corrected criterion tests the run of irrelevant records since the last relevant one
+The exact criterion tests the run of irrelevant records since the last relevant one
 at the threshold of `irrelevantRunThreshold` in the buscar package.
-`state.mjs` keeps the choice in the URL hash as `test` (`original` or `corrected`),
+`state.mjs` keeps the choice in the URL hash as `test` (`original` or `exact`),
 carries it to the other pages through the nav bar,
 and shows the elements marked `data-test` for the chosen criterion.
 
@@ -51,7 +51,7 @@ and shows the elements marked `data-test` for the chosen criterion.
 It replaces the buscar web calculator at https://mcallaghan.github.io/buscar-app/
 and computes the same test, on the run of irrelevant records since the last relevant one,
 with `irrelevantRunH0` from the buscar package,
-at the threshold 1 − the confidence level or at the corrected threshold.
+at the threshold 1 − the confidence level or at the exact criterion's threshold.
 It reports p for the recall target set before screening,
 the number of further irrelevant records that would bring p below the threshold,
 a sentence for the methods section of a review,
@@ -77,7 +77,7 @@ It draws `calibration/savings.csv`, written by `mise run savings`, through the l
 with one panel per prevalence for the share and the number of records saved,
 and buttons for the three simulated stopping rules, 90% / 90%, 95% / 95% and 99% / 99%,
 under the criterion chosen with the picker.
-With the corrected criterion chosen, the original is drawn faded behind it for comparison.
+With the exact criterion chosen, the original is drawn faded behind it for comparison.
 A switch puts the number of records in the review and the number saved on linear scales, the default,
 or on log scales, kept in the URL hash as `scale`.
 It reads the number of records, target recall and confidence level from the URL hash,
@@ -93,7 +93,7 @@ The player presses Stop once the target recall seems reached.
 The page then shows the recall at that point, the point where the target was reached
 and the stop of the full buscar criterion on the same order,
 applied after the random sample and then every `defaultStep(N)` records as in `mise run validate`,
-under the criterion chosen in the settings, original or corrected.
+under the criterion chosen in the settings, original or exact.
 After the last round, a summary dialog compares the stops below the target
 with the number expected at the confidence level and with buscar's,
 marking each count with a cross where it exceeds the expected number,
@@ -122,7 +122,7 @@ Its functions `calculateH0`, `recallFrontier` and `retrospectiveH0` follow busca
 and `irrelevantRunH0` computes the test of the buscar web calculator
 from the counts of records screened, relevant records found
 and irrelevant records since the last relevant one.
-`irrelevantRunThreshold` gives the threshold of the corrected run test,
+`irrelevantRunThreshold` gives the threshold of the exact run test,
 which keeps the chance of stopping below the target over all the runs of a screening within 1 − the confidence level.
 The calculator pages import the package through `web/buscar`, a link to `js/buscar/src`,
 and the Pages workflow publishes the linked files.
@@ -187,7 +187,7 @@ and 1%, 3% or 10% relevant records.
 Each review screens a random sample of 500 records first
 and ranks the rest with a ranking drawn from `calibration/reviews.json` with its weight,
 so the results also vary with ranking quality as it varied in the evaluation.
-The same reviews are stopped with the original and the corrected criterion
+The same reviews are stopped with the original and the exact criterion
 at recall targets and confidence levels of 90% / 90%, 95% / 95% and 99% / 99%.
 The records saved are the records left unscreened, with the random sample counted as screened.
 The task writes the 5th, 50th and 95th percentiles of the records saved, as a number and as a share of all records,

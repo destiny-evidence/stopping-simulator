@@ -12,14 +12,14 @@ test("parseSavings reads the test as text and every other value as a number", ()
   const rows = parseSavings(csv);
   assert.equal(rows.length, csv.trim().split("\n").length - 1);
   for (const { test, ...rest } of rows) {
-    assert.ok(test === "original" || test === "corrected");
+    assert.ok(test === "original" || test === "exact");
     for (const v of Object.values(rest)) assert.ok(Number.isFinite(v));
   }
 });
 
 test("bySetting groups one test and setting by prevalence in order of records", () => {
   const rows = parseSavings(csv);
-  for (const test of ["original", "corrected"]) {
+  for (const test of ["original", "exact"]) {
     const series = bySetting(rows, 0.95, 0.95, test);
     assert.deepEqual([...series.keys()], [0.01, 0.03, 0.1]);
     for (const sel of series.values()) {

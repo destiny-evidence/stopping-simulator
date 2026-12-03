@@ -43,15 +43,15 @@
   <span class="group" id="test-label">Criterion</span>
   <div class="segmented" role="radiogroup" aria-labelledby="test-label">
     <label><input type="radio" name="test" value="original" checked><span>Original</span></label>
-    <label><input type="radio" name="test" value="corrected"><span>Corrected</span></label>
+    <label><input type="radio" name="test" value="exact"><span>Exact</span></label>
   </div>
   <div class="notes">
     <p class="caveat" data-test="original">
       The original criterion takes the lowest p over every run of the most recently screened records,
       as buscarpy and buscarR compute it.
     </p>
-    <p class="caveat" data-test="corrected" hidden>
-      The corrected criterion tests the run of irrelevant records since the last relevant one,
+    <p class="caveat" data-test="exact" hidden>
+      The exact criterion tests the run of irrelevant records since the last relevant one,
       at a threshold that falls as the number of relevant records missed under the null hypothesis grows.
     </p>
   </div>
@@ -112,8 +112,8 @@
     the criterion stops below the target recall more often than the confidence level allows,
     and more so in large reviews.
     </span>
-    <span data-test="corrected" hidden>
-    The corrected criterion stops below the target recall no more often than the confidence level allows
+    <span data-test="exact" hidden>
+    The exact criterion stops below the target recall no more often than the confidence level allows
     when each record screened is at least as likely to be relevant as the records left on average.
     This holds for random order and for any ranking under which the chance of relevance does not rise further down the order.
     A score spread σ above 1, or hard-to-find records with an AUC below 0.5,
@@ -231,7 +231,7 @@
     The inputs stay the same whatever the size of the sample,
     so the estimates do not take into account the fact that a larger training sample may increase the quality of the ranking.
     Each simulated review screens records in the model's order
-    and applies <span data-test="original">the buscar criterion as buscarpy does</span><span data-test="corrected" hidden>the corrected criterion to the run of irrelevant records since the last relevant one</span>,
+    and applies <span data-test="original">the buscar criterion as buscarpy does</span><span data-test="exact" hidden>the exact criterion to the run of irrelevant records since the last relevant one</span>,
     after every batch of records.
   </p>
   <p class="caveat" id="reference"></p>
@@ -534,7 +534,7 @@ function render(P, curve, target, stop) {
   const hours = (n) => `${fmt(n / P.rate, n / P.rate < 10 ? 1 : 0)} hours`;
 
   document.getElementById("summary").classList.toggle("quick", !!stop.quick);
-  const name = P.test === "corrected" ? "corrected buscar test" : "buscar test";
+  const name = P.test === "exact" ? "exact buscar test" : "buscar test";
   const schedule = P.sample > 0
     ? `Each review applies the ${name} after its random sample of ${fmt(P.sample)} records ` +
       `and again after every further ${fmt(P.step)} records.`

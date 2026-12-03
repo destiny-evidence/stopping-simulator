@@ -19,8 +19,8 @@ from stopping_sim.theory import (
 )
 
 # Tests that stop a simulated review: buscar's criterion as buscarpy computes it,
-# and the corrected test on the run of irrelevant records.
-TESTS = ("original", "corrected")
+# and the exact test on the run of irrelevant records.
+TESTS = ("original", "exact")
 
 
 def sample_relevant_positions(
@@ -146,10 +146,10 @@ def rejects(
 ) -> bool:
     """Whether the test rejects the null hypothesis after the first n records.
 
-    "original" is `min_log_p` below log(alpha); "corrected" is `run_log_p` below
+    "original" is `min_log_p` below log(alpha); "exact" is `run_log_p` below
     the log of `theory.run_threshold`.
     """
-    if test == "corrected":
+    if test == "exact":
         r = bisect.bisect_left(positions, n)
         return run_log_p(positions, n, N, tau) < math.log(
             run_threshold(r, tau, 1 - alpha)

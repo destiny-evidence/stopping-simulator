@@ -36,7 +36,7 @@ const measuresFor = (log) => [SHARE, log ? SAVED_LOG : SAVED];
 const recordTicks = (log) =>
   log ? [1000, 3000, 10000, 50000] : [0, 10000, 20000, 30000, 40000, 50000];
 
-/** Rows of savings.csv as objects of numbers, with the test ("original" or "corrected") as text. */
+/** Rows of savings.csv as objects of numbers, with the test ("original" or "exact") as text. */
 export function parseSavings(text) {
   const [head, ...lines] = text.trim().split("\n");
   const keys = head.split(",");
@@ -97,11 +97,11 @@ export function nearest(rows, n, log = true) {
  * with a dashed line at N records, and a readout of the values under the pointer.
  * With `log`, the number of records in the review and the number saved are on log scales.
  * With `original`, the rows of the original criterion at the same setting, series holds the
- * corrected criterion: it is drawn in its own colour over the original, which is faded.
+ * exact criterion: it is drawn in its own colour over the original, which is faded.
  * Wide figures have one column per prevalence, narrow ones one row per prevalence.
  */
 export function drawSavings(svg, readout, series, N, original = null, log = false) {
-  const colour = original ? "var(--corrected)" : "var(--accent)";
+  const colour = original ? "var(--exact)" : "var(--accent)";
   const MEASURES = measuresFor(log);
   const W = widthOf(svg);
   const wide = W >= 560;
@@ -268,7 +268,7 @@ export function drawSavings(svg, readout, series, N, original = null, log = fals
       `and ${fmt(at.saved_q05)}–${fmt(at.saved_q95)} ` +
       `(${pct(at.saved_share_q05)}–${pct(at.saved_share_q95)}) between the 5th and 95th percentiles`;
     readout.textContent = base
-      ? `${fmt(row.records)} records with ${pct(p)} relevant: with the corrected criterion, ${saved(row)}; ` +
+      ? `${fmt(row.records)} records with ${pct(p)} relevant: with the exact criterion, ${saved(row)}; ` +
         `with the original, median ${fmt(base.saved_q50)} (${pct(base.saved_share_q50)}).`
       : `${fmt(row.records)} records with ${pct(p)} relevant: ${saved(row)}.`;
   };

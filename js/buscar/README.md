@@ -29,7 +29,7 @@ calculateH0(labels, 2000, 0.95); // 0.0188, below 0.05, so screening can stop
 // 60 relevant records found and 1,017 irrelevant records since the last one.
 irrelevantRunH0(2000, 1400, 60, 1017, 0.95); // 0.0188
 
-// The threshold of the corrected run test for 60 relevant records found, at 95% confidence:
+// The threshold of the exact run test for 60 relevant records found, at 95% confidence:
 // 4 relevant records are missed under h0, and the threshold is 0.0293.
 irrelevantRunThreshold(60, 0.95, 0.95); // 0.0293, above 0.0188, so screening can stop
 
@@ -55,7 +55,7 @@ each tested as a sample drawn from itself and the unscreened records.
 `irrelevantRunH0` tests only the run of irrelevant records since the last relevant one,
 as the buscar web calculator does, so its p is never below that of `calculateH0`.
 
-`irrelevantRunThreshold` gives the threshold of the corrected run test,
+`irrelevantRunThreshold` gives the threshold of the exact run test,
 which stops when `irrelevantRunH0` is below a, where a = α(1 − a^(1/K)),
 α is 1 minus the confidence level and K is the number of relevant records missed under h0.
 Each relevant record found starts a new run, and each run is a further chance to stop below the target.

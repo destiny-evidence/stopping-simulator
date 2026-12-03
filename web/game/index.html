@@ -261,10 +261,10 @@
       <span id="test-label">Criterion of buscar</span>
       <div class="segmented" role="radiogroup" aria-labelledby="test-label">
         <label><input type="radio" name="test" value="original" checked><span>Original</span></label>
-        <label><input type="radio" name="test" value="corrected"><span>Corrected</span></label>
+        <label><input type="radio" name="test" value="exact"><span>Exact</span></label>
       </div>
       <small data-test="original">The lowest p over every run of the most recently screened records</small>
-      <small data-test="corrected" hidden>The run of irrelevant records since the last relevant one, at a lower threshold</small>
+      <small data-test="exact" hidden>The run of irrelevant records since the last relevant one, at a lower threshold</small>
     </div>
     <div class="row">
       <label for="in-rounds">Rounds</label>
@@ -305,7 +305,7 @@
     rejects the null hypothesis that recall is below the target at the chosen confidence level.
     <span data-test="original">The original criterion takes the lowest p over every run of the most recently screened records,
     as <a href="https://buscarpy.readthedocs.io/en/latest/">buscarpy</a> computes it.</span>
-    <span data-test="corrected" hidden>The corrected criterion tests the run of irrelevant records since the last relevant one,
+    <span data-test="exact" hidden>The exact criterion tests the run of irrelevant records since the last relevant one,
     at a threshold that falls as the number of relevant records missed under the null hypothesis grows.</span>
     The criterion is applied after the random sample and then after every 1/500 of the records, rounded up.
     At a confidence level of 90%, buscar is expected to stop below the target

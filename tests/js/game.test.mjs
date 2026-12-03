@@ -102,20 +102,20 @@ test("parseSettings fills in defaults and flags values out of range", () => {
   const ok = parseSettings({ tau: "", conf: "", rounds: "", seed: " a " });
   assert.deepEqual(ok.settings, { tau: 95, conf: 90, rounds: 10, test: "original", seed: "a" });
   assert.deepEqual(ok.errors, {});
-  assert.equal(parseSettings({ test: "corrected" }).settings.test, "corrected");
+  assert.equal(parseSettings({ test: "exact" }).settings.test, "exact");
   assert.equal(parseSettings({ test: "other" }).settings.test, "original");
   const bad = parseSettings({ tau: "100", conf: "40", rounds: "2.5" });
   assert.deepEqual(Object.keys(bad.errors).sort(), ["conf", "rounds", "tau"]);
 });
 
-test("buscar's corrected stop is never earlier than its original stop", () => {
+test("buscar's exact stop is never earlier than its original stop", () => {
   let later = 0;
   for (const o of orders) {
     const original = outcome(o, o.N, 0.95, 0.9);
-    const corrected = outcome(o, o.N, 0.95, 0.9, "corrected");
-    assert.equal(corrected.test, "corrected");
-    assert.ok(corrected.buscar.screened >= original.buscar.screened, `${o.dataset} run ${o.run}`);
-    if (corrected.buscar.screened > original.buscar.screened) later++;
+    const exact = outcome(o, o.N, 0.95, 0.9, "exact");
+    assert.equal(exact.test, "exact");
+    assert.ok(exact.buscar.screened >= original.buscar.screened, `${o.dataset} run ${o.run}`);
+    if (exact.buscar.screened > original.buscar.screened) later++;
   }
   assert.ok(later > 0);
 });
@@ -164,8 +164,8 @@ test("sentences and summary report both stops", () => {
   );
   assert.match(buscarSentence(missed), /^buscar at 95% confidence stopped after [\d,]+ records/);
   assert.match(
-    buscarSentence(outcome(o, 30, 0.95, 0.95, "corrected")),
-    /^buscar with the corrected criterion at 95% confidence stopped after [\d,]+ records/,
+    buscarSentence(outcome(o, 30, 0.95, 0.95, "exact")),
+    /^buscar with the exact criterion at 95% confidence stopped after [\d,]+ records/,
   );
   assert.equal(
     playerSentence(outcome(o, 1000, 0.95, 0.95)),

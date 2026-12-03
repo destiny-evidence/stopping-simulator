@@ -27,7 +27,7 @@ import { defaultStep, makeRng, stopPoint, targetCount } from "../plan/sim.mjs";
  * @property {number} conf Confidence level, as a share.
  * @property {Stop} player
  * @property {Stop} buscar
- * @property {"original" | "corrected"} test Criterion of buscar's stop.
+ * @property {"original" | "exact"} test Criterion of buscar's stop.
  * @property {number} target Records screened when the target recall was reached.
  */
 
@@ -78,7 +78,7 @@ export function parseSettings(values) {
     tau: num("tau"),
     conf: num("conf"),
     rounds: num("rounds"),
-    test: values.test === "corrected" ? "corrected" : "original",
+    test: values.test === "exact" ? "exact" : "original",
     seed: String(values.seed ?? "").trim(),
   };
   /** @type {Partial<Record<"tau" | "conf" | "rounds", string>>} */
@@ -155,7 +155,7 @@ export function foundAt(positions, n) {
  * @param {number} stopped Records screened when the player stopped, N if the player did not stop.
  * @param {number} tau Target recall, as a share.
  * @param {number} conf Confidence level, as a share.
- * @param {"original" | "corrected"} [test] Criterion of buscar's stop.
+ * @param {"original" | "exact"} [test] Criterion of buscar's stop.
  * @returns {Outcome}
  */
 export function outcome(order, stopped, tau, conf, test = "original") {
@@ -214,7 +214,7 @@ export function playerSentence(o) {
 /** @param {Outcome} o */
 export function buscarSentence(o) {
   const b = o.buscar;
-  const criterion = o.test === "corrected" ? " with the corrected criterion" : "";
+  const criterion = o.test === "exact" ? " with the exact criterion" : "";
   const rule = `buscar${criterion} at ${share(o.conf)}% confidence`;
   if (b.screened === o.order.N) return `${rule} screened all ${fmt(b.screened)} records.`;
   return (

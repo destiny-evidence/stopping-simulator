@@ -228,7 +228,7 @@ def _level_split(K: int, alpha: float) -> float:
 
 
 def run_threshold(relevant: int, tau: float, confidence: float) -> float:
-    """Threshold of the corrected test on the run of irrelevant records.
+    """Threshold of the exact test on the run of irrelevant records.
 
     The run is tested at a, where a = alpha (1 - a^(1/K)), alpha is 1 - confidence
     and K is the number of relevant records missed under the null hypothesis
@@ -256,7 +256,7 @@ def plugin_stop(
     and the criterion is applied from the end of the sample onwards.
     With `test` "original", each window [d_i, d_j] is tested as a sample from the
     urn of the window plus the unscreened records, as in `buscarpy.calculate_h0`.
-    With "corrected", only the window from the first grid point with the relevant
+    With "exact", only the window from the first grid point with the relevant
     records found at d_j, the run of irrelevant records, is tested,
     at the threshold of `run_threshold`.
     Returns the estimate and its grid index (-1 if the test never rejects).
@@ -270,7 +270,7 @@ def plugin_stop(
         sample + (N - sample) * (p * roc.tpr(f) + (1 - p) * f) for f in fs
     ]
     r = [round_half_up(R * gi) for gi in g]
-    if test == "corrected":
+    if test == "exact":
         return _plugin_run_stop(N, tau, alpha, g, d, r, max(1, len(head)))
     if test != "original":
         raise ValueError(f"unknown test {test!r}")
@@ -302,7 +302,7 @@ def _plugin_run_stop(
     r: list[int],
     first: int,
 ) -> tuple[Estimate, int]:
-    """`plugin_stop` for the corrected test, tested from grid index `first`."""
+    """`plugin_stop` for the exact test, tested from grid index `first`."""
     start = 0
     for j in range(1, len(g)):
         if r[j] != r[j - 1]:

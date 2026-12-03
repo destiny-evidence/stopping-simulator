@@ -47,15 +47,15 @@
   <span class="group" id="test-label">Criterion</span>
   <div class="segmented" role="radiogroup" aria-labelledby="test-label">
     <label><input type="radio" name="test" value="original" checked><span>Original</span></label>
-    <label><input type="radio" name="test" value="corrected"><span>Corrected</span></label>
+    <label><input type="radio" name="test" value="exact"><span>Exact</span></label>
   </div>
   <div class="notes">
     <p class="caveat" data-test="original">
       The original criterion tests the run at a threshold of 1 − the confidence level,
       as the earlier buscar calculator does.
     </p>
-    <p class="caveat" data-test="corrected" hidden>
-      The corrected criterion lowers the threshold as the number of relevant records missed under the null hypothesis grows,
+    <p class="caveat" data-test="exact" hidden>
+      The exact criterion lowers the threshold as the number of relevant records missed under the null hypothesis grows,
       so that the chance of stopping below the target, summed over every run of a screening, stays within 1 − the confidence level.
     </p>
   </div>
@@ -145,7 +145,7 @@
   <p class="caption" id="curve-caption">
     Each dot gives p for a target recall with the same counts.
     A higher target allows fewer missed relevant records under the null hypothesis, and so gives a higher p.
-    <span data-test="corrected" hidden>For the same reason, the corrected threshold rises with the target.</span>
+    <span data-test="exact" hidden>For the same reason, the exact criterion's threshold rises with the target.</span>
     The test applies to the target recall set before screening, marked in blue.
   </p>
   <div class="legend" id="curve-legend"></div>
@@ -155,7 +155,7 @@
 
 <details class="card">
   <summary>
-    <span>Assumptions of the test<small>Random sampling, rankings close to random, the corrected threshold, and the full criterion in buscarpy and buscarR</small></span>
+    <span>Assumptions of the test<small>Random sampling, rankings close to random, the exact criterion's threshold, and the full criterion in buscarpy and buscarR</small></span>
     <svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
   </summary>
   <div class="card-body">
@@ -172,14 +172,14 @@
   </p>
   <p class="caveat">
     Each relevant record found starts a new run of irrelevant records, and each run is a further chance to stop below the target.
-    The corrected threshold takes these chances into account:
+    The exact criterion's threshold takes these chances into account:
     over a whole screening, the chance of stopping below the target is at most 1 − the confidence level,
     provided that each record screened is at least as likely to be relevant as the records left on average.
     Random order meets this condition,
     and so does any ranking under which the chance of relevance does not rise further down the order.
     A ranking that places a group of relevant records below irrelevant ones at the end does not meet it.
-    The corrected threshold is lower than 1 − the confidence level,
-    so the corrected test needs a longer run of irrelevant records before it stops.
+    The exact criterion's threshold is lower than 1 − the confidence level,
+    so the exact criterion needs a longer run of irrelevant records before it stops.
   </p>
   <p class="caveat">
     This page tests only the run of irrelevant records since the last relevant one.
@@ -282,12 +282,12 @@ function render(v) {
   document.getElementById("methods").hidden = false;
   document.getElementById("curve-figure").hidden = false;
   const test = chosenTest();
-  const corrected = test === "corrected";
+  const exact = test === "exact";
   const { p, threshold, stop } = runTest(v, test);
   summary.className = `summary ${stop ? "stop" : "keep"}`;
   text("p-label", `p at ${fmt(v.tau)}% target recall`);
   text("p-value", pValue(p));
-  text("p-sub", `${corrected ? "Corrected threshold" : "Threshold"} ${thresholdText(threshold)}, ` +
+  text("p-sub", `${exact ? "Exact criterion's threshold" : "Threshold"} ${thresholdText(threshold)}, ` +
     `for a ${fmt(v.conf)}% confidence level`);
   const left = v.N - v.screened;
   if (stop) {
@@ -302,14 +302,14 @@ function render(v) {
       (more === left ? ", which means screening every record" : ""));
   }
   setVerdict(stop ? "ok" : "keep", stop ? "tick" : "arrow", verdictSentence(v, test));
-  text("urn", corrected ? `${urnSentence(v)} ${thresholdSentence(v)}` : urnSentence(v));
+  text("urn", exact ? `${urnSentence(v)} ${thresholdSentence(v)}` : urnSentence(v));
   text("methods-text", methodsSentence(v, test));
   drawn = v;
   drawCurve();
 }
 
 // p against recall target, with the target marked and a dashed line at the threshold,
-// which for the corrected criterion rises with the target in steps.
+// which for the exact criterion rises with the target in steps.
 function drawCurve() {
   const svg = document.getElementById("curve");
   const readout = document.getElementById("curve-readout");
@@ -321,7 +321,7 @@ function drawCurve() {
   svg.setAttribute("height", H);
   const v = drawn;
   const test = chosenTest();
-  const corrected = test === "corrected";
+  const exact = test === "exact";
   const { p, alpha } = runTest(v, test);
   const from = curveStart(v.tau);
   const curve = pCurve(v, from, test);
@@ -340,7 +340,7 @@ function drawCurve() {
   // The curve rises to the right, so the label sits above it on the left of the point when it fits.
   const labelRight = x(v.tau) - 9 - textWidth(label) < m.l;
   const labelY = Math.max(m.t + 10, Math.min(y(p) - 8, H - m.b - 6));
-  const threshold = corrected ? "corrected threshold" : `threshold ${fmt(alpha)}`;
+  const threshold = exact ? "exact criterion's threshold" : `threshold ${fmt(alpha)}`;
   // The threshold label sits above its line at the right end, or the left end,
   // where the curve does not pass through it.
   const clear = (x0, x1) => curve.every(([t, q, a]) => x(t) < x0 || x(t) > x1 || q < a || y(q) < y(a) - 16);
@@ -371,7 +371,7 @@ function drawCurve() {
     span.append(Object.assign(document.createElement("i"), { className: `sw ${swatch}` }), text);
     return span;
   };
-  const limitText = corrected ? "the corrected threshold" : fmt(alpha);
+  const limitText = exact ? "the exact criterion's threshold" : fmt(alpha);
   document.getElementById("curve-legend").replaceChildren(
     item("below", `p below ${limitText}`),
     item("above", `p not below ${limitText}`),
@@ -399,7 +399,7 @@ function drawCurve() {
     dot.setAttribute("visibility", "visible");
     const missed = missedUnderH0(v.relevant, t / 100);
     readout.textContent = `Target recall ${fmt(t)}%: ${pText(q)}` +
-      (corrected ? `, against a corrected threshold of ${thresholdText(a)}` : "") +
+      (exact ? `, against the exact criterion's threshold of ${thresholdText(a)}` : "") +
       `, with at least ${fmt(missed)} relevant record${missed === 1 ? "" : "s"} missed under the null hypothesis.`;
   }, hide);
 }

@@ -219,9 +219,9 @@ function levelSplit(K, alpha) {
 }
 
 /**
- * Threshold for `irrelevantRunH0` under the corrected test.
+ * Threshold for `irrelevantRunH0` under the exact test.
  *
- * The corrected test stops when `irrelevantRunH0` is below a, where
+ * The exact test stops when `irrelevantRunH0` is below a, where
  * a = alpha (1 - a^(1/K)), alpha is 1 - `confidenceLevel` and K is the number of
  * relevant records missed under h0. Each relevant record found starts a new run,
  * and the chances that the runs stop below the recall target sum to at most alpha,

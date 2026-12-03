@@ -91,7 +91,7 @@ def test_run_threshold_solves_level_split():
     assert [round(a, 4) for a in thresholds] == [0.0476, 0.0338, 0.0233, 0.0157, 0.0048]
 
 
-def test_corrected_test_never_stops_before_run_test():
+def test_exact_test_never_stops_before_run_test():
     rng = random.Random(4)
     for _ in range(100):
         N = rng.randint(200, 3000)
@@ -104,17 +104,17 @@ def test_corrected_test_never_stops_before_run_test():
             r = bisect.bisect_left(positions, n)
             threshold = theory.run_threshold(r, tau, 1 - alpha)
             log_p = sim.run_log_p(positions, n, N, tau)
-            assert sim.rejects(positions, n, N, tau, alpha, "corrected") == (
+            assert sim.rejects(positions, n, N, tau, alpha, "exact") == (
                 log_p < math.log(threshold)
             )
         original = sim.stop_point(positions, N, tau, alpha, step)
-        corrected = sim.stop_point(positions, N, tau, alpha, step, 0, "corrected")
+        exact = sim.stop_point(positions, N, tau, alpha, step, 0, "exact")
         run = run_test.run_stop_point(positions, N, tau, alpha, step)
-        assert corrected.screened >= run.screened >= original.screened
-        assert corrected.target == original.target
+        assert exact.screened >= run.screened >= original.screened
+        assert exact.target == original.target
 
 
-def test_corrected_plugin_stop_is_never_earlier():
+def test_exact_plugin_stop_is_never_earlier():
     for auc, sigma, N, p, sample in [
         (0.95, 1.0, 10000, 0.02, 0),
         (0.9, 0.7, 5000, 0.05, 500),
@@ -122,6 +122,6 @@ def test_corrected_plugin_stop_is_never_earlier():
     ]:
         roc = theory.Binormal.from_auc(auc, sigma)
         original, _ = theory.plugin_stop(N, p, roc, 0.95, 0.05, sample)
-        corrected, j = theory.plugin_stop(N, p, roc, 0.95, 0.05, sample, "corrected")
+        exact, j = theory.plugin_stop(N, p, roc, 0.95, 0.05, sample, "exact")
         assert j > 0
-        assert corrected.depth >= original.depth
+        assert exact.depth >= original.depth

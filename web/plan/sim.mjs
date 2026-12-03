@@ -1,12 +1,12 @@
 // Monte Carlo simulation of prioritised screening stopped with the buscar criterion
-// or its corrected test.
+// or its exact test.
 // Mirrors src/stopping_sim/sim.py; random streams differ between the two.
 import { hypergeomLogcdf } from "../buscar/hypergeom.mjs";
 import { irrelevantRunThreshold } from "../buscar/index.mjs";
 
 // Tests that stop a simulated review: buscar's criterion as buscarpy computes it,
-// and the corrected test on the run of irrelevant records.
-export const TESTS = ["original", "corrected"];
+// and the exact test on the run of irrelevant records.
+export const TESTS = ["original", "exact"];
 
 // Seeded uniform generator on [0, 1) (sfc32 seeded by splitmix32).
 export function makeRng(seed) {
@@ -193,9 +193,9 @@ export function runLogP(positions, n, N, tau) {
 }
 
 // Whether the test rejects the null hypothesis after the first n records: "original" when
-// minLogP is below log alpha, "corrected" when runLogP is below the log of irrelevantRunThreshold.
+// minLogP is below log alpha, "exact" when runLogP is below the log of irrelevantRunThreshold.
 export function rejects(positions, n, N, tau, alpha, test) {
-  if (test === "corrected") {
+  if (test === "exact") {
     const r = countBelow(positions, n);
     return runLogP(positions, n, N, tau) < Math.log(irrelevantRunThreshold(r, tau, 1 - alpha));
   }

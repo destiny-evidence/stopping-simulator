@@ -1,7 +1,7 @@
 // Page inputs kept in the URL hash, so a page's state can be shared as a link.
 // Pages use the same names for shared inputs: N (records), tau (target recall, %),
 // conf (confidence level, %) and test, the criterion chosen with the picker near the top
-// of each page ("original" or "corrected").
+// of each page ("original" or "exact").
 
 /** Radio buttons of the picker, which sit outside the page's form. */
 function testRadios() {
@@ -11,12 +11,12 @@ function testRadios() {
 }
 
 /**
- * The criterion chosen with the picker: "original" or "corrected".
- * @returns {"original" | "corrected"}
+ * The criterion chosen with the picker: "original" or "exact".
+ * @returns {"original" | "exact"}
  */
 export function chosenTest() {
   for (const radio of testRadios()) {
-    if (radio.checked) return radio.value === "corrected" ? "corrected" : "original";
+    if (radio.checked) return radio.value === "exact" ? "exact" : "original";
   }
   return "original";
 }

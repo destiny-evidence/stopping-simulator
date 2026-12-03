@@ -1,5 +1,5 @@
 // Logic of the check page: input validation, the test on the run of irrelevant records
-// at the original or the corrected threshold, and the sentences that report it.
+// at the original or the exact criterion's threshold, and the sentences that report it.
 import { irrelevantRunH0, irrelevantRunThreshold } from "../buscar/index.mjs";
 
 export const CITATION =
@@ -77,13 +77,13 @@ export const thresholdText = (a) => fmt(Number(a.toPrecision(3)));
 
 /**
  * Threshold for p at a recall target, as a share: the significance level for the original
- * criterion, and the lower threshold of `irrelevantRunThreshold` for the corrected one.
+ * criterion, and the lower threshold of `irrelevantRunThreshold` for the exact one.
  * @param {Inputs} v
  * @param {number} recallTarget
- * @param {"original" | "corrected"} test
+ * @param {"original" | "exact"} test
  */
 export const thresholdAt = (v, recallTarget, test) =>
-  test === "corrected"
+  test === "exact"
     ? irrelevantRunThreshold(v.relevant, recallTarget, v.conf / 100)
     : alphaOf(v.conf);
 
@@ -97,7 +97,7 @@ export const missedUnderH0 = (relevant, recallTarget) =>
 /**
  * The test on the run of irrelevant records for valid inputs.
  * @param {Inputs} v
- * @param {"original" | "corrected"} [test]
+ * @param {"original" | "exact"} [test]
  */
 export function runTest(v, test = "original") {
   const recallTarget = v.tau / 100;
@@ -113,7 +113,7 @@ export function runTest(v, test = "original") {
  * Number of further records that, all irrelevant, would bring p below the threshold.
  * Returns 0 when p is below the threshold already.
  * @param {Inputs} v
- * @param {"original" | "corrected"} [test]
+ * @param {"original" | "exact"} [test]
  */
 export function furtherRecords(v, test = "original") {
   const { threshold } = runTest(v, test);
@@ -143,26 +143,26 @@ export const pValue = (p) => pText(p).replace(/^p = /, "").replace(/^p /, "");
 /**
  * The verdict on the recall target set in advance, for valid inputs.
  * @param {Inputs} v
- * @param {"original" | "corrected"} [test]
+ * @param {"original" | "exact"} [test]
  */
 export function verdictSentence(v, test = "original") {
   const { p, threshold, stop } = runTest(v, test);
   const h0 = `the null hypothesis that recall is below ${fmt(v.tau)}%`;
   const level = `at a ${fmt(v.conf)}% confidence level`;
-  const below = `${test === "corrected" ? "the corrected threshold of " : ""}${thresholdText(threshold)}`;
+  const below = `${test === "exact" ? "the exact criterion's threshold of " : ""}${thresholdText(threshold)}`;
   return stop
     ? `Screening can stop. With ${pText(p)}, below ${below}, ${h0} is rejected ${level}.`
     : `Screening should continue. With ${pText(p)}, not below ${below}, ${h0} cannot be rejected ${level}.`;
 }
 
 /**
- * Sentence on how the corrected threshold is set, for valid inputs.
+ * Sentence on how the exact criterion's threshold is set, for valid inputs.
  * @param {Inputs} v
  */
 export function thresholdSentence(v) {
-  const { alpha, threshold, missed } = runTest(v, "corrected");
+  const { alpha, threshold, missed } = runTest(v, "exact");
   return (
-    `The corrected threshold ${thresholdText(threshold)} is the value of a that solves ` +
+    `The exact criterion's threshold ${thresholdText(threshold)} is the value of a that solves ` +
     `a = ${fmt(alpha)} × (1 − a^(1/${fmt(missed)})), where ${fmt(missed)} is the number of ` +
     `relevant records missed under the null hypothesis. ` +
     `Each relevant record found starts a new run of irrelevant records, ` +
@@ -201,14 +201,14 @@ export function urnSentence(v) {
 /**
  * A sentence for the methods section of a review, for valid inputs.
  * @param {Inputs} v
- * @param {"original" | "corrected"} [test]
+ * @param {"original" | "exact"} [test]
  */
 export function methodsSentence(v, test = "original") {
   const { p, alpha, threshold, stop, missed } = runTest(v, test);
-  const corrected =
-    test === "corrected"
+  const exact =
+    test === "exact"
       ? `Because each relevant record found starts a new run, we tested p against ` +
-        `the corrected threshold a = ${thresholdText(threshold)}, ` +
+        `the exact criterion's threshold a = ${thresholdText(threshold)}, ` +
         `which solves a = ${fmt(alpha)} × (1 − a^(1/${fmt(missed)})) ` +
         `for the ${fmt(missed)} relevant record${missed === 1 ? "" : "s"} missed under the null hypothesis. `
       : "";
@@ -217,7 +217,7 @@ export function methodsSentence(v, test = "original") {
     `the last ${fmt(v.run)} of them irrelevant, we tested whether we had missed our recall target ` +
     `with the buscar stopping criterion (Callaghan and Müller-Hansen 2020), ` +
     `applied to the irrelevant records screened since the last relevant one. ` +
-    corrected +
+    exact +
     `With ${pText(p)}, we ${stop ? "rejected" : "could not reject"} the null hypothesis ` +
     `that recall was below ${fmt(v.tau)}%, at a confidence level of ${fmt(v.conf)}%.`
   );
@@ -230,7 +230,7 @@ export const curveStart = (tau) => Math.max(0, Math.min(80, Math.floor((tau - 5)
  * p and its threshold for recall targets from `from` to 100% in steps of 0.1%, with the same counts.
  * @param {Inputs} v
  * @param {number} from
- * @param {"original" | "corrected"} [test]
+ * @param {"original" | "exact"} [test]
  * @returns {[number, number, number][]} Recall target in percent, p and the threshold.
  */
 export function pCurve(v, from, test = "original") {
