@@ -6,7 +6,8 @@ after `stopping_sim.calibrate`.
 Each simulated review screens a random sample of SAMPLE records first and ranks
 the rest with a curve drawn from `reviews.json` with its weight, so the spread of
 the results includes the spread of ranking quality in Repke et al. (2026).
-The same simulated reviews are stopped at every recall target and confidence level.
+The same simulated reviews are stopped at every recall target and confidence level,
+with each of the tests in `sim.TESTS`.
 Records saved are the records not screened, with the random sample counted as screened.
 """
 
@@ -44,25 +45,28 @@ Job = tuple[int, int, float, list[theory.Roc], list[float], int]
 
 
 def simulate_cell(job: Job) -> list[dict]:
-    """One row per setting for reviews of N records with prevalence p."""
+    """One row per test and setting for reviews of N records with prevalence p."""
     seed, N, p, rocs, weights, runs = job
     rng = random.Random(seed)
     step = sim.default_step(N)
-    stops: dict[tuple[float, float], list[sim.Run]] = {s: [] for s in SETTINGS}
+    stops: dict[tuple[str, float, float], list[sim.Run]] = {
+        (test, *s): [] for test in sim.TESTS for s in SETTINGS
+    }
     for _ in range(runs):
         roc = rng.choices(rocs, weights)[0]
         positions = sim.sample_relevant_positions(N, p, roc, rng, SAMPLE)
-        for tau, confidence in SETTINGS:
-            run = sim.stop_point(positions, N, tau, 1 - confidence, step, SAMPLE)
-            stops[(tau, confidence)].append(run)
+        for test, tau, confidence in stops:
+            run = sim.stop_point(positions, N, tau, 1 - confidence, step, SAMPLE, test)
+            stops[(test, tau, confidence)].append(run)
     R = theory.round_half_up(N * p)
     rows = []
-    for (tau, confidence), rs in stops.items():
+    for (test, tau, confidence), rs in stops.items():
         saved = sorted(N - r.screened for r in rs)
         found = sorted(r.found for r in rs)
         need = sim.target_count(R, tau)
         rows.append(
             {
+                "test": test,
                 "records": N,
                 "prevalence": p,
                 "relevant": R,
@@ -84,7 +88,7 @@ def simulate_cell(job: Job) -> list[dict]:
 
 
 def grid(rocs: list[theory.Roc], weights: list[float], runs: int = RUNS) -> list[dict]:
-    """Rows for every setting, prevalence and number of records, in that order."""
+    """Rows for every test, setting, prevalence and number of records, in that order."""
     cells = [(N, p) for p in PREVALENCES for N in RECORDS]
     jobs = [(i, N, p, rocs, weights, runs) for i, (N, p) in enumerate(cells)]
     with ProcessPoolExecutor() as pool:
@@ -92,6 +96,7 @@ def grid(rocs: list[theory.Roc], weights: list[float], runs: int = RUNS) -> list
     return sorted(
         rows,
         key=lambda r: (
+            sim.TESTS.index(r["test"]),
             SETTINGS.index((r["recall_target"], r["confidence"])),
             r["prevalence"],
             r["records"],

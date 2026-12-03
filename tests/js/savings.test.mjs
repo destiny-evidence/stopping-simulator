@@ -8,18 +8,27 @@ import { bySetting, fitTicks, nearest, parseSavings } from "../../web/drivers/sa
 
 const csv = readFileSync(new URL("../../calibration/savings.csv", import.meta.url), "utf8");
 
-test("parseSavings reads every row as numbers", () => {
+test("parseSavings reads the test as text and every other value as a number", () => {
   const rows = parseSavings(csv);
   assert.equal(rows.length, csv.trim().split("\n").length - 1);
-  for (const r of rows) for (const v of Object.values(r)) assert.ok(Number.isFinite(v));
+  for (const { test, ...rest } of rows) {
+    assert.ok(test === "original" || test === "corrected");
+    for (const v of Object.values(rest)) assert.ok(Number.isFinite(v));
+  }
 });
 
-test("bySetting groups one setting by prevalence in order of records", () => {
-  const series = bySetting(parseSavings(csv), 0.95, 0.95);
-  assert.deepEqual([...series.keys()], [0.01, 0.03, 0.1]);
-  for (const rows of series.values()) {
-    assert.ok(rows.every((r) => r.recall_target === 0.95 && r.confidence === 0.95));
-    assert.ok(rows.every((r, i) => i === 0 || r.records > rows[i - 1].records));
+test("bySetting groups one test and setting by prevalence in order of records", () => {
+  const rows = parseSavings(csv);
+  for (const test of ["original", "corrected"]) {
+    const series = bySetting(rows, 0.95, 0.95, test);
+    assert.deepEqual([...series.keys()], [0.01, 0.03, 0.1]);
+    for (const sel of series.values()) {
+      assert.equal(sel.length, 11);
+      assert.ok(
+        sel.every((r) => r.test === test && r.recall_target === 0.95 && r.confidence === 0.95),
+      );
+      assert.ok(sel.every((r, i) => i === 0 || r.records > sel[i - 1].records));
+    }
   }
 });
 

@@ -1,4 +1,5 @@
-"""Figure of the records saved at a 95% recall target and 95% confidence.
+"""Figure of the records saved at a 95% recall target and 95% confidence by buscar's
+original criterion.
 
 `mise run savings:figure` plots `calibration/savings.csv`, written by
 `stopping_sim.savings`, to `figures/savings.svg` and `figures/savings.png`.
@@ -51,11 +52,15 @@ STYLE: dict[RcKeyType, Any] = {
 Series = dict[float, list[dict[str, float]]]
 
 
-def read(path: Path, tau: float = 0.95, confidence: float = 0.95) -> Series:
-    """Rows of one setting by prevalence, ordered by number of records."""
+def read(
+    path: Path, tau: float = 0.95, confidence: float = 0.95, test: str = "original"
+) -> Series:
+    """Rows of one test and setting by prevalence, ordered by number of records."""
     series: Series = {}
     with path.open() as f:
         for row in csv.DictReader(f):
+            if row.pop("test") != test:
+                continue
             r = {k: float(v) for k, v in row.items()}
             if r["recall_target"] == tau and r["confidence"] == confidence:
                 series.setdefault(r["prevalence"], []).append(r)

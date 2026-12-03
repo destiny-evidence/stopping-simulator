@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { irrelevantRunH0 } from "../../js/buscar/src/index.mjs";
+import { irrelevantRunH0, irrelevantRunThreshold } from "../../js/buscar/src/index.mjs";
 import {
   alphaOf,
   curveStart,
@@ -15,6 +15,8 @@ import {
   pText,
   pValue,
   runTest,
+  thresholdSentence,
+  thresholdText,
   urnSentence,
   validate,
   verdictSentence,
@@ -139,4 +141,57 @@ test("pCurve rises with the recall target and ends at 100%", () => {
   assert.equal(c.at(-1)[0], 100);
   for (let i = 1; i < c.length; i++) assert.ok(c[i][1] >= c[i - 1][1]);
   assert.equal(c.find(([t]) => t === 95)[1], runTest(old).p);
+});
+
+test("the corrected test keeps p and lowers the threshold", () => {
+  const original = runTest(old);
+  const corrected = runTest(old, "corrected");
+  assert.equal(corrected.p, original.p);
+  assert.equal(original.threshold, 0.05);
+  assert.equal(corrected.threshold, irrelevantRunThreshold(95, 0.95, 0.95));
+  assert.equal(thresholdText(corrected.threshold), "0.0233");
+  assert.equal(thresholdText(original.threshold), "0.05");
+  // A run whose p lies between the two thresholds stops only under the original test.
+  const between = { ...old, run: 700 };
+  assert.ok(runTest(between).p < 0.05 && runTest(between).p >= corrected.threshold);
+  assert.equal(runTest(between).stop, true);
+  assert.equal(runTest(between, "corrected").stop, false);
+});
+
+test("furtherRecords under the corrected test reaches the corrected threshold", () => {
+  for (const v of [old, { ...old, relevant: 20, run: 0 }, { ...old, N: 50000, conf: 99 }]) {
+    const x = furtherRecords(v, "corrected");
+    const { threshold } = runTest(v, "corrected");
+    const p = (n) => irrelevantRunH0(v.N, v.screened + n, v.relevant, v.run + n, v.tau / 100);
+    assert.ok(p(x) < threshold);
+    assert.ok(p(x - 1) >= threshold);
+    assert.ok(x > furtherRecords(v));
+  }
+});
+
+test("the corrected sentences name the corrected threshold", () => {
+  assert.match(
+    verdictSentence(old, "corrected"),
+    /^Screening should continue\. With p = 0\.564, not below the corrected threshold of 0\.0233/,
+  );
+  assert.match(
+    methodsSentence(old, "corrected"),
+    /a = 0\.0233, which solves a = 0\.05 × \(1 − a\^\(1\/6\)\)/,
+  );
+  assert.match(methodsSentence(old, "corrected"), /for the 6 relevant records missed/);
+  assert.doesNotMatch(methodsSentence(old), /corrected/);
+  assert.match(thresholdSentence(old), /^The corrected threshold 0\.0233 is the value of a/);
+});
+
+test("pCurve gives each target its threshold", () => {
+  const original = pCurve(old, 80);
+  const corrected = pCurve(old, 80, "corrected");
+  assert.ok(original.every(([, , a]) => a === 0.05));
+  corrected.forEach(([t, q, a], i) => {
+    assert.equal(q, original[i][1]);
+    assert.equal(a, irrelevantRunThreshold(95, t / 100, 0.95));
+    if (i > 0) assert.ok(a >= corrected[i - 1][2], `t=${t}`);
+  });
+  // At 100% no relevant record may be missed, so K is 1 and a = alpha / (1 + alpha).
+  assert.ok(Math.abs(corrected.at(-1)[2] - 0.05 / 1.05) < 1e-12);
 });

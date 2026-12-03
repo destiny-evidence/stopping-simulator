@@ -1,9 +1,49 @@
 // Page inputs kept in the URL hash, so a page's state can be shared as a link.
-// Pages use the same names for shared inputs: N (records), tau (target recall, %)
-// and conf (confidence level, %).
+// Pages use the same names for shared inputs: N (records), tau (target recall, %),
+// conf (confidence level, %) and test, the criterion chosen with the picker near the top
+// of each page ("original" or "corrected").
+
+/** Radio buttons of the picker, which sit outside the page's form. */
+function testRadios() {
+  return /** @type {NodeListOf<HTMLInputElement>} */ (
+    document.querySelectorAll('input[type="radio"][name="test"]')
+  );
+}
 
 /**
- * Writes the non-empty inputs of a form to the URL hash.
+ * The criterion chosen with the picker: "original" or "corrected".
+ * @returns {"original" | "corrected"}
+ */
+export function chosenTest() {
+  for (const radio of testRadios()) {
+    if (radio.checked) return radio.value === "corrected" ? "corrected" : "original";
+  }
+  return "original";
+}
+
+/** Shows the elements marked with data-test for the chosen criterion and hides the others. */
+function showTest() {
+  const test = chosenTest();
+  for (const el of document.querySelectorAll("[data-test]")) {
+    /** @type {HTMLElement} */ (el).hidden = el.getAttribute("data-test") !== test;
+  }
+}
+
+/**
+ * Calls `onChange` when the picker changes, after showing the elements for the chosen criterion.
+ * @param {() => void} onChange
+ */
+export function watchTest(onChange) {
+  for (const radio of testRadios()) {
+    radio.addEventListener("change", () => {
+      showTest();
+      onChange();
+    });
+  }
+}
+
+/**
+ * Writes the non-empty inputs of a form and the picker's choice to the URL hash.
  * @param {HTMLFormElement} form
  */
 export function writeHash(form) {
@@ -11,11 +51,13 @@ export function writeHash(form) {
   for (const [name, value] of new FormData(form)) {
     if (typeof value === "string" && value !== "") params.set(name, value);
   }
+  if (testRadios().length) params.set("test", chosenTest());
   history.replaceState(null, "", `#${params}`);
 }
 
 /**
- * Resets a form and fills in the inputs named in the URL hash.
+ * Resets a form and fills in the inputs named in the URL hash, and sets the picker
+ * to the criterion in the hash, or to its default when the hash names none.
  * @param {HTMLFormElement} form
  */
 export function readHash(form) {
@@ -25,9 +67,14 @@ export function readHash(form) {
     const el = form.elements.namedItem(name);
     if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.value = value;
   }
+  const radios = [...testRadios()];
+  const test = params.get("test");
+  const known = radios.some((radio) => radio.value === test);
+  for (const radio of radios) radio.checked = known ? radio.value === test : radio.defaultChecked;
+  showTest();
 }
 
-/** Inputs that carry over between pages through the nav bar. */
+/** Inputs that carry over between pages through the nav bar, with the picker's choice. */
 const SHARED = ["N", "tau", "conf"];
 
 /**
@@ -42,6 +89,7 @@ export function linkPages(form) {
     const el = form.elements.namedItem(name);
     if (el instanceof HTMLInputElement && el.value !== "") params.set(name, el.value);
   }
+  if (testRadios().length) params.set("test", chosenTest());
   const hash = params.size ? `#${params}` : "";
   for (const a of document.querySelectorAll("a[data-page]")) {
     const link = /** @type {HTMLAnchorElement} */ (a);
@@ -52,9 +100,11 @@ export function linkPages(form) {
   }
 }
 
-/** Removes the hash from the URL. */
+/** Removes the form's inputs from the URL hash, keeping the picker's choice when it is not the default. */
 export function clearHash() {
-  history.replaceState(null, "", location.pathname + location.search);
+  const kept = [...testRadios()].some((radio) => radio.checked && !radio.defaultChecked);
+  const hash = kept ? `#${new URLSearchParams({ test: chosenTest() })}` : "";
+  history.replaceState(null, "", location.pathname + location.search + hash);
 }
 
 /**

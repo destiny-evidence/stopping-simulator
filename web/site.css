@@ -3,13 +3,13 @@
   color-scheme: light dark;
   --ink: #191919; --muted: #666; --line: #ddd; --field: #c4cedb; --field-hover: #8d9db3; --ring: rgb(37 125 224 / 0.22); --bg: #fff; --panel: #f6f6f4; --tint: #f0f5fc; --hover: #e3edfa; --on-accent: #fff;
   --accent: #257de0; --curve: #333; --sample: #999; --target: #257de0; --stop: #f47230; --fail: #a51c1c; --grid: #eee; --fail-tint: #fbeaea; --good: #1b7a2f;
-  --good-tint: #e9f5ec; --stop-tint: #fdf0e7; --stop-ink: #b4501c;
+  --good-tint: #e9f5ec; --stop-tint: #fdf0e7; --stop-ink: #b4501c; --corrected: #e0621c;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --ink: #e6e6e3; --muted: #a3a39e; --line: #3a3a37; --field: #3f4a5b; --field-hover: #607089; --ring: rgb(94 162 242 / 0.3); --bg: #151515; --panel: #212120; --tint: #1a2130; --hover: #263247; --on-accent: #0c1626;
     --accent: #5ea2f2; --curve: #d8d8d4; --sample: #8a8a86; --target: #5ea2f2; --stop: #f5894f; --fail: #f07070; --grid: #2a2a28; --fail-tint: #3b2020; --good: #5cc472;
-    --good-tint: #1a2c1f; --stop-tint: #33241a; --stop-ink: #f5894f;
+    --good-tint: #1a2c1f; --stop-tint: #33241a; --stop-ink: #f5894f; --corrected: #ec7838;
   }
 }
 * { box-sizing: border-box; }
@@ -29,7 +29,25 @@ h1 { font-size: 1.4rem; margin: 0 0 0.2rem; }
 h2 { font-size: 1.05rem; margin: 1.6rem 0 0.1rem; }
 h2 + p { margin-top: 0; }
 p.lead { color: var(--muted); margin: 0 0 1.5rem; }
+p.lead:has(+ .picker) { margin-bottom: 1rem; }
 .caveat { color: var(--muted); font-size: 0.85rem; }
+
+.segmented { display: inline-flex; border: 1px solid var(--field); border-radius: 6px; overflow: hidden; }
+.segmented label { position: relative; }
+.segmented input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.segmented span { display: block; padding: 0.4rem 0.8rem; font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.segmented label + label span { border-left: 1px solid var(--field); }
+.segmented label:hover input:not(:checked) + span { background: var(--hover); }
+.segmented input:checked + span { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.segmented input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -3px; }
+
+/* The choice between the original and the corrected criterion, near the top of each page. */
+.picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin: 0 0 1.5rem; }
+.picker .group { margin: 0; }
+/* Both notes share one grid cell, so the picker keeps its height when the choice changes. */
+.picker .notes { display: grid; flex: 1 1 24rem; }
+.picker .notes > .caveat { grid-area: 1 / 1; margin: 0; }
+.picker .notes > [hidden] { display: block; visibility: hidden; }
 
 .layout { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 2.5rem; align-items: start; }
 .inputs { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; background: var(--tint); border-radius: 8px; padding: 0.4rem 1rem 1rem; }

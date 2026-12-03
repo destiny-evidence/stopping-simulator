@@ -33,14 +33,23 @@ They share the stylesheet `web/site.css`, with colour tokens for light and dark 
 `web/chart.mjs` holds helpers for charts drawn at the width of their container,
 and `web/fields.mjs` adds − and + buttons to the number inputs.
 The check page uses all three modules.
-The plan page uses `fields.mjs` and the nav links of `state.mjs`,
-and has its own code for the hash and its charts.
+The plan page uses `fields.mjs` and `state.mjs`, and has its own code for its charts.
 The drivers page uses `state.mjs` and `chart.mjs`.
+
+Each of the three pages has a picker near the top that chooses the criterion, original or corrected.
+The original criterion is the run test at a threshold of 1 − the confidence level on the check page,
+and the lowest p over every window of the most recently screened records, as buscarpy computes it, on the other two pages.
+The corrected criterion tests the run of irrelevant records since the last relevant one
+at the threshold of `irrelevantRunThreshold` in the buscar package.
+`state.mjs` keeps the choice in the URL hash as `test` (`original` or `corrected`),
+carries it to the other pages through the nav bar,
+and shows the elements marked `data-test` for the chosen criterion.
 
 `web/check/index.html` tests whether a review can stop screening now.
 It replaces the buscar web calculator at https://mcallaghan.github.io/buscar-app/
 and computes the same test, on the run of irrelevant records since the last relevant one,
-with `irrelevantRunH0` from the buscar package.
+with `irrelevantRunH0` from the buscar package,
+at the threshold 1 − the confidence level or at the corrected threshold.
 It reports p for the recall target set before screening,
 the number of further irrelevant records that would bring p below the threshold,
 a sentence for the methods section of a review,
@@ -49,7 +58,7 @@ Its logic is in `web/check/check.mjs`, tested by `tests/js/check.test.mjs`.
 
 `web/plan/index.html` is the plan page.
 It estimates how many records a review screens before the buscar stopping criterion fires,
-given the number of records, prevalence, ranking quality, target recall and confidence level.
+given the number of records, prevalence, ranking quality, target recall, confidence level and criterion.
 A review can screen a random sample of records first.
 The model ranks the records left after the sample with the same ROC curve,
 and the criterion is applied to the whole screened sequence from the end of the sample onwards.
@@ -64,7 +73,9 @@ which mirror `src/stopping_sim/theory.py` and `src/stopping_sim/sim.py`.
 `web/drivers/index.html` is the drivers page, titled "What drives work savings?".
 It draws `calibration/savings.csv`, written by `mise run savings`, through the link `web/drivers/savings.csv`,
 with one panel per prevalence for the share and the number of records saved,
-and buttons for the three simulated stopping rules, 90% / 90%, 95% / 95% and 99% / 99%.
+and buttons for the three simulated stopping rules, 90% / 90%, 95% / 95% and 99% / 99%,
+under the criterion chosen with the picker.
+With the corrected criterion chosen, the original is drawn faded behind it for comparison.
 It reads the number of records, target recall and confidence level from the URL hash,
 marks the number of records with a dashed line,
 and selects the stopping rule that matches the target recall and confidence level, if one was simulated.
@@ -80,6 +91,8 @@ Its functions `calculateH0`, `recallFrontier` and `retrospectiveH0` follow busca
 and `irrelevantRunH0` computes the test of the buscar web calculator
 from the counts of records screened, relevant records found
 and irrelevant records since the last relevant one.
+`irrelevantRunThreshold` gives the threshold of the corrected run test,
+which keeps the chance of stopping below the target over all the runs of a screening within 1 − the confidence level.
 The calculator pages import the package through `web/buscar`, a link to `js/buscar/src`,
 and the Pages workflow publishes the linked files.
 The package is marked private, so npm refuses to publish it.
@@ -137,13 +150,16 @@ and 1%, 3% or 10% relevant records.
 Each review screens a random sample of 500 records first
 and ranks the rest with a ranking drawn from `calibration/reviews.json` with its weight,
 so the results also vary with ranking quality as it varied in the evaluation.
-The same reviews are stopped with the buscar criterion at recall targets and confidence levels of 90% / 90%, 95% / 95% and 99% / 99%.
+The same reviews are stopped with the original and the corrected criterion
+at recall targets and confidence levels of 90% / 90%, 95% / 95% and 99% / 99%.
 The records saved are the records left unscreened, with the random sample counted as screened.
 The task writes the 5th, 50th and 95th percentiles of the records saved, as a number and as a share of all records,
 the 5th and 50th percentiles of the recall at the stopping point,
-and the share of reviews that stopped below the target to `calibration/savings.csv`.
+and the share of reviews that stopped below the target to `calibration/savings.csv`,
+with the criterion in its `test` column.
 `mise run savings:figure` plots the median and the 5th–95th percentile range of the records saved
-at a 95% recall target and 95% confidence to `figures/savings.svg` and `figures/savings.png`.
+at a 95% recall target and 95% confidence under the original criterion
+to `figures/savings.svg` and `figures/savings.png`.
 The drivers page draws the same results for each of the three stopping rules.
 
 Repke, T., Tinsdeall, F., Danilenko, D., Graziosi, S., Müller-Hansen, F., Schmidt, L., Thomas, J. and van Valkenhoef, G. (2026).

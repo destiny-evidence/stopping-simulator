@@ -1,6 +1,12 @@
-// Monte Carlo simulation of prioritised screening stopped with the buscar criterion.
+// Monte Carlo simulation of prioritised screening stopped with the buscar criterion
+// or its corrected test.
 // Mirrors src/stopping_sim/sim.py; random streams differ between the two.
 import { hypergeomLogcdf } from "../buscar/hypergeom.mjs";
+import { irrelevantRunThreshold } from "../buscar/index.mjs";
+
+// Tests that stop a simulated review: buscar's criterion as buscarpy computes it,
+// and the corrected test on the run of irrelevant records.
+export const TESTS = ["original", "corrected"];
 
 // Seeded uniform generator on [0, 1) (sfc32 seeded by splitmix32).
 export function makeRng(seed) {
@@ -173,18 +179,42 @@ export function minLogP(positions, n, N, tau, stopBelow = -Infinity) {
   return best;
 }
 
+// log p of the test on the run of irrelevant records after the first n records,
+// as irrelevantRunH0 in the buscar package.
+export function runLogP(positions, n, N, tau) {
+  const r = countBelow(positions, n);
+  const s = r ? positions[r - 1] + 1 : 0;
+  const u = n - s;
+  if (u < 1) return 0;
+  const K = Math.floor(r / tau + 1) - r;
+  const M = N - s;
+  if (K > M) return -Infinity;
+  return hypergeomLogcdf(0, M, K, u);
+}
+
+// Whether the test rejects the null hypothesis after the first n records: "original" when
+// minLogP is below log alpha, "corrected" when runLogP is below the log of irrelevantRunThreshold.
+export function rejects(positions, n, N, tau, alpha, test) {
+  if (test === "corrected") {
+    const r = countBelow(positions, n);
+    return runLogP(positions, n, N, tau) < Math.log(irrelevantRunThreshold(r, tau, 1 - alpha));
+  }
+  if (test !== "original") throw new RangeError(`unknown test ${test}`);
+  const logAlpha = Math.log(alpha);
+  return minLogP(positions, n, N, tau, logAlpha) < logAlpha;
+}
+
 export const defaultStep = (N) => Math.max(1, Math.ceil(N / 500));
 
-// Records screened and relevant records found when the criterion first rejects,
-// and records screened when the target recall was reached. The criterion is
+// Records screened and relevant records found when the test, one of TESTS, first rejects,
+// and records screened when the target recall was reached. The test is
 // applied after the first `sample` records, then after every `step` records.
-export function stopPoint(positions, N, tau, alpha, step, sample = 0) {
+export function stopPoint(positions, N, tau, alpha, step, sample = 0, test = "original") {
   const need = targetCount(positions.length, tau);
   const target = need > 0 ? positions[need - 1] + 1 : 0;
-  const logAlpha = Math.log(alpha);
   for (let n = sample || step; ; n += step) {
     if (n > N) n = N;
-    if (minLogP(positions, n, N, tau, logAlpha) < logAlpha) {
+    if (rejects(positions, n, N, tau, alpha, test)) {
       return { screened: n, found: countBelow(positions, n), target };
     }
     if (n === N) return { screened: N, found: positions.length, target };

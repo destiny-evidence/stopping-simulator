@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import cache
 from statistics import NormalDist
 from typing import Protocol
 
@@ -213,15 +214,51 @@ def hypergeom_logcdf(k: int, M: int, K: int, n: int) -> float:
     return math.log1p(-min(1.0, math.exp(log_t) * total))
 
 
+@cache
+def _level_split(K: int, alpha: float) -> float:
+    """Threshold a with a = alpha (1 - a^(1/K)), found by bisection on (0, alpha)."""
+    lo, hi = 0.0, alpha
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if mid < alpha * (1 - mid ** (1 / K)):
+            lo = mid
+        else:
+            hi = mid
+    return lo
+
+
+def run_threshold(relevant: int, tau: float, confidence: float) -> float:
+    """Threshold of the corrected test on the run of irrelevant records.
+
+    The run is tested at a, where a = alpha (1 - a^(1/K)), alpha is 1 - confidence
+    and K is the number of relevant records missed under the null hypothesis
+    after finding `relevant`. The chances that the runs of a screening stop below
+    the target then sum to at most alpha, whenever each record screened is at least
+    as likely to be relevant as the records left on average.
+    Mirrors `irrelevantRunThreshold` in `js/buscar`.
+    """
+    K = math.floor(relevant / tau + 1 - relevant)
+    return _level_split(K, 1 - confidence)
+
+
 def plugin_stop(
-    N: int, p: float, roc: Roc, tau: float, alpha: float, sample: int = 0
+    N: int,
+    p: float,
+    roc: Roc,
+    tau: float,
+    alpha: float,
+    sample: int = 0,
+    test: str = "original",
 ) -> tuple[Estimate, int]:
     """First grid depth at which buscar's test rejects on the expected recall curve.
 
     The first `sample` records are a random sample, with recall growing linearly,
     and the criterion is applied from the end of the sample onwards.
-    Each window [d_i, d_j] is tested as a sample from the urn of the window plus
-    the unscreened records, as in `buscarpy.calculate_h0`.
+    With `test` "original", each window [d_i, d_j] is tested as a sample from the
+    urn of the window plus the unscreened records, as in `buscarpy.calculate_h0`.
+    With "corrected", only the window from the first grid point with the relevant
+    records found at d_j, the run of irrelevant records, is tested,
+    at the threshold of `run_threshold`.
     Returns the estimate and its grid index (-1 if the test never rejects).
     """
     R = N * p
@@ -233,6 +270,10 @@ def plugin_stop(
         sample + (N - sample) * (p * roc.tpr(f) + (1 - p) * f) for f in fs
     ]
     r = [round_half_up(R * gi) for gi in g]
+    if test == "corrected":
+        return _plugin_run_stop(N, tau, alpha, g, d, r, max(1, len(head)))
+    if test != "original":
+        raise ValueError(f"unknown test {test!r}")
     log_alpha = math.log(alpha)
     for j in range(max(1, len(head)), len(g)):
         r_seen = r[j]
@@ -249,4 +290,31 @@ def plugin_stop(
                 continue
             if hypergeom_logcdf(k, M, K, n) < log_alpha:
                 return Estimate(d[j] / N, g[j]), j
+    return Estimate(1.0, 1.0), -1
+
+
+def _plugin_run_stop(
+    N: int,
+    tau: float,
+    alpha: float,
+    g: list[float],
+    d: list[float],
+    r: list[int],
+    first: int,
+) -> tuple[Estimate, int]:
+    """`plugin_stop` for the corrected test, tested from grid index `first`."""
+    start = 0
+    for j in range(1, len(g)):
+        if r[j] != r[j - 1]:
+            start = j
+        if j < first:
+            continue
+        n = round_half_up(d[j] - d[start])
+        if n < 1:
+            continue
+        M = round_half_up(N - d[start])
+        K = math.floor(r[j] / tau + 1) - r[j]
+        log_a = math.log(run_threshold(r[j], tau, 1 - alpha))
+        if K > M or hypergeom_logcdf(0, M, K, n) < log_a:
+            return Estimate(d[j] / N, g[j]), j
     return Estimate(1.0, 1.0), -1

@@ -10,7 +10,17 @@ import math
 import random
 from dataclasses import dataclass
 
-from stopping_sim.theory import Mixture, Roc, hypergeom_logcdf, round_half_up
+from stopping_sim.theory import (
+    Mixture,
+    Roc,
+    hypergeom_logcdf,
+    round_half_up,
+    run_threshold,
+)
+
+# Tests that stop a simulated review: buscar's criterion as buscarpy computes it,
+# and the corrected test on the run of irrelevant records.
+TESTS = ("original", "corrected")
 
 
 def sample_relevant_positions(
@@ -114,6 +124,42 @@ def min_log_p(
     return best
 
 
+def run_log_p(positions: list[int], n: int, N: int, tau: float) -> float:
+    """log p of the test on the run of irrelevant records after the first n records.
+
+    Mirrors `irrelevantRunH0` in `js/buscar`.
+    """
+    r = bisect.bisect_left(positions, n)
+    s = positions[r - 1] + 1 if r else 0
+    u = n - s
+    if u < 1:
+        return 0.0
+    K = math.floor(r / tau + 1) - r
+    M = N - s
+    if K > M:
+        return -math.inf
+    return hypergeom_logcdf(0, M, K, u)
+
+
+def rejects(
+    positions: list[int], n: int, N: int, tau: float, alpha: float, test: str
+) -> bool:
+    """Whether the test rejects the null hypothesis after the first n records.
+
+    "original" is `min_log_p` below log(alpha); "corrected" is `run_log_p` below
+    the log of `theory.run_threshold`.
+    """
+    if test == "corrected":
+        r = bisect.bisect_left(positions, n)
+        return run_log_p(positions, n, N, tau) < math.log(
+            run_threshold(r, tau, 1 - alpha)
+        )
+    if test != "original":
+        raise ValueError(f"unknown test {test!r}")
+    log_alpha = math.log(alpha)
+    return min_log_p(positions, n, N, tau, log_alpha) < log_alpha
+
+
 def default_step(N: int) -> int:
     """Records screened between applications of the criterion."""
     return max(1, math.ceil(N / 500))
@@ -130,19 +176,24 @@ class Run:
 
 
 def stop_point(
-    positions: list[int], N: int, tau: float, alpha: float, step: int, sample: int = 0
+    positions: list[int],
+    N: int,
+    tau: float,
+    alpha: float,
+    step: int,
+    sample: int = 0,
+    test: str = "original",
 ) -> Run:
-    """Outcome of screening until the criterion first rejects.
+    """Outcome of screening until the test first rejects.
 
-    The criterion is applied after the first `sample` records, after every `step`
-    records from there, and after the last record.
+    The test, one of TESTS, is applied after the first `sample` records,
+    after every `step` records from there, and after the last record.
     """
     need = target_count(len(positions), tau)
     target = positions[need - 1] + 1 if need > 0 else 0
-    log_alpha = math.log(alpha)
     checks = list(range(sample or step, N, step)) + [N]
     for n in checks:
-        if min_log_p(positions, n, N, tau, log_alpha) < log_alpha:
+        if rejects(positions, n, N, tau, alpha, test):
             return Run(n, bisect.bisect_left(positions, n), target)
     return Run(N, len(positions), target)
 

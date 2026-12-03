@@ -42,6 +42,23 @@
   From the counts of records screened so far, it tests the null hypothesis that recall is below the target,
   using the run of irrelevant records screened since the last relevant one.
 </p>
+<div class="picker">
+  <span class="group" id="test-label">Criterion</span>
+  <div class="segmented" role="radiogroup" aria-labelledby="test-label">
+    <label><input type="radio" name="test" value="original" checked><span>Original</span></label>
+    <label><input type="radio" name="test" value="corrected"><span>Corrected</span></label>
+  </div>
+  <div class="notes">
+    <p class="caveat" data-test="original">
+      The original criterion tests the run at a threshold of 1 − the confidence level,
+      as the earlier buscar calculator does.
+    </p>
+    <p class="caveat" data-test="corrected" hidden>
+      The corrected criterion lowers the threshold as the number of relevant records missed under the null hypothesis grows,
+      so that the chance of stopping below the target, summed over every run of a screening, stays within 1 − the confidence level.
+    </p>
+  </div>
+</div>
 
 <div class="layout">
 <form id="params" class="inputs" novalidate>
@@ -127,6 +144,7 @@
   <p class="caption" id="curve-caption">
     Each dot gives p for a target recall with the same counts.
     A higher target allows fewer missed relevant records under the null hypothesis, and so gives a higher p.
+    <span data-test="corrected" hidden>For the same reason, the corrected threshold rises with the target.</span>
     The test applies to the target recall set before screening, marked in blue.
   </p>
   <div class="legend" id="curve-legend"></div>
@@ -136,7 +154,7 @@
 
 <details class="card">
   <summary>
-    <span>Assumptions of the test<small>Random sampling, rankings close to random, and the full criterion in buscarpy and buscarR</small></span>
+    <span>Assumptions of the test<small>Random sampling, rankings close to random, the corrected threshold, and the full criterion in buscarpy and buscarR</small></span>
     <svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
   </summary>
   <div class="card-body">
@@ -146,10 +164,21 @@
     A ranking that places relevant records first leaves fewer of them among the unscreened records than random order would,
     so where the model ranks clearly better than random at the end of screening,
     the test tends to stop later than it needs to.
-    Where the lowest-ranked records are close to random,
+    With the original threshold, where the lowest-ranked records are close to random,
     for example records without abstracts or from a subtopic the model has not learned,
     the test can stop too early, and more so in large reviews and when it is applied repeatedly.
     <a id="plan-link" href="../plan/">The stopping simulations include such a scenario.</a>
+  </p>
+  <p class="caveat">
+    Each relevant record found starts a new run of irrelevant records, and each run is a further chance to stop below the target.
+    The corrected threshold takes these chances into account:
+    over a whole screening, the chance of stopping below the target is at most 1 − the confidence level,
+    provided that each record screened is at least as likely to be relevant as the records left on average.
+    Random order meets this condition,
+    and so does any ranking under which the chance of relevance does not rise further down the order.
+    A ranking that places a group of relevant records below irrelevant ones at the end does not meet it.
+    The corrected threshold is lower than 1 − the confidence level,
+    so the corrected test needs a longer run of irrelevant records before it stops.
   </p>
   <p class="caveat">
     This page tests only the run of irrelevant records since the last relevant one.
@@ -162,7 +191,7 @@
     at target recalls from 80% to 95%.
     The Python package <a href="https://buscarpy.readthedocs.io/en/latest/">buscarpy</a>
     and the R package <a href="https://mcallaghan.github.io/buscarR/">buscarR</a>
-    compute it from the sequence of your screening decisions.
+    compute it from the sequence of your screening decisions, at the original threshold.
   </p>
   <p class="caveat">
     Repke, T., Tinsdeall, F., Danilenko, D., Graziosi, S., Müller-Hansen, F., Schmidt, L., Thomas, J. and van Valkenhoef, G. (2026).
@@ -179,7 +208,7 @@
 <script type="module">
 import { addSteppers } from "../fields.mjs";
 import { linear, niceStep, onWidthChange, textWidth, ticks, track, widthOf } from "../chart.mjs";
-import { clearHash, copyButton, linkPages, readHash, writeHash } from "../state.mjs";
+import { chosenTest, clearHash, copyButton, linkPages, readHash, watchTest, writeHash } from "../state.mjs";
 import {
   CITATION,
   FIELDS,
@@ -193,6 +222,8 @@ import {
   pValue,
   parse,
   runTest,
+  thresholdSentence,
+  thresholdText,
   urnSentence,
   validate,
   verdictSentence,
@@ -249,31 +280,35 @@ function render(v) {
   }
   document.getElementById("methods").hidden = false;
   document.getElementById("curve-figure").hidden = false;
-  const { p, alpha, stop } = runTest(v);
+  const test = chosenTest();
+  const corrected = test === "corrected";
+  const { p, threshold, stop } = runTest(v, test);
   summary.className = `summary ${stop ? "stop" : "keep"}`;
   text("p-label", `p at ${fmt(v.tau)}% target recall`);
   text("p-value", pValue(p));
-  text("p-sub", `Threshold ${fmt(alpha)}, for a ${fmt(v.conf)}% confidence level`);
+  text("p-sub", `${corrected ? "Corrected threshold" : "Threshold"} ${thresholdText(threshold)}, ` +
+    `for a ${fmt(v.conf)}% confidence level`);
   const left = v.N - v.screened;
   if (stop) {
     text("next-label", "Records left unscreened");
     text("next-value", fmt(left));
     text("next-sub", `${fmt(Math.round(100 * left / v.N))}% of ${fmt(v.N)} records`);
   } else {
-    const more = furtherRecords(v);
+    const more = furtherRecords(v, test);
     text("next-label", "Irrelevant records still needed");
     text("next-value", fmt(more));
-    text("next-sub", `consecutively, for p to fall below ${fmt(alpha)}` +
+    text("next-sub", `consecutively, for p to fall below ${thresholdText(threshold)}` +
       (more === left ? ", which means screening every record" : ""));
   }
-  setVerdict(stop ? "ok" : "keep", stop ? "tick" : "arrow", verdictSentence(v));
-  text("urn", urnSentence(v));
-  text("methods-text", methodsSentence(v));
+  setVerdict(stop ? "ok" : "keep", stop ? "tick" : "arrow", verdictSentence(v, test));
+  text("urn", corrected ? `${urnSentence(v)} ${thresholdSentence(v)}` : urnSentence(v));
+  text("methods-text", methodsSentence(v, test));
   drawn = v;
   drawCurve();
 }
 
-// p against recall target, with the target marked and a dashed line at the threshold.
+// p against recall target, with the target marked and a dashed line at the threshold,
+// which for the corrected criterion rises with the target in steps.
 function drawCurve() {
   const svg = document.getElementById("curve");
   const readout = document.getElementById("curve-readout");
@@ -284,38 +319,42 @@ function drawCurve() {
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("height", H);
   const v = drawn;
-  const { p, alpha } = runTest(v);
+  const test = chosenTest();
+  const corrected = test === "corrected";
+  const { p, alpha } = runTest(v, test);
   const from = curveStart(v.tau);
-  const curve = pCurve(v, from);
+  const curve = pCurve(v, from, test);
   const x = linear(from, 100, m.l, W - m.r);
   const y = linear(0, 1, H - m.b, m.t);
   const xTicks = ticks(from, 100, niceStep(100 - from, W < 480 ? 4 : 8, 1));
   const yTicks = [0, 0.25, 0.5, 0.75, 1];
   const points = curve.map(([t, q]) => `${x(t).toFixed(1)},${y(q).toFixed(1)}`).join(" ");
+  const limit = curve.map(([t, , a]) => `${x(t).toFixed(1)},${y(a).toFixed(1)}`).join(" ");
   // One dot per whole-percent target, green where p is below the threshold and orange where it is not.
   const whole = curve.filter(([t]) => Number.isInteger(t) && t !== v.tau);
   const r = Math.min(4.5, Math.max(2, (x(from + 1) - x(from)) * 0.35));
-  const dots = whole.map(([t, q]) =>
-    `<circle cx="${x(t).toFixed(1)}" cy="${y(q).toFixed(1)}" r="${r.toFixed(1)}" fill="var(--${q < alpha ? "good" : "stop"})" opacity="0.9"/>`).join("");
+  const dots = whole.map(([t, q, a]) =>
+    `<circle cx="${x(t).toFixed(1)}" cy="${y(q).toFixed(1)}" r="${r.toFixed(1)}" fill="var(--${q < a ? "good" : "stop"})" opacity="0.9"/>`).join("");
   const label = pText(p);
   // The curve rises to the right, so the label sits above it on the left of the point when it fits.
   const labelRight = x(v.tau) - 9 - textWidth(label) < m.l;
   const labelY = Math.max(m.t + 10, Math.min(y(p) - 8, H - m.b - 6));
-  const threshold = `threshold ${fmt(alpha)}`;
+  const threshold = corrected ? "corrected threshold" : `threshold ${fmt(alpha)}`;
   // The threshold label sits above its line at the right end, or the left end,
   // where the curve does not pass through it.
-  const clear = (x0, x1) => curve.every(([t, q]) => x(t) < x0 || x(t) > x1 || q < alpha || y(q) < y(alpha) - 16);
+  const clear = (x0, x1) => curve.every(([t, q, a]) => x(t) < x0 || x(t) > x1 || q < a || y(q) < y(a) - 16);
   const tw = textWidth(threshold);
   const thresholdRight = clear(W - m.r - 6 - tw, W - m.r) || !clear(m.l, m.l + 6 + tw);
+  const thresholdY = y(curve[thresholdRight ? curve.length - 1 : 0][2]) - 5;
 
   svg.innerHTML =
     yTicks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/>` +
       `<text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("") +
     xTicks.map((t) => `<line x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--grid)"/>` +
       `<text x="${x(t)}" y="${H - m.b + 16}" text-anchor="${t === 100 ? "end" : "middle"}">${t}%</text>`).join("") +
-    `<rect x="${m.l}" y="${y(alpha)}" width="${W - m.r - m.l}" height="${y(0) - y(alpha)}" fill="var(--good)" opacity="0.1"/>` +
-    `<line x1="${m.l}" x2="${W - m.r}" y1="${y(alpha)}" y2="${y(alpha)}" stroke="var(--good)" stroke-dasharray="4 4"/>` +
-    `<text class="halo" x="${thresholdRight ? W - m.r - 6 : m.l + 6}" y="${y(alpha) - 5}" text-anchor="${thresholdRight ? "end" : "start"}">${threshold}</text>` +
+    `<polygon points="${x(from)},${y(0)} ${limit} ${x(100)},${y(0)}" fill="var(--good)" opacity="0.1"/>` +
+    `<polyline points="${limit}" fill="none" stroke="var(--good)" stroke-dasharray="4 4"/>` +
+    `<text class="halo" x="${thresholdRight ? W - m.r - 6 : m.l + 6}" y="${thresholdY}" text-anchor="${thresholdRight ? "end" : "start"}">${threshold}</text>` +
     `<polyline points="${points}" fill="none" stroke="var(--field)" stroke-width="1.25" stroke-linejoin="round"/>` +
     `<line x1="${x(v.tau)}" x2="${x(v.tau)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--accent)" stroke-width="1.5" opacity="0.6"/>` +
     dots +
@@ -331,9 +370,10 @@ function drawCurve() {
     span.append(Object.assign(document.createElement("i"), { className: `sw ${swatch}` }), text);
     return span;
   };
+  const limitText = corrected ? "the corrected threshold" : fmt(alpha);
   document.getElementById("curve-legend").replaceChildren(
-    item("below", `p below ${fmt(alpha)}`),
-    item("above", `p not below ${fmt(alpha)}`),
+    item("below", `p below ${limitText}`),
+    item("above", `p not below ${limitText}`),
     item("target", `target recall ${fmt(v.tau)}%`),
   );
 
@@ -349,7 +389,7 @@ function drawCurve() {
     const t = Math.round(10 * (from + (px - m.l) / (W - m.l - m.r) * (100 - from))) / 10;
     const point = curve.find(([c]) => c === t);
     if (!point) return hide();
-    const [, q] = point;
+    const [, q, a] = point;
     cross.setAttribute("x1", x(t));
     cross.setAttribute("x2", x(t));
     dot.setAttribute("cx", x(t));
@@ -357,8 +397,9 @@ function drawCurve() {
     cross.setAttribute("visibility", "visible");
     dot.setAttribute("visibility", "visible");
     const missed = missedUnderH0(v.relevant, t / 100);
-    readout.textContent = `Target recall ${fmt(t)}%: ${pText(q)}, with at least ` +
-      `${fmt(missed)} relevant record${missed === 1 ? "" : "s"} missed under the null hypothesis.`;
+    readout.textContent = `Target recall ${fmt(t)}%: ${pText(q)}` +
+      (corrected ? `, against a corrected threshold of ${thresholdText(a)}` : "") +
+      `, with at least ${fmt(missed)} relevant record${missed === 1 ? "" : "s"} missed under the null hypothesis.`;
   }, hide);
 }
 
@@ -372,6 +413,7 @@ function linkPlan(v) {
   if (v && !Number.isNaN(v.conf)) params.set("conf", String(v.conf));
   params.set("hardShare", "20");
   params.set("hardAuc", "0.3");
+  params.set("test", chosenTest());
   document.getElementById("plan-link").href = `../plan/#${params}`;
 }
 
@@ -404,6 +446,10 @@ form.addEventListener("input", () => {
 });
 window.addEventListener("hashchange", () => {
   readHash(form);
+  update();
+});
+watchTest(() => {
+  writeHash(form);
   update();
 });
 addSteppers(form);

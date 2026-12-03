@@ -198,3 +198,47 @@ export function irrelevantRunH0(N, screened, relevant, run, recallTarget = 0.95)
   if (kHat > population) return 0;
   return Math.exp(hypergeomLogcdf(0, population, kHat, run));
 }
+
+/**
+ * Threshold a with a = alpha (1 - a^(1/K)), for alpha in (0, 1) and K >= 1.
+ * a is the root of an increasing function of a on (0, alpha), found by bisection.
+ *
+ * @param {number} K
+ * @param {number} alpha
+ * @returns {number}
+ */
+function levelSplit(K, alpha) {
+  let lo = 0;
+  let hi = alpha;
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    if (mid < alpha * (1 - mid ** (1 / K))) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/**
+ * Threshold for `irrelevantRunH0` under the corrected test.
+ *
+ * The corrected test stops when `irrelevantRunH0` is below a, where
+ * a = alpha (1 - a^(1/K)), alpha is 1 - `confidenceLevel` and K is the number of
+ * relevant records missed under h0. Each relevant record found starts a new run,
+ * and the chances that the runs stop below the recall target sum to at most alpha,
+ * whenever each record screened is at least as likely to be relevant as the
+ * records left on average.
+ *
+ * @param {number} relevant Number of relevant records found so far.
+ * @param {number} [recallTarget=0.95] Share of relevant records to be found.
+ * @param {number} [confidenceLevel=0.95] Confidence level of the test.
+ * @returns {number}
+ */
+export function irrelevantRunThreshold(relevant, recallTarget = 0.95, confidenceLevel = 0.95) {
+  checkRecallTarget(recallTarget);
+  checkCount("relevant", relevant, 0, Number.MAX_SAFE_INTEGER);
+  if (!(confidenceLevel > 0 && confidenceLevel < 1)) {
+    throw new RangeError(`confidenceLevel must be in (0, 1); got ${confidenceLevel}`);
+  }
+  const kHat = Math.floor(relevant / recallTarget + 1 - relevant);
+  return levelSplit(kHat, 1 - confidenceLevel);
+}

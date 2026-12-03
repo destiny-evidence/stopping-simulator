@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { calculateH0, irrelevantRunH0, recallFrontier, retrospectiveH0 } from "../src/index.mjs";
+import {
+  calculateH0,
+  irrelevantRunH0,
+  irrelevantRunThreshold,
+  recallFrontier,
+  retrospectiveH0,
+} from "../src/index.mjs";
 
 const fixtures = JSON.parse(readFileSync(new URL("./conformance.json", import.meta.url), "utf8"));
 
@@ -79,6 +85,29 @@ test("irrelevantRunH0 is the run's term of calculateH0", () => {
   assert.equal(irrelevantRunH0(500, 100, 10, 0), 1);
 });
 
+test("irrelevantRunThreshold solves a = alpha (1 - a^(1/K))", () => {
+  for (const conf of [0.9, 0.95, 0.99]) {
+    const alpha = 1 - conf;
+    for (const relevant of [0, 1, 19, 50, 100, 1000, 20000]) {
+      for (const t of [0.8, 0.95, 0.99]) {
+        const K = Math.floor(relevant / t + 1 - relevant);
+        const a = irrelevantRunThreshold(relevant, t, conf);
+        assert.ok(a > 0 && a < alpha, `relevant=${relevant} target=${t} conf=${conf}`);
+        close(a, alpha * (1 - a ** (1 / K)), `relevant=${relevant} target=${t} conf=${conf}`);
+      }
+    }
+    // One record missed under h0: a = alpha (1 - a).
+    close(irrelevantRunThreshold(0, 0.95, conf), alpha / (1 + alpha), `conf=${conf}`);
+  }
+  // The threshold falls as more records are missed under h0.
+  const a = [0, 50, 100, 200, 1000].map((r) => irrelevantRunThreshold(r));
+  assert.ok(a.every((x, i) => i === 0 || x < a[i - 1]));
+  assert.deepEqual(
+    a.map((x) => Number(x.toFixed(4))),
+    [0.0476, 0.0338, 0.0233, 0.0157, 0.0048],
+  );
+});
+
 test("labels may be booleans or a typed array", () => {
   const labels = [1, 0, 1, 0, 0, 0, 0, 0];
   const p = calculateH0(labels, 40);
@@ -96,4 +125,7 @@ test("invalid arguments throw", () => {
   assert.throws(() => retrospectiveH0([1, 0], 10, 0.95, 1, 0), RangeError);
   assert.throws(() => irrelevantRunH0(100, 50, 10, 41), RangeError);
   assert.throws(() => irrelevantRunH0(100, 101, 10, 5), RangeError);
+  assert.throws(() => irrelevantRunThreshold(-1), RangeError);
+  assert.throws(() => irrelevantRunThreshold(10, 0), RangeError);
+  assert.throws(() => irrelevantRunThreshold(10, 0.95, 1), RangeError);
 });

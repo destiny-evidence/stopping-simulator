@@ -21,27 +21,10 @@ from pathlib import Path
 
 from stopping_sim import sim
 from stopping_sim.calibrate import Ranking, load, write_csv
-from stopping_sim.theory import hypergeom_logcdf
+from stopping_sim.sim import run_log_p
 
 TAUS = [0.8, 0.9, 0.95, 0.99]
 ALPHA = 0.05
-
-
-def run_log_p(positions: list[int], n: int, N: int, tau: float) -> float:
-    """log p of the irrelevant-run test after screening the first n records.
-
-    Mirrors `irrelevantRunH0` in `js/buscar`.
-    """
-    r = bisect.bisect_left(positions, n)
-    s = positions[r - 1] + 1 if r else 0
-    u = n - s
-    if u < 1:
-        return 0.0
-    K = math.floor(r / tau + 1) - r
-    M = N - s
-    if K > M:
-        return -math.inf
-    return hypergeom_logcdf(0, M, K, u)
 
 
 def run_stop_point(
