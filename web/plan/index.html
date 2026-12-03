@@ -88,7 +88,7 @@
       <option value="buscar" selected>buscar: all windows (buscarpy, buscarR)</option>
       <option value="run">Irrelevant run (earlier web calculator)</option>
       <optgroup label="Candidate corrections (experimental)">
-        <option value="calibrated">Irrelevant run, threshold calibrated on random orders</option>
+        <option value="geometric">Irrelevant run, level split by distance from the target</option>
         <option value="grid">Fixed window starts, Bonferroni</option>
         <option value="trigger">Trigger, then the window from the trigger</option>
         <option value="spent">Trigger, then irrelevant runs with the level split</option>
@@ -291,11 +291,15 @@ const ruleNotes = {
     "The test of the earlier buscar web calculator. " +
     "It tests only the run of irrelevant records screened since the last relevant one, " +
     "so it stops no earlier than the full criterion.",
-  calibrated: () =>
-    "Tests the run of irrelevant records since the last relevant one at a lowered threshold, " +
-    "set so that the chance of stopping below the target recall on a random order equals 1 − the confidence level. " +
-    "The threshold comes from a union approximation over the runs after each relevant record, tested after every record, " +
-    "at the smallest number of relevant records that puts recall below the target. " + experimental,
+  geometric: () =>
+    "Tests the run of irrelevant records since the last relevant one at a lowered threshold a, " +
+    "where a = (1 − the confidence level)(1 − a^(1/K)) and K is the number of relevant records " +
+    "missing under the null hypothesis. " +
+    "A run one relevant record short of the target stops below it with a chance of at most a, " +
+    "and each relevant record further below multiplies that chance by a^(1/K), " +
+    "so the chances over all runs sum to at most 1 − the confidence level " +
+    "when each record is at least as likely to be relevant as the records left on average. " +
+    experimental,
   grid: (P) =>
     `Tests the windows that start at ${P.gridStarts} records fixed in advance, evenly spaced from the first record, ` +
     `and stops when the lowest p is below (1 − the confidence level) / ${P.gridStarts}. ` +

@@ -7,7 +7,7 @@ import { countBelow, minLogP, stopPoint, targetCount } from "./sim.mjs";
 export const RULES = [
   "buscar",
   "run",
-  "calibrated",
+  "geometric",
   "grid",
   "trigger",
   "spent",
@@ -55,41 +55,41 @@ function runStart(positions, n) {
   return r > 0 ? positions[r - 1] + 1 : 0;
 }
 
-// Union approximation of the chance that the irrelevant-run test stops below the target on a
-// random order with R relevant records, tested after every record at threshold a: the gap after
-// the r-th relevant record, r below the target, rejects with probability a^((R - r) / K_r).
-export function runErrorApprox(a, R, tau) {
-  const need = targetCount(R, tau);
-  let logSurvival = 0;
-  for (let r = need - 1; r >= 1; r--) {
-    const K = Math.floor(r / tau + 1) - r;
-    const term = a ** ((R - r) / K);
-    logSurvival += Math.log1p(-Math.min(term, 1 - 1e-16));
-    if (term < 1e-12) break;
+// Number of relevant records missing under the least favourable null after finding r.
+const missingUnderH0 = (r, tau) => Math.floor(r / tau + 1) - r;
+
+// Upper bound on the chance that the irrelevant-run test, tested after every record at
+// threshold thresholdOf(K), stops below the target when R records are relevant and each record is
+// at least as likely to be relevant as the records left on average. The run after the r-th
+// relevant record, r below the target, stops with chance at most a^((R - r) / K_r) by
+// Bernoulli's inequality, and the bound is the sum over those runs.
+export function runErrorBound(thresholdOf, R, tau) {
+  let sum = 0;
+  for (let r = 1; r < targetCount(R, tau); r++) {
+    const K = missingUnderH0(r, tau);
+    sum += thresholdOf(K) ** ((R - r) / K);
   }
-  return -Math.expm1(logSurvival);
+  return sum;
 }
 
-const calibratedCache = new Map();
+const geometricCache = new Map();
 
-// Threshold at which runErrorApprox equals alpha for R relevant records, never above alpha.
-export function calibratedAlpha(R, tau, alpha) {
-  const key = `${R} ${tau} ${alpha}`;
-  let a = calibratedCache.get(key);
+// Threshold a with a = alpha (1 - a^(1/K)), for a run after whose start the null misses K records.
+// The run one record short of the target stops below it with chance at most a, and each relevant
+// record further below multiplies that chance by a^(1/K), so the chances sum to at most alpha.
+export function geometricAlpha(K, alpha) {
+  const key = `${K} ${alpha}`;
+  let a = geometricCache.get(key);
   if (a !== undefined) return a;
-  if (runErrorApprox(alpha, R, tau) <= alpha) {
-    a = alpha;
-  } else {
-    let lo = Math.log(alpha) - 30;
-    let hi = Math.log(alpha);
-    for (let it = 0; it < 50; it++) {
-      const mid = (lo + hi) / 2;
-      if (runErrorApprox(Math.exp(mid), R, tau) > alpha) hi = mid;
-      else lo = mid;
-    }
-    a = Math.exp(lo);
+  let lo = 0;
+  let hi = alpha;
+  for (let it = 0; it < 80; it++) {
+    const mid = (lo + hi) / 2;
+    if (mid < alpha * (1 - mid ** (1 / K))) lo = mid;
+    else hi = mid;
   }
-  calibratedCache.set(key, a);
+  a = lo;
+  geometricCache.set(key, a);
   return a;
 }
 
@@ -213,10 +213,10 @@ function makeTest(rule, state, N, tau, alpha, rng, opts) {
   switch (rule) {
     case "run":
       return (n) => windowLogP(state.positions, n, N, tau, runStart(state.positions, n)) < logAlpha;
-    case "calibrated":
+    case "geometric":
       return (n) => {
-        const r = countBelow(state.positions, n);
-        const logA = Math.log(calibratedAlpha(Math.floor(r / tau) + 1, tau, alpha));
+        const K = missingUnderH0(countBelow(state.positions, n), tau);
+        const logA = Math.log(geometricAlpha(K, alpha));
         return windowLogP(state.positions, n, N, tau, runStart(state.positions, n)) < logA;
       };
     case "grid": {

@@ -6,11 +6,11 @@ import { test } from "node:test";
 import { irrelevantRunH0 } from "../../js/buscar/src/index.mjs";
 import { makeRoc } from "../../web/plan/calc.mjs";
 import {
-  calibratedAlpha,
+  geometricAlpha,
   makeEvidence,
   RULES,
   ruleStop,
-  runErrorApprox,
+  runErrorBound,
   spendShare,
   windowLogP,
 } from "../../web/plan/rules.mjs";
@@ -36,18 +36,27 @@ test("the window after the last relevant record is the old calculator's run test
   assert.ok(Math.abs(Math.exp(windowLogP(oldDefaults, 1000, 2000, 0.95, 900)) - p) < 1e-12);
 });
 
-test("the union approximation matches predict.py", () => {
-  assert.equal(runErrorApprox(0.05, 100, 0.95).toFixed(3), "0.060");
-  assert.equal(runErrorApprox(0.05, 1000, 0.95).toFixed(3), "0.542");
+test("the geometric threshold solves a = alpha (1 - a^(1/K))", () => {
+  for (const K of [1, 6, 51]) {
+    for (const alpha of [0.01, 0.05, 0.1]) {
+      const a = geometricAlpha(K, alpha);
+      assert.ok(Math.abs(a - alpha * (1 - a ** (1 / K))) < 1e-12);
+    }
+  }
 });
 
-test("the calibrated threshold brings the approximation to the confidence level", () => {
-  for (const R of [50, 200, 1000, 5000]) {
-    const a = calibratedAlpha(R, 0.95, 0.05);
-    assert.ok(a <= 0.05);
-    assert.ok(Math.abs(runErrorApprox(a, R, 0.95) - 0.05) < 1e-6);
+test("the geometric threshold keeps the bound on the run test's error within alpha", () => {
+  for (const tau of [0.8, 0.95, 0.99]) {
+    for (const alpha of [0.01, 0.05, 0.1]) {
+      for (let R = 2; R <= 600; R++) {
+        assert.ok(runErrorBound((K) => geometricAlpha(K, alpha), R, tau) <= alpha * (1 + 1e-9));
+      }
+    }
   }
-  assert.equal(calibratedAlpha(20, 0.95, 0.05), 0.05);
+});
+
+test("at buscar's threshold the bound on the run test's error exceeds alpha", () => {
+  assert.ok(runErrorBound(() => 0.05, 100, 0.95) > 0.05);
 });
 
 test("the spending shares sum to 1", () => {
