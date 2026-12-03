@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stopping by judgement · buscar</title>
+<meta name="description" content="Replays screenings from an evaluation of stopping methods and compares stops chosen by judgement with the stops of the buscar criterion.">
+<link rel="stylesheet" href="../site.css">
+<style>
+  main { max-width: 960px; }
+  .status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 1rem; font-size: 0.85rem; color: var(--muted); margin: 0 0 0.2rem; }
+  .status strong { color: var(--ink); }
+  .instruction { margin: 0 0 0.8rem; font-weight: 600; }
+  .board { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.8rem 1.5rem; }
+  .board .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1.5rem; }
+  .board .tile .value { font-size: 1.9rem; }
+  #play { height: 3.2rem; min-width: 10rem; justify-content: center; font-size: 1.05rem; padding: 0 1.6rem; touch-action: manipulation; }
+  #play.stop { background: var(--stop); border-color: var(--stop); }
+  @media (max-width: 520px) {
+    .board { grid-template-columns: minmax(0, 1fr); }
+    #play { width: 100%; }
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; font-size: 0.8rem; margin: 0.8rem 0 0; min-height: 1.2rem; }
+  .legend .sw { display: inline-block; width: 14px; height: 0; border-top: 2.5px solid; margin-right: 0.4rem; vertical-align: 3px; }
+  .sw.player { border-color: var(--stop); }
+  .sw.buscar { border-color: var(--accent); }
+  .sw.target { border-color: var(--good); border-top-style: dashed; }
+  .sw.sample { border-top-width: 10px; border-color: var(--sample); opacity: 0.35; vertical-align: -1px; }
+  #chart { margin-top: 0.3rem; }
+  #outcome { min-height: 8.5rem; }
+  #outcome.pending { visibility: hidden; }
+  .callout { margin: 0.6rem 0 0; padding: 0.45rem 0.7rem; border-left: 4px solid; border-radius: 0 4px 4px 0; }
+  .callout.met { border-color: var(--good); background: var(--good-tint); }
+  .callout.missed { border-color: var(--fail); background: var(--fail-tint); }
+  .callout.buscar { border-color: var(--accent); background: var(--bg); }
+  #reveal-text { margin: 0.6rem 0 0; }
+  #final { width: min(640px, calc(100% - 2rem)); max-height: calc(100% - 2rem); border: 0; border-radius: 10px; padding: 1.2rem 1.4rem 1.3rem; background: var(--bg); color: var(--ink); box-shadow: 0 12px 40px rgb(0 0 0 / 0.35); }
+  #final::backdrop { background: rgb(0 0 0 / 0.5); }
+  #final:focus { outline: none; }
+  #final .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+  #final h2 { margin: 0; font-size: 1.3rem; }
+  #final .caption { margin: 0.2rem 0 0; }
+  #final .close { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+  #final .close:hover { background: var(--hover); color: var(--ink); }
+  #final .close:focus-visible { outline: 2px solid var(--accent); }
+  #final .score { background: var(--tint); border-radius: 8px; padding: 0.5rem 0.4rem; margin-top: 1rem; }
+  #final .score table { margin: 0; font-size: 1rem; font-variant-numeric: normal; }
+  #final .score th, #final .score td { padding: 0.35rem 0.6rem; border: 0; text-align: left; white-space: normal; }
+  #final .score thead th { font-size: 0.85rem; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  #final .score tbody th { font-size: 0.9rem; font-weight: 400; color: var(--ink); vertical-align: middle; }
+  #final .score tbody th .sub { display: block; font-size: 0.8rem; color: var(--muted); }
+  #final .score tbody td { width: 24%; font-size: 1.45rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+  .mark { display: inline-block; width: 1.05rem; height: 1.05rem; margin-right: 0.3rem; vertical-align: -0.05rem; }
+  .mark.bad { color: var(--fail); }
+  .mark.good { color: var(--good); }
+  .key { display: inline-block; flex: none; vertical-align: middle; margin: 0 0.45rem 0 0; }
+  .key.player { width: 10px; height: 10px; border-radius: 50%; background: var(--stop); }
+  .key.buscar { width: 8px; height: 8px; margin: 0 0.55rem 0 0.1rem; border-radius: 1px; background: var(--accent); transform: rotate(45deg); }
+  .key.target { width: 2px; height: 14px; margin: 0 0.5rem 0 0.2rem; background: repeating-linear-gradient(to bottom, var(--good) 0 3px, transparent 3px 5px); }
+  .key.short { width: 14px; height: 4px; border-radius: 2px; background: var(--fail); opacity: 0.45; }
+  #final .figure { position: relative; margin-top: 1.1rem; }
+  #final .figure-label { margin: 0 0 0.3rem; font-size: 0.85rem; color: var(--muted); }
+  .strip { --surface: var(--bg); display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); align-items: center; height: 1.3rem; border-radius: 4px; }
+  .strip:hover, .strip:focus-visible { --surface: var(--hover); background: var(--hover); }
+  .strip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .strip .n { display: flex; align-items: center; gap: 0.2rem; padding-left: 0.4rem; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .strip .n svg { width: 0.85rem; height: 0.85rem; color: var(--fail); }
+  .strip .track { position: relative; height: 100%; margin: 0 0.6rem; }
+  .strip .track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--line); }
+  .strip .track > span { position: absolute; top: 50%; }
+  .strip .short { height: 4px; margin-top: -2px; border-radius: 2px; background: var(--fail); opacity: 0.45; }
+  .strip .target { width: 2px; height: 16px; margin: -8px 0 0 -1px; background: repeating-linear-gradient(to bottom, var(--good) 0 3px, transparent 3px 5px); }
+  .strip .player { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--stop); box-shadow: 0 0 0 2px var(--surface); }
+  .strip .buscar { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 1px; background: var(--accent); transform: rotate(45deg); box-shadow: 0 0 0 2px var(--surface); }
+  .strip-axis { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); font-size: 0.75rem; color: var(--muted); }
+  .strip-axis > span:last-child { display: flex; justify-content: space-between; gap: 0.5rem; margin: 0.15rem 0.6rem 0; }
+  .strip-legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin-top: 0.6rem; font-size: 0.8rem; }
+  .strip-legend > span { display: inline-flex; align-items: center; }
+  .tip { position: absolute; left: 0; right: 0; z-index: 1; margin: 0; padding: 0.4rem 0.6rem; font-size: 0.8rem; line-height: 1.4; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); }
+  #final-text { margin: 0.9rem 0 0; font-weight: 600; }
+  #final .actions { justify-content: flex-start; flex-wrap: wrap; margin: 1rem 0 0; }
+  #final .reset { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  @media (max-width: 520px) {
+    #final { padding: 1rem 1rem 1.1rem; }
+    #final .score th, #final .score td { padding: 0.35rem 0.4rem; }
+    #final .score tbody td { font-size: 1.15rem; }
+  }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; margin-top: 0.4rem; }
+  th, td { padding: 0.35rem 0.6rem; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-size: 0.8rem; font-weight: 600; color: var(--muted); vertical-align: bottom; }
+  th:nth-child(2), td:nth-child(2) { text-align: left; }
+  td.met { color: var(--good); }
+  td.missed { color: var(--fail); font-weight: 600; background: var(--fail-tint); }
+  #settings { max-width: 30rem; }
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site">
+  <a class="wordmark" href="../">buscar</a>
+  <a href="../check/" data-page="check">Calculator</a>
+  <a href="../plan/" data-page="plan">Stopping simulations</a>
+  <a href="../drivers/" data-page="drivers">What drives work savings?</a>
+  <a href="../game/" data-page="game" aria-current="page">Stopping by judgement</a>
+</nav>
+<main>
+<h1>Stopping by judgement</h1>
+<p class="lead">
+  Prioritised screening finds most relevant records early,
+  but the number of relevant records not yet found is unknown while screening continues.
+  Each round on this page replays a screening from the evaluation of stopping methods by Repke et al. (2026),
+  in which active learning ranked the records after a random sample of 500.
+  The chart shows the relevant records found against the records screened,
+  which is the information available during screening.
+  After each round, the page shows the recall at the stop chosen by judgement
+  and the stop of the buscar criterion on the same screening.
+</p>
+
+<section class="summary game" id="game">
+  <div class="status">
+    <span><strong id="round">Loading screenings…</strong></span>
+    <span id="goal"></span>
+  </div>
+  <p class="instruction" id="instruction"></p>
+  <div class="board">
+    <div class="tiles">
+      <div class="tile">
+        <div class="label">Records screened</div>
+        <div class="value" id="screened">–</div>
+        <div class="sub" id="screened-sub">–</div>
+      </div>
+      <div class="tile">
+        <div class="label">Relevant records found</div>
+        <div class="value" id="found">–</div>
+        <div class="sub" id="found-sub">–</div>
+      </div>
+    </div>
+    <button type="button" class="action primary" id="play" disabled>Start</button>
+  </div>
+  <div class="legend" id="legend">
+    <span><i class="sw sample"></i>Random sample</span>
+    <span class="done-only"><i class="sw player"></i>Stop chosen by judgement</span>
+    <span class="done-only"><i class="sw buscar"></i>Stop of buscar</span>
+    <span class="done-only"><i class="sw target"></i>Target recall reached</span>
+  </div>
+  <svg id="chart" width="100%" role="img" aria-label="Relevant records found against records screened"></svg>
+  <div id="outcome" class="pending" aria-live="polite">
+    <p class="callout" id="player-text"></p>
+    <p class="callout buscar" id="buscar-text"></p>
+    <p class="caveat" id="reveal-text"></p>
+  </div>
+</section>
+
+<dialog id="final" aria-labelledby="final-title" tabindex="-1">
+  <div class="head">
+    <div>
+      <h2 id="final-title">Game complete</h2>
+      <p class="caption" id="final-settings"></p>
+    </div>
+    <button type="button" class="close" id="close-summary" aria-label="Close the summary">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="score">
+    <table>
+      <thead>
+        <tr>
+          <td></td>
+          <th scope="col"><span class="key player"></span>Judgement</th>
+          <th scope="col"><span class="key buscar"></span>buscar</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row"><span id="missed-label">Stops below the target</span><span class="sub" id="missed-expected"></span></th>
+          <td id="missed-player">–</td>
+          <td id="missed-buscar">–</td>
+        </tr>
+        <tr>
+          <th scope="row">Records left unscreened<span class="sub">median</span></th>
+          <td id="saved-player">–</td>
+          <td id="saved-buscar">–</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="figure">
+    <p class="figure-label">Where each round stopped · point at or select a round for its numbers</p>
+    <div id="strips" role="list"></div>
+    <div class="strip-axis" aria-hidden="true"><span></span><span><span>0%</span><span>Share of records screened</span><span>100%</span></span></div>
+    <div class="strip-legend">
+      <span><span class="key player"></span>Stopped by judgement</span>
+      <span><span class="key target"></span><span id="key-target">Target recall reached</span></span>
+      <span><span class="key buscar"></span><span id="key-buscar">buscar</span></span>
+      <span><span class="key short"></span>Short of the target</span>
+    </div>
+    <p class="tip" id="strip-tip" aria-hidden="true" hidden></p>
+  </div>
+  <p id="final-text"></p>
+  <div class="actions">
+    <button type="button" class="action primary" id="copy-results">
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-state="idle"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-state="done"><polyline points="20 6 9 17 4 12"/></svg>
+      <span aria-live="polite">Copy results</span>
+    </button>
+    <button type="button" class="action" id="copy-link">
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-state="idle"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-state="done"><polyline points="20 6 9 17 4 12"/></svg>
+      <span aria-live="polite">Copy link to this sequence</span>
+    </button>
+  </div>
+  <div class="reset">
+    <button type="button" class="action" id="new-game">
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      <span>Start a new game</span>
+    </button>
+  </div>
+</dialog>
+
+<section id="results" hidden>
+  <h2>Results by round</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Round</th>
+          <th>Dataset</th>
+          <th>Stopped after</th>
+          <th>Recall</th>
+          <th>buscar stopped after</th>
+          <th>buscar recall</th>
+          <th>Target reached after</th>
+        </tr>
+      </thead>
+      <tbody id="results-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<details class="card">
+  <summary>
+    <span>Settings<small>Target recall, confidence level, number of rounds and sequence</small></span>
+    <svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </summary>
+  <div class="card-body">
+  <form id="settings" novalidate>
+    <div class="row">
+      <label for="in-tau">Target recall</label>
+      <label class="field"><input id="in-tau" name="tau" type="number" inputmode="decimal" min="50" max="99.9" step="0.5" value="95" aria-describedby="note-tau"><span class="unit">%</span></label>
+      <small id="note-tau"></small>
+    </div>
+    <div class="row">
+      <label for="in-conf">Confidence level</label>
+      <label class="field"><input id="in-conf" name="conf" type="number" inputmode="decimal" min="50" max="99.9" step="0.5" value="90" aria-describedby="note-conf"><span class="unit">%</span></label>
+      <small id="note-conf"></small>
+    </div>
+    <div class="row">
+      <label for="in-rounds">Rounds</label>
+      <label class="field"><input id="in-rounds" name="rounds" type="number" inputmode="numeric" min="1" max="20" step="1" value="10" aria-describedby="note-rounds"></label>
+      <small id="note-rounds"></small>
+    </div>
+    <div class="row">
+      <label for="in-seed">Sequence</label>
+      <label class="field"><input id="in-seed" name="seed" type="text" autocomplete="off" spellcheck="false" aria-describedby="note-seed"></label>
+      <small id="note-seed">A number or a word that sets the screenings of each round</small>
+    </div>
+  </form>
+  <p class="caveat">
+    Changing a setting starts a new game.
+    The settings are kept in the address of the page,
+    so players who open the same link screen the same orders in the same rounds
+    and a group can compare its stops round by round.
+  </p>
+  </div>
+</details>
+
+<details class="card">
+  <summary>
+    <span>About the screenings<small>Data from Repke et al. (2026) and how buscar's stop is computed</small></span>
+    <svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </summary>
+  <div class="card-body">
+  <p class="caveat">
+    Repke et al. (2026) simulated prioritised screening on 81 datasets from CLEF, SYNERGY and EPPI-Centre reviews,
+    with a random sample of 500 records followed by records ranked with active learning.
+    The page uses the 219 of these screenings that ranked every record.
+    Each round takes a different dataset, chosen at random, and one of its screenings.
+    The screening orders are shared under CC-BY-4.0 in
+    <a href="https://doi.org/10.5281/zenodo.18303280">Zenodo record 18303280</a>.
+  </p>
+  <p class="caveat">
+    The stop of buscar is the first point at which the criterion of Callaghan &amp; Müller-Hansen (2020),
+    as computed by <a href="https://buscarpy.readthedocs.io/en/latest/">buscarpy</a>,
+    rejects the null hypothesis that recall is below the target at the chosen confidence level.
+    The criterion is applied after the random sample and then after every 1/500 of the records, rounded up.
+    At a confidence level of 90%, buscar is expected to stop below the target
+    in at most about 10% of screenings.
+  </p>
+  <p class="caveat" id="citation"></p>
+  <p class="caveat">
+    Callaghan, M. W. and Müller-Hansen, F. (2020).
+    Statistical stopping criteria for automated screening in systematic reviews.
+    <i>Systematic Reviews</i> 9, 273.
+    <a href="https://doi.org/10.1186/s13643-020-01521-4">https://doi.org/10.1186/s13643-020-01521-4</a>
+  </p>
+  </div>
+</details>
+</main>
+
+<script type="module">
+import { addSteppers } from "../fields.mjs";
+import { linear, niceStep, onWidthChange, ticks, widthOf } from "../chart.mjs";
+import { copyButton, linkPages, readHash, writeHash } from "../state.mjs";
+import {
+  CITATION,
+  buscarSentence,
+  decode,
+  expectedMisses,
+  fmt,
+  foundAt,
+  moreThanExpected,
+  outcome,
+  parseSettings,
+  percent,
+  playerSentence,
+  resultsText,
+  revealSentence,
+  roundOrder,
+  seedOf,
+  stripShares,
+  stripText,
+  summary,
+  summarySentence,
+  wholePercent,
+} from "./game.mjs";
+
+const DURATION = 25000; // Milliseconds to screen a whole order.
+const REVEAL = 1500; // Milliseconds to draw the rest of an order after a stop.
+
+const $ = (id) => document.getElementById(id);
+const text = (id, value) => { $(id).textContent = value; };
+const form = $("settings");
+const play = $("play");
+const dialog = $("final");
+text("citation", CITATION);
+
+let orders = [];
+// The game: settings, the order of each round, the current round and the outcomes so far.
+let game = null;
+// The current round: its order, phase (ready, playing, reveal or done), records drawn,
+// records screened at the stop, screening time elapsed in milliseconds, and outcome.
+let round = null;
+let frame = 0;
+// Opens the summary shortly after the last round, so its outcome can be read first.
+let summaryTimer = 0;
+
+const complete = () => game.outcomes.length === game.rounds.length;
+
+// Reading inputs
+
+function readSettings() {
+  const { settings, errors } = parseSettings(Object.fromEntries(new FormData(form)));
+  for (const name of ["tau", "conf", "rounds"]) {
+    form.elements.namedItem(name).setAttribute("aria-invalid", errors[name] ? "true" : "false");
+    const note = $(`note-${name}`);
+    note.textContent = errors[name] ?? "";
+    note.className = errors[name] ? "error" : "";
+  }
+  return Object.keys(errors).length ? null : settings;
+}
+
+// Names the sequence when it has no name, so a link or a reload replays the same rounds.
+function nameSequence(fresh = false) {
+  const seed = form.elements.namedItem("seed");
+  if (fresh || seed.value.trim() === "") seed.value = String(1 + Math.floor(Math.random() * 9999));
+}
+
+function syncLinks() {
+  writeHash(form);
+  linkPages(form);
+}
+
+// Computing
+
+function newGame() {
+  const settings = readSettings();
+  if (!settings || !orders.length) return;
+  cancelAnimationFrame(frame);
+  game = {
+    settings,
+    rounds: roundOrder(orders, seedOf(settings.seed), settings.rounds),
+    index: 0,
+    outcomes: [],
+  };
+  $("results-body").replaceChildren();
+  $("results").hidden = true;
+  clearTimeout(summaryTimer);
+  if (dialog.open) dialog.close();
+  startRound(0, false);
+}
+
+function startRound(index, running) {
+  game.index = index;
+  round = { order: game.rounds[index], phase: "ready", shown: 0, stopped: 0, elapsed: 0, result: null };
+  if (running) begin();
+  render();
+}
+
+function begin() {
+  round.phase = "playing";
+  let last = performance.now();
+  const tick = (now) => {
+    // At most 100 ms of screening time passes between frames, so a hidden tab does not skip ahead.
+    round.elapsed += Math.min(Math.max(now - last, 0), 100);
+    last = now;
+    const { N } = round.order;
+    round.shown = Math.min(N, Math.floor((round.elapsed / DURATION) * N));
+    if (round.shown >= N) return finish(N);
+    render();
+    frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+}
+
+function stopNow() {
+  cancelAnimationFrame(frame);
+  round.stopped = round.shown;
+  round.phase = "reveal";
+  const from = round.shown;
+  const { N } = round.order;
+  const start = performance.now();
+  const tick = (now) => {
+    const t = Math.min(1, (now - start) / REVEAL);
+    round.shown = Math.round(from + (N - from) * (1 - (1 - t) ** 2));
+    if (t >= 1) return finish(round.stopped);
+    render();
+    frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+  render();
+}
+
+function finish(stopped) {
+  const { tau, conf } = game.settings;
+  round.stopped = stopped;
+  round.shown = round.order.N;
+  round.phase = "done";
+  round.result = outcome(round.order, stopped, tau / 100, conf / 100);
+  game.outcomes.push(round.result);
+  addRow(round.result, game.outcomes.length);
+  if (complete()) {
+    fillSummary();
+    summaryTimer = setTimeout(openSummary, 1000);
+  }
+  render();
+}
+
+play.addEventListener("click", () => {
+  if (!round) return;
+  if (round.phase === "ready") {
+    begin();
+    render();
+  } else if (round.phase === "playing") {
+    stopNow();
+  } else if (round.phase === "done") {
+    if (complete()) openSummary();
+    else startRound(game.index + 1, true);
+  }
+});
+
+// The summary is opened with no button focused, so a key held from the last round presses none.
+function openSummary() {
+  clearTimeout(summaryTimer);
+  if (!dialog.open) dialog.showModal();
+  dialog.focus();
+}
+
+$("close-summary").addEventListener("click", () => dialog.close());
+$("new-game").addEventListener("click", () => {
+  nameSequence(true);
+  syncLinks();
+  newGame();
+  $("game").scrollIntoView({ block: "nearest" });
+});
+
+// Drawing
+
+function render() {
+  const { order, phase, shown, stopped, result } = round;
+  const { N, positions } = order;
+  const { tau, conf, seed } = game.settings;
+  const at = phase === "ready" || phase === "playing" ? shown : stopped;
+  const over = phase === "done" && complete();
+  const rounds = game.rounds.length;
+  text("round", over ? "Game complete" : `Round ${game.index + 1} of ${rounds}`);
+  text("goal", `Sequence ${seed || "–"}`);
+  text("instruction", over
+    ? `All ${fmt(rounds)} rounds are complete, and the summary compares the stops with those of buscar.`
+    : `Press Stop once you are ${fmt(conf)}% confident that ${fmt(tau)}% of the relevant records have been found.`);
+  text("screened", fmt(at));
+  text("screened-sub", `of ${fmt(N)} records`);
+  text("found", fmt(foundAt(positions, at)));
+  text("found-sub", phase === "done" ? `of ${fmt(positions.length)} relevant records` : "out of an unknown total");
+  play.textContent = { ready: "Start", playing: "Stop", reveal: "Stop", done: over ? "Show summary" : "Next round" }[phase];
+  play.classList.toggle("stop", phase === "playing" || phase === "reveal");
+  play.disabled = phase === "reveal";
+  for (const el of document.querySelectorAll(".done-only")) el.hidden = phase !== "done";
+
+  const out = $("outcome");
+  out.classList.toggle("pending", phase !== "done");
+  if (phase === "done") {
+    const p = $("player-text");
+    p.textContent = playerSentence(result);
+    p.className = `callout ${result.player.met ? "met" : "missed"}`;
+    const b = $("buscar-text");
+    b.textContent = buscarSentence(result);
+    b.className = `callout ${result.buscar.met ? "buscar" : "missed"}`;
+    text("reveal-text", revealSentence(result));
+  }
+  draw();
+}
+
+// Relevant records found against records screened, with the y-axis scaled to the records found so far.
+function draw() {
+  if (!round) return;
+  const svg = $("chart");
+  const W = widthOf(svg);
+  const H = Math.round(Math.min(380, Math.max(230, W * 0.5)));
+  const m = { l: 50, r: 16, t: 12, b: 42 };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
+  const { order, phase, shown, result } = round;
+  const { N, positions, sample } = order;
+  const found = foundAt(positions, shown);
+  const yStep = niceStep(Math.max(found, 1), 4, 1);
+  const top = Math.max(yStep, Math.ceil(found / yStep) * yStep);
+  const x = linear(0, N, m.l, W - m.r);
+  const y = linear(0, top, H - m.b, m.t);
+  const xTicks = ticks(0, N, niceStep(N, W < 480 ? 3 : 6, 1));
+  const yTicks = ticks(0, top, yStep);
+
+  // One point per pixel column, at the relevant records among the records up to that column.
+  const end = x(shown);
+  const points = [];
+  let k = 0;
+  for (let px = m.l; ; px = Math.min(px + 1, end)) {
+    const n = px >= end ? shown : Math.round(((px - m.l) / (W - m.l - m.r)) * N);
+    while (k < positions.length && positions[k] < n) k++;
+    points.push(`${px.toFixed(1)},${y(k).toFixed(1)}`);
+    if (px >= end) break;
+  }
+
+  const vline = (n, colour, extra = "") =>
+    `<line x1="${x(n)}" x2="${x(n)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--${colour})" stroke-width="2" ${extra}/>`;
+  const dot = (n, count, colour) =>
+    `<circle cx="${x(n)}" cy="${y(count)}" r="4.5" fill="var(--${colour})" stroke="var(--bg)" stroke-width="1.5"/>`;
+  let marks = "";
+  if (phase === "done") {
+    const need = foundAt(positions, result.target);
+    marks =
+      `<line x1="${m.l}" x2="${W - m.r}" y1="${y(need)}" y2="${y(need)}" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="5 4"/>` +
+      `<line x1="${x(result.target)}" x2="${x(result.target)}" y1="${y(need)}" y2="${H - m.b}" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="5 4"/>` +
+      vline(result.buscar.screened, "accent") +
+      vline(result.player.screened, "stop") +
+      dot(result.buscar.screened, result.buscar.found, "accent") +
+      dot(result.player.screened, result.player.found, "stop");
+  } else if (phase === "playing" || phase === "reveal") {
+    marks = phase === "reveal" ? vline(round.stopped, "stop") : "";
+    marks += `<circle cx="${end}" cy="${y(found)}" r="3.5" fill="var(--curve)"/>`;
+  }
+
+  svg.innerHTML =
+    `<rect x="${x(0)}" y="${m.t}" width="${x(sample) - x(0)}" height="${H - m.b - m.t}" fill="var(--sample)" opacity="0.18"/>` +
+    yTicks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/>` +
+      `<text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join("") +
+    xTicks.map((t) => `<line x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--grid)"/>` +
+      `<text x="${x(t)}" y="${H - m.b + 16}" text-anchor="${t === 0 ? "start" : x(t) > W - m.r - 20 ? "end" : "middle"}">${fmt(t)}</text>`).join("") +
+    `<polyline points="${points.join(" ")}" fill="none" stroke="var(--curve)" stroke-width="1.75" stroke-linejoin="round"/>` +
+    marks +
+    `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Records screened</text>` +
+    `<text transform="translate(12 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">Relevant records found</text>`;
+}
+
+function addRow(r, i) {
+  const cell = (value, cls = "") => Object.assign(document.createElement("td"), { textContent: value, className: cls });
+  const tr = document.createElement("tr");
+  tr.append(
+    cell(String(i)),
+    cell(r.order.name),
+    cell(`${fmt(r.player.screened)} of ${fmt(r.order.N)}`),
+    cell(`${percent(r.player.recall)}%`, r.player.met ? "met" : "missed"),
+    cell(fmt(r.buscar.screened)),
+    cell(`${percent(r.buscar.recall)}%`, r.buscar.met ? "met" : "missed"),
+    cell(fmt(r.target)),
+  );
+  $("results-body").append(tr);
+  $("results").hidden = false;
+}
+
+const CROSS = '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>';
+const CHECK = '<polyline points="20 6 9 17 4 12"/>';
+const icon = (paths) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+/** A cross or a check mark for a count of stops below the target, with its meaning as its label. */
+function statusMark(bad) {
+  const mark = document.createElement("span");
+  mark.className = `mark ${bad ? "bad" : "good"}`;
+  mark.innerHTML = icon(bad ? CROSS : CHECK);
+  mark.setAttribute("role", "img");
+  mark.title = bad ? "More than expected" : "No more than expected";
+  mark.setAttribute("aria-label", mark.title);
+  return mark;
+}
+
+function fillSummary() {
+  const s = summary(game.outcomes);
+  const { tau, conf, seed } = game.settings;
+  const n = fmt(s.rounds);
+  text("final-settings", `${n} round${s.rounds === 1 ? "" : "s"} · sequence ${seed || "–"} · ` +
+    `${fmt(tau)}% target recall · ${fmt(conf)}% confidence`);
+  text("missed-label", `Stops below the ${fmt(tau)}% target`);
+  text("missed-expected", `about ${fmt(expectedMisses(s.rounds, conf / 100))} expected at ${fmt(conf)}% confidence`);
+  for (const side of /** @type {const} */ (["player", "buscar"])) {
+    const bad = moreThanExpected(s[side].missed, s.rounds, conf / 100);
+    $(`missed-${side}`).replaceChildren(statusMark(bad), `${fmt(s[side].missed)} of ${n}`);
+    text(`saved-${side}`, `${wholePercent(s[side].saved)}%`);
+  }
+  text("key-target", `${fmt(tau)}% recall reached`);
+  text("key-buscar", `buscar at ${fmt(conf)}% confidence`);
+  drawStrips();
+  text("final-text", summarySentence(s, tau / 100, conf / 100));
+}
+
+// One strip per round, from none to all of the records of its dataset.
+function drawStrips() {
+  const at = (x) => `left: ${(100 * x).toFixed(2)}%`;
+  const short = (from, to) => `<span class="short" style="${at(from)}; width: ${(100 * (to - from)).toFixed(2)}%"></span>`;
+  $("strips").replaceChildren(...game.outcomes.map((o, k) => {
+    const x = stripShares(o);
+    const row = document.createElement("div");
+    row.className = "strip";
+    row.tabIndex = 0;
+    row.setAttribute("role", "listitem");
+    row.setAttribute("aria-label", stripText(o, k + 1));
+    row.innerHTML =
+      `<span class="n">${k + 1}${o.player.met ? "" : icon(CROSS)}</span>` +
+      `<span class="track">` +
+      (o.player.met ? "" : short(x.player, x.target)) +
+      (o.buscar.met ? "" : short(x.buscar, x.target)) +
+      `<span class="target" style="${at(x.target)}"></span>` +
+      `<span class="buscar" style="${at(x.buscar)}"></span>` +
+      `<span class="player" style="${at(x.player)}"></span>` +
+      `</span>`;
+    return row;
+  }));
+  showTip(null);
+}
+
+// The numbers of the round under the pointer or, failing that, of the selected round, below its strip.
+const strips = $("strips");
+const tip = $("strip-tip");
+function showTip(row) {
+  tip.hidden = !row;
+  if (!row) return;
+  tip.textContent = row.getAttribute("aria-label");
+  tip.style.top = `${row.offsetTop + row.offsetHeight + 4}px`;
+}
+const selected = () => document.activeElement?.closest?.(".strip") ?? null;
+strips.addEventListener("pointerover", (e) => showTip(e.target.closest(".strip")));
+strips.addEventListener("pointerleave", () => showTip(selected()));
+strips.addEventListener("focusin", (e) => showTip(e.target.closest(".strip")));
+strips.addEventListener("focusout", (e) => showTip(e.relatedTarget?.closest?.(".strip") ?? null));
+
+onWidthChange(document.querySelector("main"), draw);
+
+copyButton($("copy-results"), () => (game ? resultsText(game.outcomes) : ""));
+copyButton($("copy-link"), () => {
+  syncLinks();
+  return location.href;
+});
+
+form.addEventListener("input", () => {
+  if (!readSettings()) return;
+  syncLinks();
+  newGame();
+});
+window.addEventListener("hashchange", () => {
+  readHash(form);
+  nameSequence();
+  syncLinks();
+  newGame();
+});
+
+addSteppers(form);
+readHash(form);
+nameSequence();
+syncLinks();
+try {
+  const res = await fetch("screenings.json");
+  if (!res.ok) throw new Error(res.statusText);
+  orders = decode(await res.json());
+  newGame();
+} catch {
+  text("round", "The screenings could not be loaded.");
+}
+</script>
+</body>
+</html>

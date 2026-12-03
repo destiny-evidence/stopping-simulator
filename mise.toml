@@ -16,8 +16,8 @@ description = "Run the Python tests"
 run = "uv run pytest"
 
 [tasks."test:js"]
-description = "Check the calculator JS against the Python reference values, the check page logic and the savings figure helpers"
-run = "node --test tests/js/calc.test.mjs tests/js/check.test.mjs tests/js/savings.test.mjs"
+description = "Check the calculator JS against the Python reference values, the check page logic, the savings figure helpers and the stopping game"
+run = "node --test tests/js/calc.test.mjs tests/js/check.test.mjs tests/js/savings.test.mjs tests/js/game.test.mjs"
 
 [tasks."test:buscar"]
 description = "Check the buscar JS package against buscarpy's values"
@@ -43,6 +43,10 @@ run = "uv run python -m stopping_sim.calibrate data/zenodo-18303280 calibration"
 description = "Compare buscar stops on the Zenodo rankings with simulations from the fits"
 run = "uv run python -m stopping_sim.validate data/zenodo-18303280 calibration"
 
+[tasks.screenings]
+description = "Write the Zenodo screening orders for the stopping game to calibration/screenings.json"
+run = "uv run python -m stopping_sim.screenings data/zenodo-18303280 calibration"
+
 [tasks.savings]
 description = "Simulate the records saved by number of records and prevalence, writing calibration/savings.csv"
 run = "uv run python -m stopping_sim.savings calibration"
@@ -52,8 +56,8 @@ description = "Plot calibration/savings.csv to figures/savings.svg and figures/s
 run = "uv run python -m stopping_sim.savings_figure calibration/savings.csv figures/savings"
 
 [tasks.serve]
-description = "Serve the calculator at http://localhost:8000"
-run = "uv run python -m http.server -d web 8000"
+description = "Serve the calculator at http://localhost:8000, revalidating every file on each load"
+run = "uv run python -m stopping_sim.serve web 8000"
 
 [tasks.lint]
 description = "Run the pre-commit hooks on all files"
