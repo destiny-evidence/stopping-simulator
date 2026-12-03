@@ -228,7 +228,11 @@ export function drawSavings(svg, readout, series, N, original = null, log = fals
 
   // Readout of the nearest simulated number of records under the pointer.
   const hover = svg.querySelector("#savings-hover");
-  const idle = "Hover over or tap a panel to read the records saved at that number of records.";
+  const sizes = [...series.values()][0].map((row) => row.records);
+  const idle =
+    "Hover over or tap a panel to read the records saved at the nearest simulated number of records. " +
+    `Reviews were simulated at ${sizes.length} numbers of records from ${fmt(sizes[0])} to ` +
+    `${fmt(sizes.at(-1))}, spaced about evenly on a log scale.`;
   const hide = () => {
     hover.setAttribute("visibility", "hidden");
     readout.textContent = idle;
