@@ -122,7 +122,7 @@ mise run validate     # compare buscar stops on the rankings with simulations fr
 mise run screenings   # write the screening orders for the game to calibration/screenings.json
 mise run savings      # simulate the records saved by number of records and prevalence
 mise run savings:figure  # plot the records saved to figures/
-mise run serve        # serve the calculator at http://localhost:8000
+mise run serve        # serve the calculator at http://localhost:8000, revalidating every file on each load
 mise run lint         # pre-commit hooks on all files
 ```
 
