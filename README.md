@@ -79,8 +79,11 @@ The player presses Stop once the target recall seems reached.
 The page then shows the recall at that point, the point where the target was reached
 and the stop of the full buscar criterion on the same order,
 applied after the random sample and then every `defaultStep(N)` records as in `mise run validate`.
-A summary after the last round compares the stops below the target and the median share of records left unscreened
-with those of buscar.
+After the last round, a summary dialog compares the stops below the target
+with the number expected at the confidence level and with buscar's,
+and gives the median share of records left unscreened.
+It has buttons to copy the results and a link to the sequence, and to start a new game with a new sequence,
+which the main button of the page never does.
 The target recall, confidence level, number of rounds and a sequence name are kept in the URL hash.
 The sequence name seeds the choice of orders, one per dataset,
 so players who open the same link play the same orders in the same rounds.

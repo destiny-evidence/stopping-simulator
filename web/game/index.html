@@ -34,9 +34,20 @@
   .callout.missed { border-color: var(--fail); background: var(--fail-tint); }
   .callout.buscar { border-color: var(--accent); background: var(--bg); }
   #reveal-text { margin: 0.6rem 0 0; }
-  #final { margin-top: 1.4rem; }
+  #final { width: min(640px, calc(100% - 2rem)); max-height: calc(100% - 2rem); border: 0; border-radius: 10px; padding: 1.2rem 1.4rem 1.3rem; background: var(--bg); color: var(--ink); box-shadow: 0 12px 40px rgb(0 0 0 / 0.35); }
+  #final::backdrop { background: rgb(0 0 0 / 0.5); }
+  #final:focus { outline: none; }
+  #final .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+  #final h2 { margin: 0; font-size: 1.3rem; }
+  #final .caption { margin: 0.2rem 0 0; }
+  #final .close { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+  #final .close:hover { background: var(--hover); color: var(--ink); }
+  #final .close:focus-visible { outline: 2px solid var(--accent); }
+  #final .tiles { background: var(--tint); border-radius: 8px; padding: 0.9rem 1.1rem; margin-top: 1rem; }
   #final p { margin: 0.9rem 0 0; }
-  #final .actions { justify-content: flex-start; margin: 0.9rem 0 0; flex-wrap: wrap; }
+  #final .actions { justify-content: flex-start; flex-wrap: wrap; margin: 1rem 0 0; }
+  #final .reset { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  #final .reset .caveat { margin: 0; }
   .table-wrap { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; margin-top: 0.4rem; }
   th, td { padding: 0.35rem 0.6rem; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -103,11 +114,21 @@
   </div>
 </section>
 
-<section class="summary" id="final" hidden aria-live="polite">
+<dialog id="final" aria-labelledby="final-title" tabindex="-1">
+  <div class="head">
+    <div>
+      <h2 id="final-title">Game complete</h2>
+      <p class="caption" id="final-settings"></p>
+    </div>
+    <button type="button" class="close" id="close-summary" aria-label="Close the summary">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+    </button>
+  </div>
   <div class="tiles">
     <div class="tile">
       <div class="label" id="missed-label">Stops chosen by judgement below the target</div>
       <div class="value" id="missed-player">–</div>
+      <div class="sub" id="missed-expected">–</div>
       <div class="sub" id="missed-buscar">–</div>
     </div>
     <div class="tile">
@@ -129,11 +150,19 @@
       <span aria-live="polite">Copy link to this sequence</span>
     </button>
   </div>
+  <div class="reset">
+    <button type="button" class="action" id="new-game">
+      <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      <span>Start a new game</span>
+    </button>
+    <span class="caveat">with a new sequence of screenings</span>
+  </div>
   <p class="caveat">
+    The results of each round are listed below the game.
     <a href="../plan/" data-page="plan">Stopping simulations</a>
     estimates the records that buscar saves for a given number of records, share of relevant records and ranking quality.
   </p>
-</section>
+</dialog>
 
 <section id="results" hidden>
   <h2>Results by round</h2>
@@ -169,12 +198,12 @@
     </div>
     <div class="row">
       <label for="in-conf">Confidence level</label>
-      <label class="field"><input id="in-conf" name="conf" type="number" inputmode="decimal" min="50" max="99.9" step="0.5" value="95" aria-describedby="note-conf"><span class="unit">%</span></label>
+      <label class="field"><input id="in-conf" name="conf" type="number" inputmode="decimal" min="50" max="99.9" step="0.5" value="90" aria-describedby="note-conf"><span class="unit">%</span></label>
       <small id="note-conf"></small>
     </div>
     <div class="row">
       <label for="in-rounds">Rounds</label>
-      <label class="field"><input id="in-rounds" name="rounds" type="number" inputmode="numeric" min="1" max="20" step="1" value="5" aria-describedby="note-rounds"></label>
+      <label class="field"><input id="in-rounds" name="rounds" type="number" inputmode="numeric" min="1" max="20" step="1" value="10" aria-describedby="note-rounds"></label>
       <small id="note-rounds"></small>
     </div>
     <div class="row">
@@ -211,8 +240,8 @@
     as computed by <a href="https://buscarpy.readthedocs.io/en/latest/">buscarpy</a>,
     rejects the null hypothesis that recall is below the target at the chosen confidence level.
     The criterion is applied after the random sample and then after every 1/500 of the records, rounded up.
-    A confidence level of 95% means that in at most about 5% of screenings
-    buscar is expected to stop below the target.
+    At a confidence level of 90%, buscar is expected to stop below the target
+    in at most about 10% of screenings.
   </p>
   <p class="caveat" id="citation"></p>
   <p class="caveat">
@@ -233,6 +262,7 @@ import {
   CITATION,
   buscarSentence,
   decode,
+  expectedMisses,
   fmt,
   foundAt,
   outcome,
@@ -254,6 +284,7 @@ const $ = (id) => document.getElementById(id);
 const text = (id, value) => { $(id).textContent = value; };
 const form = $("settings");
 const play = $("play");
+const dialog = $("final");
 text("citation", CITATION);
 
 let orders = [];
@@ -263,6 +294,10 @@ let game = null;
 // records screened at the stop, screening time elapsed in milliseconds, and outcome.
 let round = null;
 let frame = 0;
+// Opens the summary shortly after the last round, so its outcome can be read first.
+let summaryTimer = 0;
+
+const complete = () => game.outcomes.length === game.rounds.length;
 
 // Reading inputs
 
@@ -302,7 +337,8 @@ function newGame() {
   };
   $("results-body").replaceChildren();
   $("results").hidden = true;
-  $("final").hidden = true;
+  clearTimeout(summaryTimer);
+  if (dialog.open) dialog.close();
   startRound(0, false);
 }
 
@@ -355,7 +391,10 @@ function finish(stopped) {
   round.result = outcome(round.order, stopped, tau / 100, conf / 100);
   game.outcomes.push(round.result);
   addRow(round.result, game.outcomes.length);
-  if (game.outcomes.length === game.rounds.length) showFinal();
+  if (complete()) {
+    fillSummary();
+    summaryTimer = setTimeout(openSummary, 1000);
+  }
   render();
 }
 
@@ -367,14 +406,24 @@ play.addEventListener("click", () => {
   } else if (round.phase === "playing") {
     stopNow();
   } else if (round.phase === "done") {
-    if (game.index + 1 < game.rounds.length) {
-      startRound(game.index + 1, true);
-    } else {
-      nameSequence(true);
-      syncLinks();
-      newGame();
-    }
+    if (complete()) openSummary();
+    else startRound(game.index + 1, true);
   }
+});
+
+// The summary is opened with no button focused, so a key held from the last round presses none.
+function openSummary() {
+  clearTimeout(summaryTimer);
+  if (!dialog.open) dialog.showModal();
+  dialog.focus();
+}
+
+$("close-summary").addEventListener("click", () => dialog.close());
+$("new-game").addEventListener("click", () => {
+  nameSequence(true);
+  syncLinks();
+  newGame();
+  $("game").scrollIntoView({ block: "nearest" });
 });
 
 // Drawing
@@ -382,17 +431,20 @@ play.addEventListener("click", () => {
 function render() {
   const { order, phase, shown, stopped, result } = round;
   const { N, positions } = order;
-  const { tau, seed } = game.settings;
+  const { tau, conf, seed } = game.settings;
   const at = phase === "ready" || phase === "playing" ? shown : stopped;
-  const last = game.index + 1 === game.rounds.length;
-  text("round", `Round ${game.index + 1} of ${game.rounds.length}`);
+  const over = phase === "done" && complete();
+  const rounds = game.rounds.length;
+  text("round", over ? "Game complete" : `Round ${game.index + 1} of ${rounds}`);
   text("goal", `Sequence ${seed || "–"}`);
-  text("instruction", `Press Stop once ${fmt(tau)}% of the relevant records seem to have been found.`);
+  text("instruction", over
+    ? `All ${fmt(rounds)} rounds are complete, and the summary compares the stops with those of buscar.`
+    : `Press Stop once you are ${fmt(conf)}% confident that ${fmt(tau)}% of the relevant records have been found.`);
   text("screened", fmt(at));
   text("screened-sub", `of ${fmt(N)} records`);
   text("found", fmt(foundAt(positions, at)));
   text("found-sub", phase === "done" ? `of ${fmt(positions.length)} relevant records` : "out of an unknown total");
-  play.textContent = { ready: "Start", playing: "Stop", reveal: "Stop", done: last ? "New sequence" : "Next round" }[phase];
+  play.textContent = { ready: "Start", playing: "Stop", reveal: "Stop", done: over ? "Show summary" : "Next round" }[phase];
   play.classList.toggle("stop", phase === "playing" || phase === "reveal");
   play.disabled = phase === "reveal";
   for (const el of document.querySelectorAll(".done-only")) el.hidden = phase !== "done";
@@ -488,16 +540,19 @@ function addRow(r, i) {
   $("results").hidden = false;
 }
 
-function showFinal() {
+function fillSummary() {
   const s = summary(game.outcomes);
-  const { tau, conf } = game.settings;
+  const { tau, conf, seed } = game.settings;
+  const n = fmt(s.rounds);
+  text("final-settings", `${n} round${s.rounds === 1 ? "" : "s"} of sequence ${seed || "–"}, ` +
+    `with a ${fmt(tau)}% target recall and ${fmt(conf)}% confidence`);
   text("missed-label", `Stops chosen by judgement below the ${fmt(tau)}% target`);
-  text("missed-player", `${fmt(s.player.missed)} of ${fmt(s.rounds)}`);
-  text("missed-buscar", `buscar at ${fmt(conf)}% confidence: ${fmt(s.buscar.missed)} of ${fmt(s.rounds)}`);
+  text("missed-player", `${fmt(s.player.missed)} of ${n}`);
+  text("missed-expected", `Expected with ${fmt(conf)}% confidence: about ${fmt(expectedMisses(s.rounds, conf / 100))} of ${n}`);
+  text("missed-buscar", `buscar at ${fmt(conf)}% confidence: ${fmt(s.buscar.missed)} of ${n}`);
   text("saved-player", `${Math.round(100 * s.player.saved)}%`);
   text("saved-buscar", `buscar: ${Math.round(100 * s.buscar.saved)}%`);
   text("final-text", summarySentence(s, tau / 100, conf / 100));
-  $("final").hidden = false;
 }
 
 onWidthChange(document.querySelector("main"), draw);

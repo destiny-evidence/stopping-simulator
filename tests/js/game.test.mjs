@@ -7,6 +7,7 @@ import { test } from "node:test";
 import {
   buscarSentence,
   decode,
+  expectedMisses,
   foundAt,
   outcome,
   parseSettings,
@@ -95,8 +96,8 @@ test("seedOf takes whole numbers as they are and hashes other names", () => {
 });
 
 test("parseSettings fills in defaults and flags values out of range", () => {
-  const ok = parseSettings({ tau: "", conf: "90", rounds: "3", seed: " a " });
-  assert.deepEqual(ok.settings, { tau: 95, conf: 90, rounds: 3, seed: "a" });
+  const ok = parseSettings({ tau: "", conf: "", rounds: "", seed: " a " });
+  assert.deepEqual(ok.settings, { tau: 95, conf: 90, rounds: 10, seed: "a" });
   assert.deepEqual(ok.errors, {});
   const bad = parseSettings({ tau: "100", conf: "40", rounds: "2.5" });
   assert.deepEqual(Object.keys(bad.errors).sort(), ["conf", "rounds", "tau"]);
@@ -154,7 +155,16 @@ test("sentences and summary report both stops", () => {
   assert.equal(s.player.missed, 1);
   assert.equal(s.buscar.missed, 0);
   assert.equal(s.player.saved, (0.97 + 0) / 2);
-  assert.match(summarySentence(s, 0.95, 0.95), /^Over 2 rounds, 1 of the stops/);
+  assert.equal(
+    summarySentence(s, 0.95, 0.9),
+    "Over 2 rounds, 1 of the stops chosen by judgement fell below the 95% target recall. " +
+      "Stops chosen with 90% confidence would be expected to fall below the target " +
+      "in about 0.2 of 2 rounds, and buscar at 90% confidence fell below it in none. " +
+      "The median share of records left unscreened was 49% by judgement, against " +
+      `${Math.round(100 * s.buscar.saved)}% for buscar.`,
+  );
+  assert.equal(expectedMisses(10, 0.9), 1);
+  assert.equal(expectedMisses(5, 0.95), 0.3);
   const rows = resultsText(all).split("\n");
   assert.equal(rows.length, 3);
   assert.equal(rows[1].split("\t").length, rows[0].split("\t").length);

@@ -30,7 +30,7 @@ import { defaultStep, makeRng, stopPoint, targetCount } from "../plan/sim.mjs";
  * @property {number} target Records screened when the target recall was reached.
  */
 
-export const DEFAULTS = { tau: 95, conf: 95, rounds: 5 };
+export const DEFAULTS = { tau: 95, conf: 90, rounds: 10 };
 export const MAX_ROUNDS = 20;
 
 export const CITATION =
@@ -229,17 +229,28 @@ export function revealSentence(o) {
 }
 
 /**
+ * Stops expected below the target over a number of rounds when each stop is chosen
+ * with the given confidence, to one decimal.
+ * @param {number} rounds
+ * @param {number} conf Confidence level, as a share.
+ */
+export const expectedMisses = (rounds, conf) => Math.round(10 * rounds * (1 - conf)) / 10;
+
+/**
  * @param {ReturnType<typeof summary>} s
  * @param {number} tau Target recall, as a share.
  * @param {number} conf Confidence level, as a share.
  */
 export function summarySentence(s, tau, conf) {
   const count = (k) => (k === 0 ? "none" : fmt(k));
+  const n = `${fmt(s.rounds)} round${s.rounds === 1 ? "" : "s"}`;
   return (
-    `Over ${fmt(s.rounds)} round${s.rounds === 1 ? "" : "s"}, ${count(s.player.missed)} of the stops ` +
-    `chosen by judgement fell below the ${share(tau)}% target recall, ` +
-    `against ${count(s.buscar.missed)} of the stops of buscar at ${share(conf)}% confidence. ` +
-    `The median share of records left unscreened was ${Math.round(100 * s.player.saved)}%, ` +
+    `Over ${n}, ${count(s.player.missed)} of the stops chosen by judgement ` +
+    `fell below the ${share(tau)}% target recall. ` +
+    `Stops chosen with ${share(conf)}% confidence would be expected to fall below the target ` +
+    `in about ${fmt(expectedMisses(s.rounds, conf))} of ${n}, ` +
+    `and buscar at ${share(conf)}% confidence fell below it in ${count(s.buscar.missed)}. ` +
+    `The median share of records left unscreened was ${Math.round(100 * s.player.saved)}% by judgement, ` +
     `against ${Math.round(100 * s.buscar.saved)}% for buscar.`
   );
 }
