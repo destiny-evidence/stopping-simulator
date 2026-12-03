@@ -213,15 +213,38 @@ def hypergeom_logcdf(k: int, M: int, K: int, n: int) -> float:
     return math.log1p(-min(1.0, math.exp(log_t) * total))
 
 
+def exact_log_p(log_p: float, K: int) -> float:
+    """Log of the exact test's adjusted p, p / (1 - p^(1/K)) capped at 1, from log p.
+
+    Each relevant record found starts a new run of irrelevant records, and K is the
+    number of relevant records missed under the null hypothesis. Below log(alpha), the
+    chances that the runs of a screening stop below the target sum to at most alpha,
+    whenever each record screened is at least as likely to be relevant as the records
+    left on average. Mirrors `exactRunH0` in `js/buscar`.
+    """
+    if log_p == -math.inf or log_p >= 0:
+        return min(log_p, 0.0)
+    return min(0.0, log_p - math.log(-math.expm1(log_p / K)))
+
+
 def plugin_stop(
-    N: int, p: float, roc: Roc, tau: float, alpha: float, sample: int = 0
+    N: int,
+    p: float,
+    roc: Roc,
+    tau: float,
+    alpha: float,
+    sample: int = 0,
+    test: str = "original",
 ) -> tuple[Estimate, int]:
     """First grid depth at which buscar's test rejects on the expected recall curve.
 
     The first `sample` records are a random sample, with recall growing linearly,
     and the criterion is applied from the end of the sample onwards.
-    Each window [d_i, d_j] is tested as a sample from the urn of the window plus
-    the unscreened records, as in `buscarpy.calculate_h0`.
+    With `test` "original", each window [d_i, d_j] is tested as a sample from the
+    urn of the window plus the unscreened records, as in `buscarpy.calculate_h0`.
+    With "exact", only the window from the first grid point with the relevant
+    records found at d_j, the run of irrelevant records, is tested,
+    with the adjusted p of `exact_log_p`.
     Returns the estimate and its grid index (-1 if the test never rejects).
     """
     R = N * p
@@ -233,6 +256,10 @@ def plugin_stop(
         sample + (N - sample) * (p * roc.tpr(f) + (1 - p) * f) for f in fs
     ]
     r = [round_half_up(R * gi) for gi in g]
+    if test == "exact":
+        return _plugin_run_stop(N, tau, alpha, g, d, r, max(1, len(head)))
+    if test != "original":
+        raise ValueError(f"unknown test {test!r}")
     log_alpha = math.log(alpha)
     for j in range(max(1, len(head)), len(g)):
         r_seen = r[j]
@@ -249,4 +276,31 @@ def plugin_stop(
                 continue
             if hypergeom_logcdf(k, M, K, n) < log_alpha:
                 return Estimate(d[j] / N, g[j]), j
+    return Estimate(1.0, 1.0), -1
+
+
+def _plugin_run_stop(
+    N: int,
+    tau: float,
+    alpha: float,
+    g: list[float],
+    d: list[float],
+    r: list[int],
+    first: int,
+) -> tuple[Estimate, int]:
+    """`plugin_stop` for the exact test, tested from grid index `first`."""
+    log_alpha = math.log(alpha)
+    start = 0
+    for j in range(1, len(g)):
+        if r[j] != r[j - 1]:
+            start = j
+        if j < first:
+            continue
+        n = round_half_up(d[j] - d[start])
+        if n < 1:
+            continue
+        M = round_half_up(N - d[start])
+        K = math.floor(r[j] / tau + 1) - r[j]
+        if K > M or exact_log_p(hypergeom_logcdf(0, M, K, n), K) < log_alpha:
+            return Estimate(d[j] / N, g[j]), j
     return Estimate(1.0, 1.0), -1

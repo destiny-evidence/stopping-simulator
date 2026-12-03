@@ -39,6 +39,27 @@
   and stop with the buscar criterion (Callaghan &amp; Müller-Hansen 2020),
   and estimates how many records would not need to be screened by hand.
 </p>
+<div class="picker">
+  <span class="group" id="test-label">Criterion</span>
+  <div class="segmented" role="radiogroup" aria-labelledby="test-label">
+    <label><input type="radio" name="test" value="original" checked><span>Original</span></label>
+    <label><input type="radio" name="test" value="exact"><span>Exact</span></label>
+  </div>
+  <div class="notes">
+    <p class="caveat" data-test="original">
+      The original criterion takes the lowest p over every run of the most recently screened records,
+      as buscarpy and buscarR compute it.
+    </p>
+    <p class="caveat" data-test="exact" hidden>
+      Each relevant record found starts a new run of irrelevant records,
+      and each run is a further chance to stop below the target.
+      The exact criterion raises p to account for all of these chances,
+      so over a whole screening it stops below the target with a chance of at most 1&nbsp;−&nbsp;the confidence level,
+      provided each record screened is at least as likely to be relevant as the records left on average.
+      <a href="../exact/">Exact criterion</a>
+    </p>
+  </div>
+</div>
 
 <div class="layout">
 <form id="params" class="inputs">
@@ -87,12 +108,21 @@
   <p class="caveat">
     The AUC (area under the ROC curve) is the chance that the model ranks
     a randomly chosen relevant record above a randomly chosen irrelevant one.
+    <span data-test="original">
     The buscar criterion treats the records screened most recently as a random sample of those left,
     which requires the model to rank clearly better than random at the end of screening.
     How close to random the end of the ranking is depends on the score spread σ as well as on the AUC.
     Where the lowest-ranked records are close to random,
     the criterion stops below the target recall more often than the confidence level allows,
     and more so in large reviews.
+    </span>
+    <span data-test="exact" hidden>
+    The exact criterion stops below the target recall no more often than the confidence level allows
+    when each record screened is at least as likely to be relevant as the records left on average.
+    This holds for random order and for any ranking under which the chance of relevance does not rise further down the order.
+    A score spread σ above 1, or hard-to-find records with an AUC below 0.5,
+    places relevant records at the very end of the ranking, where the condition can fail.
+    </span>
   </p>
 
   <details class="more" id="more">
@@ -205,7 +235,8 @@
     The inputs stay the same whatever the size of the sample,
     so the estimates do not take into account the fact that a larger training sample may increase the quality of the ranking.
     Each simulated review screens records in the model's order
-    and applies the buscar criterion as buscarpy does, after every batch of records.
+    and applies <span data-test="original">the buscar criterion as buscarpy does</span><span data-test="exact" hidden>the exact criterion to the run of irrelevant records since the last relevant one</span>,
+    after every batch of records.
   </p>
   <p class="caveat" id="reference"></p>
   <p class="caveat">
@@ -224,7 +255,7 @@
 import { makeRoc, oracle, pluginStop, recallCurve } from "./calc.mjs";
 import { defaultStep, targetCount } from "./sim.mjs";
 import { addSteppers } from "../fields.mjs";
-import { linkPages } from "../state.mjs";
+import { chosenTest, clearHash, linkPages, readHash, watchTest, writeHash } from "../state.mjs";
 
 const RUNS = 200;
 const SEED = 1;
@@ -244,6 +275,7 @@ function read() {
     step: Math.round(+v.step) || defaultStep(N),
     sample: Math.min(Math.round(+v.sample) || 0, N),
     hardShare: +v.hardShare / 100, hardAuc: +v.hardAuc,
+    test: chosenTest(),
   };
 }
 
@@ -506,10 +538,11 @@ function render(P, curve, target, stop) {
   const hours = (n) => `${fmt(n / P.rate, n / P.rate < 10 ? 1 : 0)} hours`;
 
   document.getElementById("summary").classList.toggle("quick", !!stop.quick);
+  const name = P.test === "exact" ? "exact buscar test" : "buscar test";
   const schedule = P.sample > 0
-    ? `Each review applies the buscar test after its random sample of ${fmt(P.sample)} records ` +
+    ? `Each review applies the ${name} after its random sample of ${fmt(P.sample)} records ` +
       `and again after every further ${fmt(P.step)} records.`
-    : `Each review applies the buscar test after every ${fmt(P.step)} records.`;
+    : `Each review applies the ${name} after every ${fmt(P.step)} records.`;
   text("status", stop.quick
     ? "Showing a quick estimate from the expected recall curve while the simulated reviews run."
     : stop.done < RUNS
@@ -570,7 +603,7 @@ function update() {
   const roc = makeRoc(P.model, P.auc, P.sigma, P.hardShare, P.hardAuc);
   const d0 = P.sample / P.N;
   const orc = oracle(P.p, roc, P.tau, d0);
-  const quick = pluginStop(P.N, P.p, roc, P.tau, P.alpha, P.sample);
+  const quick = pluginStop(P.N, P.p, roc, P.tau, P.alpha, P.sample, P.test);
   render(P,
     { quick: true, median: recallCurve(P.p, roc, d0) },
     { quick: true, depth: orc.depth, recall: orc.recall },
@@ -619,22 +652,11 @@ function update() {
   }, 150);
 }
 
-// The URL hash holds the non-empty inputs, so a scenario can be shared as a link.
-function writeHash() {
-  const params = new URLSearchParams();
-  for (const [name, value] of new FormData(form)) if (value !== "") params.set(name, value);
-  history.replaceState(null, "", `#${params}`);
-}
-
+// The URL hash holds the non-empty inputs and the criterion, so a scenario can be shared as a link.
 // Inputs missing from the hash take their default values.
 // "More assumptions" opens when the hash changes any of its inputs.
-function readHash() {
-  form.reset();
-  const params = new URLSearchParams(location.hash.slice(1));
-  for (const [name, value] of params) {
-    const el = form.elements.namedItem(name);
-    if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.value = value;
-  }
+function fromHash() {
+  readHash(form);
   const more = document.getElementById("more");
   more.open = [...more.querySelectorAll("input")].some((el) => el.value !== el.defaultValue);
 }
@@ -717,17 +739,21 @@ function onChange() {
 }
 
 form.addEventListener("input", () => {
-  writeHash();
+  writeHash(form);
   onChange();
 });
 window.addEventListener("hashchange", () => {
-  readHash();
+  fromHash();
+  onChange();
+});
+watchTest(() => {
+  writeHash(form);
   onChange();
 });
 const copyButton = document.getElementById("copy-link");
 let copyTimer = null;
 copyButton.addEventListener("click", async () => {
-  writeHash();
+  writeHash(form);
   const label = copyButton.querySelector("span");
   try {
     await navigator.clipboard.writeText(location.href);
@@ -744,15 +770,16 @@ copyButton.addEventListener("click", async () => {
 });
 
 // Reset returns every input to its default, clears the hash and closes "More assumptions".
+// The criterion stays as chosen.
 const resetButton = document.getElementById("reset-inputs");
 resetButton.addEventListener("click", () => {
   form.reset();
-  history.replaceState(null, "", location.pathname + location.search);
+  clearHash();
   document.getElementById("more").open = false;
   onChange();
 });
 addSteppers(form);
-readHash();
+fromHash();
 onChange();
 </script>
 </body>

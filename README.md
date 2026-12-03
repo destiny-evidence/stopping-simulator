@@ -27,30 +27,43 @@ CI runs the same hooks, and installs its tools only from `mise.lock`.
 ## Calculator
 
 The site in `web/` is static and has no build step.
-`web/index.html` is the landing page, which links to the four pages below and to buscarpy and buscarR.
-They share the stylesheet `web/site.css`, with colour tokens for light and dark mode.
+`web/index.html` is the landing page, which links to the four pages below, to the exact criterion's page and to buscarpy and buscarR.
+`web/exact/index.html` explains the exact criterion's adjusted p, the condition behind its bound and its cost in records saved,
+and is linked from the note beside the criterion picker on each page.
+The pages share the stylesheet `web/site.css`, with colour tokens for light and dark mode.
 `web/state.mjs` keeps a page's inputs in the URL hash and links the pages in the nav bar,
 `web/chart.mjs` holds helpers for charts drawn at the width of their container,
 and `web/fields.mjs` adds − and + buttons to the number inputs.
 The check page uses all three modules.
-The plan page uses `fields.mjs` and the nav links of `state.mjs`,
-and has its own code for the hash and its charts.
+The plan page uses `fields.mjs` and `state.mjs`, and has its own code for its charts.
 The drivers page uses `state.mjs` and `chart.mjs`,
 and the game page uses all three modules.
+
+The check, plan and drivers pages have a picker near the top that chooses the criterion, original or exact,
+and the game page has the same choice in its settings.
+The original criterion is the run test at 1 − the confidence level on the check page,
+and the lowest p over every window of the most recently screened records, as buscarpy computes it, on the other two pages.
+The exact criterion tests the run of irrelevant records since the last relevant one
+with the adjusted p of `exactRunH0` in the buscar package, at 1 − the confidence level.
+`state.mjs` keeps the choice in the URL hash as `test` (`original` or `exact`),
+carries it to the other pages through the nav bar,
+and shows the elements marked `data-test` for the chosen criterion.
 
 `web/check/index.html` tests whether a review can stop screening now.
 It replaces the buscar web calculator at https://mcallaghan.github.io/buscar-app/
 and computes the same test, on the run of irrelevant records since the last relevant one,
-with `irrelevantRunH0` from the buscar package.
+with `irrelevantRunH0` from the buscar package,
+with p unadjusted for the original criterion and adjusted for the exact one,
+at 1 − the confidence level.
 It reports p for the recall target set before screening,
-the number of further irrelevant records that would bring p below the threshold,
+the number of further irrelevant records that would bring p below 1 − the confidence level,
 a sentence for the methods section of a review,
 and a curve of p against recall target with the same counts.
 Its logic is in `web/check/check.mjs`, tested by `tests/js/check.test.mjs`.
 
 `web/plan/index.html` is the plan page.
 It estimates how many records a review screens before the buscar stopping criterion fires,
-given the number of records, prevalence, ranking quality, target recall and confidence level.
+given the number of records, prevalence, ranking quality, target recall, confidence level and criterion.
 A review can screen a random sample of records first.
 The model ranks the records left after the sample with the same ROC curve,
 and the criterion is applied to the whole screened sequence from the end of the sample onwards.
@@ -65,7 +78,11 @@ which mirror `src/stopping_sim/theory.py` and `src/stopping_sim/sim.py`.
 `web/drivers/index.html` is the drivers page, titled "What drives work savings?".
 It draws `calibration/savings.csv`, written by `mise run savings`, through the link `web/drivers/savings.csv`,
 with one panel per prevalence for the share and the number of records saved,
-and buttons for the three simulated stopping rules, 90% / 90%, 95% / 95% and 99% / 99%.
+and buttons for the three simulated stopping rules, 90% / 90%, 95% / 95% and 99% / 99%,
+under the criterion chosen with the picker.
+With the exact criterion chosen, the original is drawn faded behind it for comparison.
+A switch puts the number of records in the review and the number saved on linear scales, the default,
+or on log scales, kept in the URL hash as `scale`.
 It reads the number of records, target recall and confidence level from the URL hash,
 marks the number of records with a dashed line,
 and selects the stopping rule that matches the target recall and confidence level, if one was simulated.
@@ -78,7 +95,8 @@ with the y-axis scaled to the records found so far, so the total stays hidden.
 The player presses Stop once the target recall seems reached.
 The page then shows the recall at that point, the point where the target was reached
 and the stop of the full buscar criterion on the same order,
-applied after the random sample and then every `defaultStep(N)` records as in `mise run validate`.
+applied after the random sample and then every `defaultStep(N)` records as in `mise run validate`,
+under the criterion chosen in the settings, original or exact.
 After the last round, a summary dialog compares the stops below the target
 with the number expected at the confidence level and with buscar's,
 marking each count with a cross where it exceeds the expected number,
@@ -87,7 +105,8 @@ One strip per round marks the stop by judgement, the point where the target was 
 as shares of the records screened.
 It has buttons to copy the results and a link to the sequence, and to start a new game with a new sequence,
 which the main button of the page never does.
-The target recall, confidence level, number of rounds and a sequence name are kept in the URL hash.
+The target recall, confidence level, criterion, number of rounds and a sequence name are kept in the URL hash,
+and the criterion is carried to the other pages through the nav bar.
 The sequence name seeds the choice of orders, one per dataset,
 so players who open the same link play the same orders in the same rounds.
 The page reads `calibration/screenings.json` through the link `web/game/screenings.json`.
@@ -106,6 +125,8 @@ Its functions `calculateH0`, `recallFrontier` and `retrospectiveH0` follow busca
 and `irrelevantRunH0` computes the test of the buscar web calculator
 from the counts of records screened, relevant records found
 and irrelevant records since the last relevant one.
+`exactRunH0` gives the adjusted p of the exact run test,
+which keeps the chance of stopping below the target over all the runs of a screening within 1 − the confidence level.
 The calculator pages import the package through `web/buscar`, a link to `js/buscar/src`,
 and the Pages workflow publishes the linked files.
 The package is marked private, so npm refuses to publish it.
@@ -169,13 +190,16 @@ and 1%, 3% or 10% relevant records.
 Each review screens a random sample of 500 records first
 and ranks the rest with a ranking drawn from `calibration/reviews.json` with its weight,
 so the results also vary with ranking quality as it varied in the evaluation.
-The same reviews are stopped with the buscar criterion at recall targets and confidence levels of 90% / 90%, 95% / 95% and 99% / 99%.
+The same reviews are stopped with the original and the exact criterion
+at recall targets and confidence levels of 90% / 90%, 95% / 95% and 99% / 99%.
 The records saved are the records left unscreened, with the random sample counted as screened.
 The task writes the 5th, 50th and 95th percentiles of the records saved, as a number and as a share of all records,
 the 5th and 50th percentiles of the recall at the stopping point,
-and the share of reviews that stopped below the target to `calibration/savings.csv`.
+and the share of reviews that stopped below the target to `calibration/savings.csv`,
+with the criterion in its `test` column.
 `mise run savings:figure` plots the median and the 5th–95th percentile range of the records saved
-at a 95% recall target and 95% confidence to `figures/savings.svg` and `figures/savings.png`.
+at a 95% recall target and 95% confidence under the original criterion
+to `figures/savings.svg` and `figures/savings.png`.
 The drivers page draws the same results for each of the three stopping rules.
 
 Repke, T., Tinsdeall, F., Danilenko, D., Graziosi, S., Müller-Hansen, F., Schmidt, L., Thomas, J. and van Valkenhoef, G. (2026).

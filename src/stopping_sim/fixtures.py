@@ -35,6 +35,7 @@ def build() -> dict:
     for model, auc, sigma, N, p, hard_share, hard_auc, sample in CASES:
         roc = theory.make_roc(model, auc, sigma, hard_share, hard_auc)
         stop, index = theory.plugin_stop(N, p, roc, tau, alpha, sample)
+        exact, exact_index = theory.plugin_stop(N, p, roc, tau, alpha, sample, "exact")
         out.append(
             {
                 "model": model,
@@ -53,6 +54,7 @@ def build() -> dict:
                 "oracle": vars(theory.oracle(p, roc, tau, sample / N)),
                 "limit": vars(theory.large_r_limit(p, roc, tau)),
                 "plugin": {**vars(stop), "index": index},
+                "plugin_exact": {**vars(exact), "index": exact_index},
             }
         )
     hyper = [
@@ -83,6 +85,9 @@ def build() -> dict:
                 "step": step,
                 "sample": sample,
                 "stop": vars(sim.stop_point(positions, N, tau, alpha, step, sample)),
+                "stop_exact": vars(
+                    sim.stop_point(positions, N, tau, alpha, step, sample, "exact")
+                ),
             }
         )
     return {

@@ -1,6 +1,6 @@
-// Logic of the check page: input validation, the test on the run of irrelevant records,
-// and the sentences that report it.
-import { irrelevantRunH0 } from "../buscar/index.mjs";
+// Logic of the check page: input validation, the test on the run of irrelevant records
+// with the original or the exact criterion's p, and the sentences that report it.
+import { exactRunH0, irrelevantRunH0 } from "../buscar/index.mjs";
 
 export const CITATION =
   "Callaghan, M. W. and Müller-Hansen, F. (2020). " +
@@ -72,6 +72,25 @@ export function validate(v) {
 /** Significance level for a confidence level in percent, without floating-point noise. */
 export const alphaOf = (conf) => Number((1 - conf / 100).toFixed(10));
 
+/** Name of the criterion's p: "p" for the original criterion, "adjusted p" for the exact one. */
+export const pName = (test) => (test === "exact" ? "adjusted p" : "p");
+
+/**
+ * The criterion's p at a recall target, as a share: `irrelevantRunH0` for the original
+ * criterion, and `exactRunH0` for the exact one.
+ * @param {Inputs} v
+ * @param {number} recallTarget
+ * @param {"original" | "exact"} test
+ */
+export const pAt = (v, recallTarget, test) =>
+  (test === "exact" ? exactRunH0 : irrelevantRunH0)(
+    v.N,
+    v.screened,
+    v.relevant,
+    v.run,
+    recallTarget,
+  );
+
 /**
  * Fewest relevant records left unfound that would put recall below the target,
  * computed as `irrelevantRunH0` does.
@@ -82,24 +101,27 @@ export const missedUnderH0 = (relevant, recallTarget) =>
 /**
  * The test on the run of irrelevant records for valid inputs.
  * @param {Inputs} v
+ * @param {"original" | "exact"} [test]
  */
-export function runTest(v) {
+export function runTest(v, test = "original") {
   const recallTarget = v.tau / 100;
   const missed = missedUnderH0(v.relevant, recallTarget);
   const population = v.N - v.screened + v.run;
-  const p = irrelevantRunH0(v.N, v.screened, v.relevant, v.run, recallTarget);
+  const raw = irrelevantRunH0(v.N, v.screened, v.relevant, v.run, recallTarget);
+  const p = pAt(v, recallTarget, test);
   const alpha = alphaOf(v.conf);
-  return { p, alpha, stop: p < alpha, missed, population };
+  return { p, raw, alpha, stop: p < alpha, missed, population };
 }
 
 /**
- * Number of further records that, all irrelevant, would bring p below alpha.
- * Returns 0 when p is below alpha already.
+ * Number of further records that, all irrelevant, would bring the criterion's p below alpha.
+ * Returns 0 when it is below alpha already.
  * @param {Inputs} v
+ * @param {"original" | "exact"} [test]
  */
-export function furtherRecords(v) {
-  const alpha = alphaOf(v.conf);
-  const p = (x) => irrelevantRunH0(v.N, v.screened + x, v.relevant, v.run + x, v.tau / 100);
+export function furtherRecords(v, test = "original") {
+  const { alpha } = runTest(v, test);
+  const p = (x) => pAt({ ...v, screened: v.screened + x, run: v.run + x }, v.tau / 100, test);
   if (p(0) < alpha) return 0;
   // p falls as the run grows and is 0 once every record is screened.
   let lo = 0;
@@ -112,11 +134,11 @@ export function furtherRecords(v) {
   return hi;
 }
 
-/** p as text: "p = 0.564", "p = 0.0123", "p < 0.001" or "p = 0". */
-export function pText(p) {
-  if (p === 0) return "p = 0";
-  if (p < 0.001) return "p < 0.001";
-  return `p = ${Number(p.toPrecision(3))}`;
+/** p as text: "p = 0.564", "p = 0.0123", "p < 0.001" or "p = 0", with `name` in place of "p". */
+export function pText(p, name = "p") {
+  if (p === 0) return `${name} = 0`;
+  if (p < 0.001) return `${name} < 0.001`;
+  return `${name} = ${Number(p.toPrecision(3))}`;
 }
 
 /** p as a value for display: "0.564", "< 0.001" or "0". */
@@ -125,14 +147,33 @@ export const pValue = (p) => pText(p).replace(/^p = /, "").replace(/^p /, "");
 /**
  * The verdict on the recall target set in advance, for valid inputs.
  * @param {Inputs} v
+ * @param {"original" | "exact"} [test]
  */
-export function verdictSentence(v) {
-  const { p, alpha, stop } = runTest(v);
+export function verdictSentence(v, test = "original") {
+  const { p, alpha, stop } = runTest(v, test);
   const h0 = `the null hypothesis that recall is below ${fmt(v.tau)}%`;
   const level = `at a ${fmt(v.conf)}% confidence level`;
+  const name = pName(test);
   return stop
-    ? `Screening can stop. With ${pText(p)}, below ${fmt(alpha)}, ${h0} is rejected ${level}.`
-    : `Screening should continue. With ${pText(p)}, not below ${fmt(alpha)}, ${h0} cannot be rejected ${level}.`;
+    ? `Screening can stop. With ${pText(p, name)}, below ${fmt(alpha)}, ${h0} is rejected ${level}.`
+    : `Screening should continue. With ${pText(p, name)}, not below ${fmt(alpha)}, ${h0} cannot be rejected ${level}.`;
+}
+
+/**
+ * Sentence on how the exact criterion adjusts p, for valid inputs.
+ * @param {Inputs} v
+ */
+export function adjustmentSentence(v) {
+  const { p, raw, alpha, missed } = runTest(v, "exact");
+  return (
+    `Each relevant record found starts a new run of irrelevant records, ` +
+    `and each run is a further chance to stop below the target. ` +
+    `The exact criterion adjusts p to p / (1 − p^(1/${fmt(missed)})), capped at 1, ` +
+    `where ${fmt(missed)} is the number of relevant records missed under the null hypothesis, ` +
+    `which turns ${pText(raw)} into ${pText(p, "adjusted p")}. ` +
+    `With the adjusted p tested at ${fmt(alpha)}, the chances that the runs of a screening stop ` +
+    `below the target sum to at most ${fmt(alpha)}.`
+  );
 }
 
 /**
@@ -165,15 +206,23 @@ export function urnSentence(v) {
 /**
  * A sentence for the methods section of a review, for valid inputs.
  * @param {Inputs} v
+ * @param {"original" | "exact"} [test]
  */
-export function methodsSentence(v) {
-  const { p, stop } = runTest(v);
+export function methodsSentence(v, test = "original") {
+  const { p, stop, missed } = runTest(v, test);
+  const exact =
+    test === "exact"
+      ? `Because each relevant record found starts a new run, we adjusted p to ` +
+        `p / (1 − p^(1/${fmt(missed)})), capped at 1, ` +
+        `for the ${fmt(missed)} relevant record${missed === 1 ? "" : "s"} missed under the null hypothesis. `
+      : "";
   return (
     `After screening ${fmt(v.screened)} of ${fmt(v.N)} records, ` +
     `the last ${fmt(v.run)} of them irrelevant, we tested whether we had missed our recall target ` +
     `with the buscar stopping criterion (Callaghan and Müller-Hansen 2020), ` +
     `applied to the irrelevant records screened since the last relevant one. ` +
-    `With ${pText(p)}, we ${stop ? "rejected" : "could not reject"} the null hypothesis ` +
+    exact +
+    `With ${pText(p, pName(test))}, we ${stop ? "rejected" : "could not reject"} the null hypothesis ` +
     `that recall was below ${fmt(v.tau)}%, at a confidence level of ${fmt(v.conf)}%.`
   );
 }
@@ -182,15 +231,16 @@ export function methodsSentence(v) {
 export const curveStart = (tau) => Math.max(0, Math.min(80, Math.floor((tau - 5) / 10) * 10));
 
 /**
- * p for recall targets from `from` to 100% in steps of 0.1%, with the same counts.
+ * The criterion's p for recall targets from `from` to 100% in steps of 0.1%, with the same counts.
  * @param {Inputs} v
  * @param {number} from
- * @returns {[number, number][]} Pairs of recall target in percent and p.
+ * @param {"original" | "exact"} [test]
+ * @returns {[number, number][]} Recall target in percent and p.
  */
-export function pCurve(v, from) {
+export function pCurve(v, from, test = "original") {
   const out = [];
   for (let i = Math.max(1, Math.round(from * 10)); i <= 1000; i++) {
-    out.push([i / 10, irrelevantRunH0(v.N, v.screened, v.relevant, v.run, i / 1000)]);
+    out.push([i / 10, pAt(v, i / 1000, test)]);
   }
   return out;
 }

@@ -198,3 +198,29 @@ export function irrelevantRunH0(N, screened, relevant, run, recallTarget = 0.95)
   if (kHat > population) return 0;
   return Math.exp(hypergeomLogcdf(0, population, kHat, run));
 }
+
+/**
+ * p-value for h0 from the run of irrelevant records at the end of screening,
+ * adjusted for the runs a screening tests.
+ *
+ * Each relevant record found starts a new run, and each run is a further chance to
+ * stop below the recall target. The adjusted p is p / (1 - p^(1/K)), capped at 1,
+ * with p from `irrelevantRunH0` and K the number of relevant records missed under h0.
+ * Screening can stop once it is below 1 - the confidence level, and the chance of
+ * stopping below the target is then at most 1 - the confidence level, provided each
+ * record screened is at least as likely to be relevant as the records left on average.
+ *
+ * @param {number} N Number of records to be screened in total.
+ * @param {number} screened Number of records screened so far.
+ * @param {number} relevant Number of relevant records found so far.
+ * @param {number} run Number of irrelevant records screened since the last relevant one.
+ * @param {number} [recallTarget=0.95] Share of relevant records to be found.
+ * @returns {number}
+ */
+export function exactRunH0(N, screened, relevant, run, recallTarget = 0.95) {
+  const p = irrelevantRunH0(N, screened, relevant, run, recallTarget);
+  if (p === 0 || p === 1) return p;
+  const kHat = Math.floor(relevant / recallTarget + 1 - relevant);
+  // 1 - p^(1/K), computed as -expm1(log(p) / K) to keep its digits when p^(1/K) is near 1.
+  return Math.min(1, p / -Math.expm1(Math.log(p) / kHat));
+}

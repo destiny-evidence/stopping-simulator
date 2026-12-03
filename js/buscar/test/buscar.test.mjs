@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { calculateH0, irrelevantRunH0, recallFrontier, retrospectiveH0 } from "../src/index.mjs";
+import {
+  calculateH0,
+  exactRunH0,
+  irrelevantRunH0,
+  recallFrontier,
+  retrospectiveH0,
+} from "../src/index.mjs";
 
 const fixtures = JSON.parse(readFileSync(new URL("./conformance.json", import.meta.url), "utf8"));
 
@@ -79,6 +85,27 @@ test("irrelevantRunH0 is the run's term of calculateH0", () => {
   assert.equal(irrelevantRunH0(500, 100, 10, 0), 1);
 });
 
+test("exactRunH0 adjusts p to p / (1 - p^(1/K)), capped at 1", () => {
+  for (const [N, screened, relevant, run] of [
+    [2000, 1400, 60, 1017],
+    [2000, 1000, 95, 700],
+    [50000, 30000, 1000, 9000],
+    [500, 100, 0, 100],
+  ]) {
+    for (const t of [0.8, 0.95, 0.99]) {
+      const K = Math.floor(relevant / t + 1 - relevant);
+      const p = irrelevantRunH0(N, screened, relevant, run, t);
+      const msg = `relevant=${relevant} run=${run} target=${t}`;
+      close(exactRunH0(N, screened, relevant, run, t), Math.min(1, p / (1 - p ** (1 / K))), msg);
+      assert.ok(exactRunH0(N, screened, relevant, run, t) >= p, msg);
+    }
+  }
+  assert.equal(exactRunH0(500, 100, 10, 0), 1);
+  assert.equal(exactRunH0(100, 99, 10, 0, 0.5), 0);
+  // The README's example: 4 relevant records missed under h0.
+  close(exactRunH0(2000, 1400, 60, 1017, 0.95), 0.029923457956381, "README example");
+});
+
 test("labels may be booleans or a typed array", () => {
   const labels = [1, 0, 1, 0, 0, 0, 0, 0];
   const p = calculateH0(labels, 40);
@@ -96,4 +123,6 @@ test("invalid arguments throw", () => {
   assert.throws(() => retrospectiveH0([1, 0], 10, 0.95, 1, 0), RangeError);
   assert.throws(() => irrelevantRunH0(100, 50, 10, 41), RangeError);
   assert.throws(() => irrelevantRunH0(100, 101, 10, 5), RangeError);
+  assert.throws(() => exactRunH0(100, 50, 10, 41), RangeError);
+  assert.throws(() => exactRunH0(100, 50, 10, 5, 0), RangeError);
 });

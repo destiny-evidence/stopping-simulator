@@ -93,6 +93,13 @@
   td.met { color: var(--good); }
   td.missed { color: var(--fail); font-weight: 600; background: var(--fail-tint); }
   #settings { max-width: 30rem; }
+  #test-label { font-size: 0.9rem; }
+  .row .segmented { display: flex; }
+  .row .segmented label { flex: 1; text-align: center; }
+  /* Both notes of the criterion share one cell, so the rows below stay in place when it changes. */
+  .row .notes { grid-column: 1 / -1; display: grid; }
+  .row .notes small { grid-area: 1 / 1; }
+  .row .notes [hidden] { display: block; visibility: hidden; }
 </style>
 </head>
 <body>
@@ -239,7 +246,7 @@
 
 <details class="card">
   <summary>
-    <span>Settings<small>Target recall, confidence level, number of rounds and sequence</small></span>
+    <span>Settings<small>Target recall, confidence level, criterion, number of rounds and sequence</small></span>
     <svg class="chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
   </summary>
   <div class="card-body">
@@ -253,6 +260,21 @@
       <label for="in-conf">Confidence level</label>
       <label class="field"><input id="in-conf" name="conf" type="number" inputmode="decimal" min="50" max="99.9" step="0.5" value="90" aria-describedby="note-conf"><span class="unit">%</span></label>
       <small id="note-conf"></small>
+    </div>
+    <div class="row">
+      <span id="test-label">Criterion of buscar</span>
+      <div class="segmented" role="radiogroup" aria-labelledby="test-label">
+        <label><input type="radio" name="test" value="original" checked><span>Original</span></label>
+        <label><input type="radio" name="test" value="exact"><span>Exact</span></label>
+      </div>
+      <div class="notes">
+        <small data-test="original">The lowest p over every run of the most recently screened records</small>
+        <small data-test="exact" hidden>
+          p is raised to account for the further chance to stop that each run of irrelevant records gives,
+          which keeps the chance of stopping below the target within 1&nbsp;−&nbsp;the confidence level.
+          <a href="../exact/">Exact criterion</a>
+        </small>
+      </div>
     </div>
     <div class="row">
       <label for="in-rounds">Rounds</label>
@@ -289,9 +311,12 @@
     <a href="https://doi.org/10.5281/zenodo.18303280">Zenodo record 18303280</a>.
   </p>
   <p class="caveat">
-    The stop of buscar is the first point at which the criterion of Callaghan &amp; Müller-Hansen (2020),
-    as computed by <a href="https://buscarpy.readthedocs.io/en/latest/">buscarpy</a>,
+    The stop of buscar is the first point at which the criterion of Callaghan &amp; Müller-Hansen (2020)
     rejects the null hypothesis that recall is below the target at the chosen confidence level.
+    <span data-test="original">The original criterion takes the lowest p over every run of the most recently screened records,
+    as <a href="https://buscarpy.readthedocs.io/en/latest/">buscarpy</a> computes it.</span>
+    <span data-test="exact" hidden>The exact criterion tests the run of irrelevant records since the last relevant one,
+    with p adjusted upwards for the further chances to stop that each new run gives.</span>
     The criterion is applied after the random sample and then after every 1/500 of the records, rounded up.
     At a confidence level of 90%, buscar is expected to stop below the target
     in at most about 10% of screenings.
@@ -310,7 +335,7 @@
 <script type="module">
 import { addSteppers } from "../fields.mjs";
 import { linear, niceStep, onWidthChange, ticks, widthOf } from "../chart.mjs";
-import { copyButton, linkPages, readHash, writeHash } from "../state.mjs";
+import { copyButton, linkPages, readHash, watchTest, writeHash } from "../state.mjs";
 import {
   CITATION,
   buscarSentence,
@@ -441,11 +466,11 @@ function stopNow() {
 }
 
 function finish(stopped) {
-  const { tau, conf } = game.settings;
+  const { tau, conf, test } = game.settings;
   round.stopped = stopped;
   round.shown = round.order.N;
   round.phase = "done";
-  round.result = outcome(round.order, stopped, tau / 100, conf / 100);
+  round.result = outcome(round.order, stopped, tau / 100, conf / 100, test);
   game.outcomes.push(round.result);
   addRow(round.result, game.outcomes.length);
   if (complete()) {
@@ -615,10 +640,10 @@ function statusMark(bad) {
 
 function fillSummary() {
   const s = summary(game.outcomes);
-  const { tau, conf, seed } = game.settings;
+  const { tau, conf, test, seed } = game.settings;
   const n = fmt(s.rounds);
   text("final-settings", `${n} round${s.rounds === 1 ? "" : "s"} · sequence ${seed || "–"} · ` +
-    `${fmt(tau)}% target recall · ${fmt(conf)}% confidence`);
+    `${fmt(tau)}% target recall · ${fmt(conf)}% confidence · ${test} criterion`);
   text("missed-label", `Stops below the ${fmt(tau)}% target`);
   text("missed-expected", `about ${fmt(expectedMisses(s.rounds, conf / 100))} expected at ${fmt(conf)}% confidence`);
   for (const side of /** @type {const} */ (["player", "buscar"])) {
@@ -680,6 +705,8 @@ copyButton($("copy-link"), () => {
   return location.href;
 });
 
+// The settings form starts the new game; this shows the notes for the chosen criterion.
+watchTest();
 form.addEventListener("input", () => {
   if (!readSettings()) return;
   syncLinks();
