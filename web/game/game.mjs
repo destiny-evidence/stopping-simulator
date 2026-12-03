@@ -237,21 +237,65 @@ export function revealSentence(o) {
 export const expectedMisses = (rounds, conf) => Math.round(10 * rounds * (1 - conf)) / 10;
 
 /**
+ * Whether more stops fell below the target than expected at the confidence level.
+ * @param {number} missed
+ * @param {number} rounds
+ * @param {number} conf Confidence level, as a share.
+ */
+export const moreThanExpected = (missed, rounds, conf) => missed > rounds * (1 - conf) + 1e-9;
+
+/** A share of records as a whole percentage. */
+export const wholePercent = (x) => Math.round(100 * x);
+
+/**
+ * One sentence on the stops chosen by judgement: the stops below the target against the
+ * number expected at the confidence level, and the records left unscreened against buscar.
  * @param {ReturnType<typeof summary>} s
  * @param {number} tau Target recall, as a share.
  * @param {number} conf Confidence level, as a share.
  */
 export function summarySentence(s, tau, conf) {
-  const count = (k) => (k === 0 ? "none" : fmt(k));
-  const n = `${fmt(s.rounds)} round${s.rounds === 1 ? "" : "s"}`;
+  const below =
+    `fell below the ${share(tau)}% target in ${fmt(s.player.missed)} of ${fmt(s.rounds)} ` +
+    `round${s.rounds === 1 ? "" : "s"}, where about ${fmt(expectedMisses(s.rounds, conf))} ` +
+    `would be expected at ${share(conf)}% confidence`;
+  const p = wholePercent(s.player.saved);
+  const b = wholePercent(s.buscar.saved);
+  if (moreThanExpected(s.player.missed, s.rounds, conf)) {
+    return p > b
+      ? `Judgement left more records unscreened than buscar, but ${below}.`
+      : `Judgement ${below}.`;
+  }
+  const effort =
+    p > b
+      ? "more records unscreened than"
+      : p < b
+        ? "fewer records unscreened than"
+        : "as many records unscreened as";
+  return `Judgement ${below}, and left ${effort} buscar.`;
+}
+
+/**
+ * Positions on the strip of a round, as shares of the records in the dataset.
+ * @param {Outcome} o
+ */
+export function stripShares(o) {
+  const { N } = o.order;
+  return { player: o.player.screened / N, buscar: o.buscar.screened / N, target: o.target / N };
+}
+
+/**
+ * The numbers of one round, for the strip of that round.
+ * @param {Outcome} o
+ * @param {number} i Round number, from 1.
+ */
+export function stripText(o, i) {
+  const { N, name } = o.order;
+  const { player: p, buscar: b } = o;
   return (
-    `Over ${n}, ${count(s.player.missed)} of the stops chosen by judgement ` +
-    `fell below the ${share(tau)}% target recall. ` +
-    `Stops chosen with ${share(conf)}% confidence would be expected to fall below the target ` +
-    `in about ${fmt(expectedMisses(s.rounds, conf))} of ${n}, ` +
-    `and buscar at ${share(conf)}% confidence fell below it in ${count(s.buscar.missed)}. ` +
-    `The median share of records left unscreened was ${Math.round(100 * s.player.saved)}% by judgement, ` +
-    `against ${Math.round(100 * s.buscar.saved)}% for buscar.`
+    `Round ${fmt(i)}, ${name}. Judgement stopped at ${fmt(p.screened)} of ${fmt(N)} records ` +
+    `with ${percent(p.recall)}% recall, the target was reached at ${fmt(o.target)}, ` +
+    `and buscar stopped at ${fmt(b.screened)} with ${percent(b.recall)}% recall.`
   );
 }
 

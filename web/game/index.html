@@ -43,11 +43,48 @@
   #final .close { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
   #final .close:hover { background: var(--hover); color: var(--ink); }
   #final .close:focus-visible { outline: 2px solid var(--accent); }
-  #final .tiles { background: var(--tint); border-radius: 8px; padding: 0.9rem 1.1rem; margin-top: 1rem; }
-  #final p { margin: 0.9rem 0 0; }
+  #final .score { background: var(--tint); border-radius: 8px; padding: 0.5rem 0.4rem; margin-top: 1rem; }
+  #final .score table { margin: 0; font-size: 1rem; font-variant-numeric: normal; }
+  #final .score th, #final .score td { padding: 0.35rem 0.6rem; border: 0; text-align: left; white-space: normal; }
+  #final .score thead th { font-size: 0.85rem; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  #final .score tbody th { font-size: 0.9rem; font-weight: 400; color: var(--ink); vertical-align: middle; }
+  #final .score tbody th .sub { display: block; font-size: 0.8rem; color: var(--muted); }
+  #final .score tbody td { width: 24%; font-size: 1.45rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+  .mark { display: inline-block; width: 1.05rem; height: 1.05rem; margin-right: 0.3rem; vertical-align: -0.05rem; }
+  .mark.bad { color: var(--fail); }
+  .mark.good { color: var(--good); }
+  .key { display: inline-block; flex: none; vertical-align: middle; margin: 0 0.45rem 0 0; }
+  .key.player { width: 10px; height: 10px; border-radius: 50%; background: var(--stop); }
+  .key.buscar { width: 8px; height: 8px; margin: 0 0.55rem 0 0.1rem; border-radius: 1px; background: var(--accent); transform: rotate(45deg); }
+  .key.target { width: 2px; height: 14px; margin: 0 0.5rem 0 0.2rem; background: repeating-linear-gradient(to bottom, var(--good) 0 3px, transparent 3px 5px); }
+  .key.short { width: 14px; height: 4px; border-radius: 2px; background: var(--fail); opacity: 0.45; }
+  #final .figure { position: relative; margin-top: 1.1rem; }
+  #final .figure-label { margin: 0 0 0.3rem; font-size: 0.85rem; color: var(--muted); }
+  .strip { --surface: var(--bg); display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); align-items: center; height: 1.3rem; border-radius: 4px; }
+  .strip:hover, .strip:focus-visible { --surface: var(--hover); background: var(--hover); }
+  .strip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .strip .n { display: flex; align-items: center; gap: 0.2rem; padding-left: 0.4rem; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .strip .n svg { width: 0.85rem; height: 0.85rem; color: var(--fail); }
+  .strip .track { position: relative; height: 100%; margin: 0 0.6rem; }
+  .strip .track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--line); }
+  .strip .track > span { position: absolute; top: 50%; }
+  .strip .short { height: 4px; margin-top: -2px; border-radius: 2px; background: var(--fail); opacity: 0.45; }
+  .strip .target { width: 2px; height: 16px; margin: -8px 0 0 -1px; background: repeating-linear-gradient(to bottom, var(--good) 0 3px, transparent 3px 5px); }
+  .strip .player { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--stop); box-shadow: 0 0 0 2px var(--surface); }
+  .strip .buscar { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 1px; background: var(--accent); transform: rotate(45deg); box-shadow: 0 0 0 2px var(--surface); }
+  .strip-axis { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); font-size: 0.75rem; color: var(--muted); }
+  .strip-axis > span:last-child { display: flex; justify-content: space-between; gap: 0.5rem; margin: 0.15rem 0.6rem 0; }
+  .strip-legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin-top: 0.6rem; font-size: 0.8rem; }
+  .strip-legend > span { display: inline-flex; align-items: center; }
+  .tip { position: absolute; left: 0; right: 0; z-index: 1; margin: 0; padding: 0.4rem 0.6rem; font-size: 0.8rem; line-height: 1.4; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); }
+  #final-text { margin: 0.9rem 0 0; font-weight: 600; }
   #final .actions { justify-content: flex-start; flex-wrap: wrap; margin: 1rem 0 0; }
-  #final .reset { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
-  #final .reset .caveat { margin: 0; }
+  #final .reset { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  @media (max-width: 520px) {
+    #final { padding: 1rem 1rem 1.1rem; }
+    #final .score th, #final .score td { padding: 0.35rem 0.4rem; }
+    #final .score tbody td { font-size: 1.15rem; }
+  }
   .table-wrap { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 0.9rem; font-variant-numeric: tabular-nums; margin-top: 0.4rem; }
   th, td { padding: 0.35rem 0.6rem; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -124,18 +161,40 @@
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
     </button>
   </div>
-  <div class="tiles">
-    <div class="tile">
-      <div class="label" id="missed-label">Stops chosen by judgement below the target</div>
-      <div class="value" id="missed-player">–</div>
-      <div class="sub" id="missed-expected">–</div>
-      <div class="sub" id="missed-buscar">–</div>
+  <div class="score">
+    <table>
+      <thead>
+        <tr>
+          <td></td>
+          <th scope="col"><span class="key player"></span>Judgement</th>
+          <th scope="col"><span class="key buscar"></span>buscar</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row"><span id="missed-label">Stops below the target</span><span class="sub" id="missed-expected"></span></th>
+          <td id="missed-player">–</td>
+          <td id="missed-buscar">–</td>
+        </tr>
+        <tr>
+          <th scope="row">Records left unscreened<span class="sub">median</span></th>
+          <td id="saved-player">–</td>
+          <td id="saved-buscar">–</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="figure">
+    <p class="figure-label">Where each round stopped · point at or select a round for its numbers</p>
+    <div id="strips" role="list"></div>
+    <div class="strip-axis" aria-hidden="true"><span></span><span><span>0%</span><span>Share of records screened</span><span>100%</span></span></div>
+    <div class="strip-legend">
+      <span><span class="key player"></span>Stopped by judgement</span>
+      <span><span class="key target"></span><span id="key-target">Target recall reached</span></span>
+      <span><span class="key buscar"></span><span id="key-buscar">buscar</span></span>
+      <span><span class="key short"></span>Short of the target</span>
     </div>
-    <div class="tile">
-      <div class="label">Median share of records left unscreened by judgement</div>
-      <div class="value" id="saved-player">–</div>
-      <div class="sub" id="saved-buscar">–</div>
-    </div>
+    <p class="tip" id="strip-tip" aria-hidden="true" hidden></p>
   </div>
   <p id="final-text"></p>
   <div class="actions">
@@ -155,13 +214,7 @@
       <svg class="icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
       <span>Start a new game</span>
     </button>
-    <span class="caveat">with a new sequence of screenings</span>
   </div>
-  <p class="caveat">
-    The results of each round are listed below the game.
-    <a href="../plan/" data-page="plan">Stopping simulations</a>
-    estimates the records that buscar saves for a given number of records, share of relevant records and ranking quality.
-  </p>
 </dialog>
 
 <section id="results" hidden>
@@ -265,6 +318,7 @@ import {
   expectedMisses,
   fmt,
   foundAt,
+  moreThanExpected,
   outcome,
   parseSettings,
   percent,
@@ -273,8 +327,11 @@ import {
   revealSentence,
   roundOrder,
   seedOf,
+  stripShares,
+  stripText,
   summary,
   summarySentence,
+  wholePercent,
 } from "./game.mjs";
 
 const DURATION = 25000; // Milliseconds to screen a whole order.
@@ -540,20 +597,80 @@ function addRow(r, i) {
   $("results").hidden = false;
 }
 
+const CROSS = '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>';
+const CHECK = '<polyline points="20 6 9 17 4 12"/>';
+const icon = (paths) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+/** A cross or a check mark for a count of stops below the target, with its meaning as its label. */
+function statusMark(bad) {
+  const mark = document.createElement("span");
+  mark.className = `mark ${bad ? "bad" : "good"}`;
+  mark.innerHTML = icon(bad ? CROSS : CHECK);
+  mark.setAttribute("role", "img");
+  mark.title = bad ? "More than expected" : "No more than expected";
+  mark.setAttribute("aria-label", mark.title);
+  return mark;
+}
+
 function fillSummary() {
   const s = summary(game.outcomes);
   const { tau, conf, seed } = game.settings;
   const n = fmt(s.rounds);
-  text("final-settings", `${n} round${s.rounds === 1 ? "" : "s"} of sequence ${seed || "–"}, ` +
-    `with a ${fmt(tau)}% target recall and ${fmt(conf)}% confidence`);
-  text("missed-label", `Stops chosen by judgement below the ${fmt(tau)}% target`);
-  text("missed-player", `${fmt(s.player.missed)} of ${n}`);
-  text("missed-expected", `Expected with ${fmt(conf)}% confidence: about ${fmt(expectedMisses(s.rounds, conf / 100))} of ${n}`);
-  text("missed-buscar", `buscar at ${fmt(conf)}% confidence: ${fmt(s.buscar.missed)} of ${n}`);
-  text("saved-player", `${Math.round(100 * s.player.saved)}%`);
-  text("saved-buscar", `buscar: ${Math.round(100 * s.buscar.saved)}%`);
+  text("final-settings", `${n} round${s.rounds === 1 ? "" : "s"} · sequence ${seed || "–"} · ` +
+    `${fmt(tau)}% target recall · ${fmt(conf)}% confidence`);
+  text("missed-label", `Stops below the ${fmt(tau)}% target`);
+  text("missed-expected", `about ${fmt(expectedMisses(s.rounds, conf / 100))} expected at ${fmt(conf)}% confidence`);
+  for (const side of /** @type {const} */ (["player", "buscar"])) {
+    const bad = moreThanExpected(s[side].missed, s.rounds, conf / 100);
+    $(`missed-${side}`).replaceChildren(statusMark(bad), `${fmt(s[side].missed)} of ${n}`);
+    text(`saved-${side}`, `${wholePercent(s[side].saved)}%`);
+  }
+  text("key-target", `${fmt(tau)}% recall reached`);
+  text("key-buscar", `buscar at ${fmt(conf)}% confidence`);
+  drawStrips();
   text("final-text", summarySentence(s, tau / 100, conf / 100));
 }
+
+// One strip per round, from none to all of the records of its dataset.
+function drawStrips() {
+  const at = (x) => `left: ${(100 * x).toFixed(2)}%`;
+  const short = (from, to) => `<span class="short" style="${at(from)}; width: ${(100 * (to - from)).toFixed(2)}%"></span>`;
+  $("strips").replaceChildren(...game.outcomes.map((o, k) => {
+    const x = stripShares(o);
+    const row = document.createElement("div");
+    row.className = "strip";
+    row.tabIndex = 0;
+    row.setAttribute("role", "listitem");
+    row.setAttribute("aria-label", stripText(o, k + 1));
+    row.innerHTML =
+      `<span class="n">${k + 1}${o.player.met ? "" : icon(CROSS)}</span>` +
+      `<span class="track">` +
+      (o.player.met ? "" : short(x.player, x.target)) +
+      (o.buscar.met ? "" : short(x.buscar, x.target)) +
+      `<span class="target" style="${at(x.target)}"></span>` +
+      `<span class="buscar" style="${at(x.buscar)}"></span>` +
+      `<span class="player" style="${at(x.player)}"></span>` +
+      `</span>`;
+    return row;
+  }));
+  showTip(null);
+}
+
+// The numbers of the round under the pointer or, failing that, of the selected round, below its strip.
+const strips = $("strips");
+const tip = $("strip-tip");
+function showTip(row) {
+  tip.hidden = !row;
+  if (!row) return;
+  tip.textContent = row.getAttribute("aria-label");
+  tip.style.top = `${row.offsetTop + row.offsetHeight + 4}px`;
+}
+const selected = () => document.activeElement?.closest?.(".strip") ?? null;
+strips.addEventListener("pointerover", (e) => showTip(e.target.closest(".strip")));
+strips.addEventListener("pointerleave", () => showTip(selected()));
+strips.addEventListener("focusin", (e) => showTip(e.target.closest(".strip")));
+strips.addEventListener("focusout", (e) => showTip(e.relatedTarget?.closest?.(".strip") ?? null));
 
 onWidthChange(document.querySelector("main"), draw);
 

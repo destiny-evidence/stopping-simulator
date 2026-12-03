@@ -9,6 +9,7 @@ import {
   decode,
   expectedMisses,
   foundAt,
+  moreThanExpected,
   outcome,
   parseSettings,
   percent,
@@ -16,6 +17,8 @@ import {
   resultsText,
   roundOrder,
   seedOf,
+  stripShares,
+  stripText,
   summary,
   summarySentence,
 } from "../../web/game/game.mjs";
@@ -155,16 +158,38 @@ test("sentences and summary report both stops", () => {
   assert.equal(s.player.missed, 1);
   assert.equal(s.buscar.missed, 0);
   assert.equal(s.player.saved, (0.97 + 0) / 2);
+  assert.equal(missed.buscar.screened, 786);
   assert.equal(
     summarySentence(s, 0.95, 0.9),
-    "Over 2 rounds, 1 of the stops chosen by judgement fell below the 95% target recall. " +
-      "Stops chosen with 90% confidence would be expected to fall below the target " +
-      "in about 0.2 of 2 rounds, and buscar at 90% confidence fell below it in none. " +
-      "The median share of records left unscreened was 49% by judgement, against " +
-      `${Math.round(100 * s.buscar.saved)}% for buscar.`,
+    "Judgement left more records unscreened than buscar, but fell below the 95% target in 1 of 2 rounds, " +
+      "where about 0.2 would be expected at 90% confidence.",
+  );
+  assert.deepEqual(stripShares(missed), {
+    player: 0.03,
+    buscar: missed.buscar.screened / 1000,
+    target: 0.037,
+  });
+  assert.equal(
+    stripText(missed, 1),
+    "Round 1, D. Judgement stopped at 30 of 1,000 records with 75% recall, " +
+      "the target was reached at 37, and buscar stopped at 786 with 100% recall.",
   );
   assert.equal(expectedMisses(10, 0.9), 1);
   assert.equal(expectedMisses(5, 0.95), 0.3);
+  const side = (missed, saved) => ({ missed, saved });
+  assert.equal(
+    summarySentence({ rounds: 5, player: side(4, 0.2), buscar: side(0, 0.27) }, 0.95, 0.9),
+    "Judgement fell below the 95% target in 4 of 5 rounds, where about 0.5 would be expected at 90% confidence.",
+  );
+  assert.equal(
+    summarySentence({ rounds: 10, player: side(1, 0.2), buscar: side(0, 0.3) }, 0.95, 0.9),
+    "Judgement fell below the 95% target in 1 of 10 rounds, where about 1 would be expected " +
+      "at 90% confidence, and left fewer records unscreened than buscar.",
+  );
+  assert.equal(moreThanExpected(1, 10, 0.9), false);
+  assert.equal(moreThanExpected(2, 10, 0.9), true);
+  assert.equal(moreThanExpected(1, 5, 0.9), true);
+  assert.equal(moreThanExpected(0, 5, 0.9), false);
   const rows = resultsText(all).split("\n");
   assert.equal(rows.length, 3);
   assert.equal(rows[1].split("\t").length, rows[0].split("\t").length);
