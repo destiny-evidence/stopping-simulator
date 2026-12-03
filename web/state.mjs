@@ -65,7 +65,13 @@ export function readHash(form) {
   const params = new URLSearchParams(location.hash.slice(1));
   for (const [name, value] of params) {
     const el = form.elements.namedItem(name);
-    if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.value = value;
+    if (
+      el instanceof HTMLInputElement ||
+      el instanceof HTMLSelectElement ||
+      el instanceof RadioNodeList
+    ) {
+      el.value = value;
+    }
   }
   const radios = [...testRadios()];
   const test = params.get("test");

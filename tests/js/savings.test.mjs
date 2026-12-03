@@ -45,3 +45,9 @@ test("nearest picks the closest number of records on a log scale", () => {
   assert.equal(nearest(rows, 1450).records, 2000);
   assert.equal(nearest(rows, 9000).records, 5000);
 });
+
+test("nearest picks the closest number of records on a linear scale", () => {
+  const rows = [1000, 2000, 5000].map((records) => ({ records }));
+  assert.equal(nearest(rows, 1450, false).records, 1000);
+  assert.equal(nearest(rows, 3600, false).records, 5000);
+});

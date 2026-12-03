@@ -7,28 +7,34 @@ const pct = (x) => `${fmt(100 * x)}%`;
 const LO = 1000;
 const HI = 50000;
 
-const MEASURES = [
-  {
-    key: "saved_share",
-    scale: 100,
-    title: "Share of records saved",
-    lo: 0,
-    hi: 80,
-    ticks: [0, 20, 40, 60, 80],
-    label: (v) => `${v}%`,
-    log: false,
-  },
-  {
-    key: "saved",
-    scale: 1,
-    title: "Records saved",
-    lo: 1,
-    hi: 50000,
-    ticks: [1, 10, 100, 1000, 10000],
-    label: fmt,
-    log: true,
-  },
-];
+const SHARE = {
+  key: "saved_share",
+  scale: 100,
+  title: "Share of records saved",
+  lo: 0,
+  hi: 80,
+  ticks: [0, 20, 40, 60, 80],
+  label: (v) => `${v}%`,
+  log: false,
+};
+const SAVED = {
+  key: "saved",
+  scale: 1,
+  title: "Records saved",
+  lo: 0,
+  hi: 40000,
+  ticks: [0, 10000, 20000, 30000, 40000],
+  label: fmt,
+  log: false,
+};
+const SAVED_LOG = { ...SAVED, lo: 1, hi: 50000, ticks: [1, 10, 100, 1000, 10000], log: true };
+
+/** The share saved, and the number saved on the chosen scale. */
+const measuresFor = (log) => [SHARE, log ? SAVED_LOG : SAVED];
+
+/** Ticks of the axis of records in the review, on a log or a linear scale. */
+const recordTicks = (log) =>
+  log ? [1000, 3000, 10000, 50000] : [0, 10000, 20000, 30000, 40000, 50000];
 
 /** Rows of savings.csv as objects of numbers, with the test ("original" or "corrected") as text. */
 export function parseSavings(text) {
@@ -80,21 +86,23 @@ export function fitTicks(ticks, at, pad = 8) {
   return [...kept, ticks.at(-1)];
 }
 
-/** Row nearest to n records on a log scale. */
-export function nearest(rows, n) {
-  const d = (r) => Math.abs(Math.log(r.records / n));
+/** Row nearest to n records on a log scale, or on a linear one. */
+export function nearest(rows, n, log = true) {
+  const d = (r) => (log ? Math.abs(Math.log(r.records / n)) : Math.abs(r.records - n));
   return rows.reduce((a, b) => (d(b) < d(a) ? b : a));
 }
 
 /**
  * Draws the share and the number of records saved for each prevalence in series,
  * with a dashed line at N records, and a readout of the values under the pointer.
+ * With `log`, the number of records in the review and the number saved are on log scales.
  * With `original`, the rows of the original criterion at the same setting, series holds the
  * corrected criterion: it is drawn in its own colour over the original, which is faded.
  * Wide figures have one column per prevalence, narrow ones one row per prevalence.
  */
-export function drawSavings(svg, readout, series, N, original = null) {
+export function drawSavings(svg, readout, series, N, original = null, log = false) {
   const colour = original ? "var(--corrected)" : "var(--accent)";
+  const MEASURES = measuresFor(log);
   const W = widthOf(svg);
   const wide = W >= 560;
   const prevalences = [...series.keys()];
@@ -129,7 +137,11 @@ export function drawSavings(svg, readout, series, N, original = null) {
 
   const lx = Math.log10(LO);
   const hx = Math.log10(HI);
-  const xAt = (c, n) => left(c) + ((Math.log10(n) - lx) / (hx - lx)) * pw;
+  // Position of n records across a panel, from 0 to 1, and its inverse.
+  // The log scale starts at the smallest simulated review and the linear scale at 0.
+  const across = (n) => (log ? (Math.log10(n) - lx) / (hx - lx) : n / HI);
+  const recordsAt = (t) => (log ? 10 ** (lx + t * (hx - lx)) : t * HI);
+  const xAt = (c, n) => left(c) + across(n) * pw;
   const yAt = (r, m, v) => {
     const t = m.log
       ? (Math.log10(Math.max(v, m.lo)) - Math.log10(m.lo)) / (Math.log10(m.hi) - Math.log10(m.lo))
@@ -137,8 +149,11 @@ export function drawSavings(svg, readout, series, N, original = null) {
     return tops[r] + ph - Math.min(1, Math.max(0, t)) * ph;
   };
   const value = (row, m, q) => row[`${m.key}_q${q}`] * m.scale;
-  const xTicks = [1000, 3000, 10000, 50000];
-  const xLabels = fitTicks(xTicks, (t) => xAt(0, t) - left(0));
+  const xTicks = recordTicks(log);
+  const fitted = fitTicks(xTicks, (t) => xAt(0, t) - left(0));
+  // A linear axis keeps evenly spaced labels: all of them, or every other one.
+  const xLabels =
+    log || fitted.length === xTicks.length ? fitted : xTicks.filter((_, i) => i % 2 === 0);
   const heading = (x, y, s, anchor = "start") =>
     `<text x="${x}" y="${y}" text-anchor="${anchor}" style="fill:var(--ink);font-weight:600">${s}</text>`;
 
@@ -182,7 +197,7 @@ export function drawSavings(svg, readout, series, N, original = null) {
       if (showX(r)) {
         out += xLabels
           .map((t, i) => {
-            const anchor = i === 0 ? "start" : i === xLabels.length - 1 ? "end" : "middle";
+            const anchor = t === xTicks[0] ? "start" : t === xTicks.at(-1) ? "end" : "middle";
             return `<text x="${xAt(c, t)}" y="${bottom + 14}" text-anchor="${anchor}">${fmt(t)}</text>`;
           })
           .join("");
@@ -227,10 +242,9 @@ export function drawSavings(svg, readout, series, N, original = null) {
     if (c === undefined || r === undefined) return hide();
     const { p } = cell(r, c);
     const rows = series.get(p);
-    const n =
-      10 ** (lx + ((Math.min(Math.max(px, left(c)), left(c) + pw) - left(c)) / pw) * (hx - lx));
-    const row = nearest(rows, n);
-    const base = original ? nearest(original.get(p), n) : null;
+    const n = recordsAt((Math.min(Math.max(px, left(c)), left(c) + pw) - left(c)) / pw);
+    const row = nearest(rows, n, log);
+    const base = original ? nearest(original.get(p), n, log) : null;
     const cells = MEASURES.map((m, i) => (wide ? [i, c, m] : [r, i, m]));
     const dot = (x, y, fill) =>
       `<circle cx="${x}" cy="${y}" r="4" fill="${fill}" stroke="var(--bg)" stroke-width="2"/>`;

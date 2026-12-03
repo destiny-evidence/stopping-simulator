@@ -76,6 +76,8 @@ with one panel per prevalence for the share and the number of records saved,
 and buttons for the three simulated stopping rules, 90% / 90%, 95% / 95% and 99% / 99%,
 under the criterion chosen with the picker.
 With the corrected criterion chosen, the original is drawn faded behind it for comparison.
+A switch puts the number of records in the review and the number saved on linear scales, the default,
+or on log scales, kept in the URL hash as `scale`.
 It reads the number of records, target recall and confidence level from the URL hash,
 marks the number of records with a dashed line,
 and selects the stopping rule that matches the target recall and confidence level, if one was simulated.
