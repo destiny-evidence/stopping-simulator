@@ -37,7 +37,8 @@ The plan page uses `fields.mjs` and `state.mjs`, and has its own code for its ch
 The drivers page uses `state.mjs` and `chart.mjs`,
 and the game page uses all three modules.
 
-The check, plan and drivers pages have a picker near the top that chooses the criterion, original or corrected.
+The check, plan and drivers pages have a picker near the top that chooses the criterion, original or corrected,
+and the game page has the same choice in its settings.
 The original criterion is the run test at a threshold of 1 − the confidence level on the check page,
 and the lowest p over every window of the most recently screened records, as buscarpy computes it, on the other two pages.
 The corrected criterion tests the run of irrelevant records since the last relevant one
@@ -91,7 +92,8 @@ with the y-axis scaled to the records found so far, so the total stays hidden.
 The player presses Stop once the target recall seems reached.
 The page then shows the recall at that point, the point where the target was reached
 and the stop of the full buscar criterion on the same order,
-applied after the random sample and then every `defaultStep(N)` records as in `mise run validate`.
+applied after the random sample and then every `defaultStep(N)` records as in `mise run validate`,
+under the criterion chosen in the settings, original or corrected.
 After the last round, a summary dialog compares the stops below the target
 with the number expected at the confidence level and with buscar's,
 marking each count with a cross where it exceeds the expected number,
@@ -100,7 +102,8 @@ One strip per round marks the stop by judgement, the point where the target was 
 as shares of the records screened.
 It has buttons to copy the results and a link to the sequence, and to start a new game with a new sequence,
 which the main button of the page never does.
-The target recall, confidence level, number of rounds and a sequence name are kept in the URL hash.
+The target recall, confidence level, criterion, number of rounds and a sequence name are kept in the URL hash,
+and the criterion is carried to the other pages through the nav bar.
 The sequence name seeds the choice of orders, one per dataset,
 so players who open the same link play the same orders in the same rounds.
 The page reads `calibration/screenings.json` through the link `web/game/screenings.json`.

@@ -27,6 +27,7 @@ import { defaultStep, makeRng, stopPoint, targetCount } from "../plan/sim.mjs";
  * @property {number} conf Confidence level, as a share.
  * @property {Stop} player
  * @property {Stop} buscar
+ * @property {"original" | "corrected"} test Criterion of buscar's stop.
  * @property {number} target Records screened when the target recall was reached.
  */
 
@@ -77,6 +78,7 @@ export function parseSettings(values) {
     tau: num("tau"),
     conf: num("conf"),
     rounds: num("rounds"),
+    test: values.test === "corrected" ? "corrected" : "original",
     seed: String(values.seed ?? "").trim(),
   };
   /** @type {Partial<Record<"tau" | "conf" | "rounds", string>>} */
@@ -153,9 +155,10 @@ export function foundAt(positions, n) {
  * @param {number} stopped Records screened when the player stopped, N if the player did not stop.
  * @param {number} tau Target recall, as a share.
  * @param {number} conf Confidence level, as a share.
+ * @param {"original" | "corrected"} [test] Criterion of buscar's stop.
  * @returns {Outcome}
  */
-export function outcome(order, stopped, tau, conf) {
+export function outcome(order, stopped, tau, conf, test = "original") {
   const { N, positions, sample } = order;
   const need = targetCount(positions.length, tau);
   const stop = (screened, found) => ({
@@ -165,11 +168,12 @@ export function outcome(order, stopped, tau, conf) {
     met: found >= need,
   });
   const screened = Math.min(N, Math.max(0, Math.round(stopped)));
-  const b = stopPoint(positions, N, tau, 1 - conf, defaultStep(N), sample);
+  const b = stopPoint(positions, N, tau, 1 - conf, defaultStep(N), sample, test);
   return {
     order,
     tau,
     conf,
+    test,
     player: stop(screened, foundAt(positions, screened)),
     buscar: stop(b.screened, b.found),
     target: b.target,
@@ -210,7 +214,8 @@ export function playerSentence(o) {
 /** @param {Outcome} o */
 export function buscarSentence(o) {
   const b = o.buscar;
-  const rule = `buscar at ${share(o.conf)}% confidence`;
+  const criterion = o.test === "corrected" ? " with the corrected criterion" : "";
+  const rule = `buscar${criterion} at ${share(o.conf)}% confidence`;
   if (b.screened === o.order.N) return `${rule} screened all ${fmt(b.screened)} records.`;
   return (
     `${rule} stopped after ${fmt(b.screened)} records with ${percent(b.recall)}% recall` +
@@ -313,6 +318,7 @@ export function resultsText(outcomes) {
     "relevant",
     "target recall (%)",
     "confidence level (%)",
+    "buscar criterion",
     "stopped after",
     "recall (%)",
     "buscar stopped after",
@@ -327,6 +333,7 @@ export function resultsText(outcomes) {
     o.order.positions.length,
     Math.round(1000 * o.tau) / 10,
     Math.round(1000 * o.conf) / 10,
+    o.test,
     o.player.screened,
     tenth(o.player.recall),
     o.buscar.screened,

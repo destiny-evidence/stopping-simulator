@@ -30,10 +30,10 @@ function showTest() {
 }
 
 /**
- * Calls `onChange` when the picker changes, after showing the elements for the chosen criterion.
- * @param {() => void} onChange
+ * Shows the elements for the chosen criterion when the picker changes, then calls `onChange`.
+ * @param {() => void} [onChange]
  */
-export function watchTest(onChange) {
+export function watchTest(onChange = () => {}) {
   for (const radio of testRadios()) {
     radio.addEventListener("change", () => {
       showTest();
