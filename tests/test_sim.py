@@ -75,20 +75,31 @@ def test_stop_point_checks_from_the_end_of_the_sample():
     assert (run.screened - 300) % 7 == 0 or run.screened == 1000
 
 
-def test_run_threshold_solves_level_split():
-    for confidence in (0.9, 0.95, 0.99):
-        alpha = 1 - confidence
-        for relevant in (0, 1, 19, 50, 100, 1000, 20000):
-            for tau in (0.8, 0.95, 0.99):
-                K = math.floor(relevant / tau + 1 - relevant)
-                a = theory.run_threshold(relevant, tau, confidence)
-                assert 0 < a < alpha
-                assert math.isclose(a, alpha * (1 - a ** (1 / K)), rel_tol=1e-9)
-        assert math.isclose(
-            theory.run_threshold(0, 0.95, confidence), alpha / (1 + alpha)
-        )
-    thresholds = [theory.run_threshold(r, 0.95, 0.95) for r in (0, 50, 100, 200, 1000)]
-    assert [round(a, 4) for a in thresholds] == [0.0476, 0.0338, 0.0233, 0.0157, 0.0048]
+def test_exact_log_p_adjusts_p():
+    for K in (1, 2, 6, 53, 1000):
+        for p in (1e-300, 1e-8, 0.001, 0.02, 0.3):
+            adjusted = min(1.0, p / (1 - p ** (1 / K)))
+            assert math.isclose(
+                math.exp(theory.exact_log_p(math.log(p), K)), adjusted, rel_tol=1e-9
+            )
+        assert theory.exact_log_p(-math.inf, K) == -math.inf
+        assert theory.exact_log_p(0.0, K) == 0.0
+        assert theory.exact_log_p(math.log(0.9), K) == 0.0
+    # One record missed under h0: p / (1 - p).
+    assert math.isclose(math.exp(theory.exact_log_p(math.log(0.04), 1)), 0.04 / 0.96)
+
+
+def test_exact_log_p_is_alpha_at_the_level_split():
+    # The adjusted p is alpha where p solves p = alpha (1 - p^(1/K)).
+    for alpha in (0.01, 0.05, 0.1):
+        for K in (1, 6, 53, 1000):
+            lo, hi = 0.0, alpha
+            for _ in range(200):
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if mid < alpha * (1 - mid ** (1 / K)) else (lo, mid)
+            assert math.isclose(
+                theory.exact_log_p(math.log(lo), K), math.log(alpha), rel_tol=1e-9
+            )
 
 
 def test_exact_test_never_stops_before_run_test():
@@ -102,11 +113,13 @@ def test_exact_test_never_stops_before_run_test():
         step = sim.default_step(N)
         for n in rng.sample(range(1, N + 1), 5):
             r = bisect.bisect_left(positions, n)
-            threshold = theory.run_threshold(r, tau, 1 - alpha)
+            K = math.floor(r / tau + 1) - r
             log_p = sim.run_log_p(positions, n, N, tau)
             assert sim.rejects(positions, n, N, tau, alpha, "exact") == (
-                log_p < math.log(threshold)
+                theory.exact_log_p(log_p, K) < math.log(alpha)
             )
+            if sim.rejects(positions, n, N, tau, alpha, "exact"):
+                assert log_p < math.log(alpha)
         original = sim.stop_point(positions, N, tau, alpha, step)
         exact = sim.stop_point(positions, N, tau, alpha, step, 0, "exact")
         run = run_test.run_stop_point(positions, N, tau, alpha, step)

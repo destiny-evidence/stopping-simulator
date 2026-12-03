@@ -39,10 +39,10 @@ and the game page uses all three modules.
 
 The check, plan and drivers pages have a picker near the top that chooses the criterion, original or exact,
 and the game page has the same choice in its settings.
-The original criterion is the run test at a threshold of 1 − the confidence level on the check page,
+The original criterion is the run test at 1 − the confidence level on the check page,
 and the lowest p over every window of the most recently screened records, as buscarpy computes it, on the other two pages.
 The exact criterion tests the run of irrelevant records since the last relevant one
-at the threshold of `irrelevantRunThreshold` in the buscar package.
+with the adjusted p of `exactRunH0` in the buscar package, at 1 − the confidence level.
 `state.mjs` keeps the choice in the URL hash as `test` (`original` or `exact`),
 carries it to the other pages through the nav bar,
 and shows the elements marked `data-test` for the chosen criterion.
@@ -51,9 +51,10 @@ and shows the elements marked `data-test` for the chosen criterion.
 It replaces the buscar web calculator at https://mcallaghan.github.io/buscar-app/
 and computes the same test, on the run of irrelevant records since the last relevant one,
 with `irrelevantRunH0` from the buscar package,
-at the threshold 1 − the confidence level or at the exact criterion's threshold.
+with p unadjusted for the original criterion and adjusted for the exact one,
+at 1 − the confidence level.
 It reports p for the recall target set before screening,
-the number of further irrelevant records that would bring p below the threshold,
+the number of further irrelevant records that would bring p below 1 − the confidence level,
 a sentence for the methods section of a review,
 and a curve of p against recall target with the same counts.
 Its logic is in `web/check/check.mjs`, tested by `tests/js/check.test.mjs`.
@@ -122,7 +123,7 @@ Its functions `calculateH0`, `recallFrontier` and `retrospectiveH0` follow busca
 and `irrelevantRunH0` computes the test of the buscar web calculator
 from the counts of records screened, relevant records found
 and irrelevant records since the last relevant one.
-`irrelevantRunThreshold` gives the threshold of the exact run test,
+`exactRunH0` gives the adjusted p of the exact run test,
 which keeps the chance of stopping below the target over all the runs of a screening within 1 − the confidence level.
 The calculator pages import the package through `web/buscar`, a link to `js/buscar/src`,
 and the Pages workflow publishes the linked files.

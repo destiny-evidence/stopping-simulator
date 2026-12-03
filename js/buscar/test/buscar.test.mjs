@@ -6,8 +6,8 @@ import { test } from "node:test";
 
 import {
   calculateH0,
+  exactRunH0,
   irrelevantRunH0,
-  irrelevantRunThreshold,
   recallFrontier,
   retrospectiveH0,
 } from "../src/index.mjs";
@@ -85,27 +85,25 @@ test("irrelevantRunH0 is the run's term of calculateH0", () => {
   assert.equal(irrelevantRunH0(500, 100, 10, 0), 1);
 });
 
-test("irrelevantRunThreshold solves a = alpha (1 - a^(1/K))", () => {
-  for (const conf of [0.9, 0.95, 0.99]) {
-    const alpha = 1 - conf;
-    for (const relevant of [0, 1, 19, 50, 100, 1000, 20000]) {
-      for (const t of [0.8, 0.95, 0.99]) {
-        const K = Math.floor(relevant / t + 1 - relevant);
-        const a = irrelevantRunThreshold(relevant, t, conf);
-        assert.ok(a > 0 && a < alpha, `relevant=${relevant} target=${t} conf=${conf}`);
-        close(a, alpha * (1 - a ** (1 / K)), `relevant=${relevant} target=${t} conf=${conf}`);
-      }
+test("exactRunH0 adjusts p to p / (1 - p^(1/K)), capped at 1", () => {
+  for (const [N, screened, relevant, run] of [
+    [2000, 1400, 60, 1017],
+    [2000, 1000, 95, 700],
+    [50000, 30000, 1000, 9000],
+    [500, 100, 0, 100],
+  ]) {
+    for (const t of [0.8, 0.95, 0.99]) {
+      const K = Math.floor(relevant / t + 1 - relevant);
+      const p = irrelevantRunH0(N, screened, relevant, run, t);
+      const msg = `relevant=${relevant} run=${run} target=${t}`;
+      close(exactRunH0(N, screened, relevant, run, t), Math.min(1, p / (1 - p ** (1 / K))), msg);
+      assert.ok(exactRunH0(N, screened, relevant, run, t) >= p, msg);
     }
-    // One record missed under h0: a = alpha (1 - a).
-    close(irrelevantRunThreshold(0, 0.95, conf), alpha / (1 + alpha), `conf=${conf}`);
   }
-  // The threshold falls as more records are missed under h0.
-  const a = [0, 50, 100, 200, 1000].map((r) => irrelevantRunThreshold(r));
-  assert.ok(a.every((x, i) => i === 0 || x < a[i - 1]));
-  assert.deepEqual(
-    a.map((x) => Number(x.toFixed(4))),
-    [0.0476, 0.0338, 0.0233, 0.0157, 0.0048],
-  );
+  assert.equal(exactRunH0(500, 100, 10, 0), 1);
+  assert.equal(exactRunH0(100, 99, 10, 0, 0.5), 0);
+  // The README's example: 4 relevant records missed under h0.
+  close(exactRunH0(2000, 1400, 60, 1017, 0.95), 0.029923457956381, "README example");
 });
 
 test("labels may be booleans or a typed array", () => {
@@ -125,7 +123,6 @@ test("invalid arguments throw", () => {
   assert.throws(() => retrospectiveH0([1, 0], 10, 0.95, 1, 0), RangeError);
   assert.throws(() => irrelevantRunH0(100, 50, 10, 41), RangeError);
   assert.throws(() => irrelevantRunH0(100, 101, 10, 5), RangeError);
-  assert.throws(() => irrelevantRunThreshold(-1), RangeError);
-  assert.throws(() => irrelevantRunThreshold(10, 0), RangeError);
-  assert.throws(() => irrelevantRunThreshold(10, 0.95, 1), RangeError);
+  assert.throws(() => exactRunH0(100, 50, 10, 41), RangeError);
+  assert.throws(() => exactRunH0(100, 50, 10, 5, 0), RangeError);
 });

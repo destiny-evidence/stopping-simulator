@@ -2,7 +2,6 @@
 // Mirrors src/stopping_sim/theory.py; tests/js/calc.test.mjs checks the two agree.
 // ../buscar links to the buscar package in js/buscar/src.
 import { hypergeomLogcdf } from "../buscar/hypergeom.mjs";
-import { irrelevantRunThreshold } from "../buscar/index.mjs";
 
 // Standard normal CDF (Hart 1968, as given by West 2005).
 export function normCdf(x) {
@@ -186,7 +185,7 @@ const SAMPLE_POINTS = 50;
 // First grid depth at which buscar's test rejects on the expected recall curve,
 // applied from the end of a random sample of the first `sample` records.
 // With `test` "exact", only the run of irrelevant records is tested, from the first
-// grid point with the relevant records found, at the threshold of irrelevantRunThreshold.
+// grid point with the relevant records found, with the adjusted p of exactLogP.
 export function pluginStop(N, p, roc, tau, alpha, sample = 0, test = "original") {
   const R = N * p;
   const d0 = sample / N;
@@ -221,8 +220,16 @@ export function pluginStop(N, p, roc, tau, alpha, sample = 0, test = "original")
   return { depth: 1, recall: 1, index: -1 };
 }
 
+// Log of the adjusted p of the exact test, p / (1 - p^(1/K)) capped at 1, from log p,
+// as exactRunH0 in the buscar package computes it.
+export function exactLogP(logP, K) {
+  if (logP === -Infinity || logP >= 0) return Math.min(logP, 0);
+  return Math.min(0, logP - Math.log(-Math.expm1(logP / K)));
+}
+
 // pluginStop for the exact test, tested from grid index `first`.
 function pluginRunStop(N, tau, alpha, g, d, r, first) {
+  const logAlpha = Math.log(alpha);
   let start = 0;
   for (let j = 1; j < g.length; j++) {
     if (r[j] !== r[j - 1]) start = j;
@@ -231,8 +238,7 @@ function pluginRunStop(N, tau, alpha, g, d, r, first) {
     if (n < 1) continue;
     const M = roundHalfUp(N - d[start]);
     const K = Math.floor(r[j] / tau + 1) - r[j];
-    const logA = Math.log(irrelevantRunThreshold(r[j], tau, 1 - alpha));
-    if (K > M || hypergeomLogcdf(0, M, K, n) < logA) {
+    if (K > M || exactLogP(hypergeomLogcdf(0, M, K, n), K) < logAlpha) {
       return { depth: d[j] / N, recall: g[j], index: j };
     }
   }

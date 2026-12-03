@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from functools import cache
 from statistics import NormalDist
 from typing import Protocol
 
@@ -214,31 +213,18 @@ def hypergeom_logcdf(k: int, M: int, K: int, n: int) -> float:
     return math.log1p(-min(1.0, math.exp(log_t) * total))
 
 
-@cache
-def _level_split(K: int, alpha: float) -> float:
-    """Threshold a with a = alpha (1 - a^(1/K)), found by bisection on (0, alpha)."""
-    lo, hi = 0.0, alpha
-    for _ in range(100):
-        mid = (lo + hi) / 2
-        if mid < alpha * (1 - mid ** (1 / K)):
-            lo = mid
-        else:
-            hi = mid
-    return lo
+def exact_log_p(log_p: float, K: int) -> float:
+    """Log of the exact test's adjusted p, p / (1 - p^(1/K)) capped at 1, from log p.
 
-
-def run_threshold(relevant: int, tau: float, confidence: float) -> float:
-    """Threshold of the exact test on the run of irrelevant records.
-
-    The run is tested at a, where a = alpha (1 - a^(1/K)), alpha is 1 - confidence
-    and K is the number of relevant records missed under the null hypothesis
-    after finding `relevant`. The chances that the runs of a screening stop below
-    the target then sum to at most alpha, whenever each record screened is at least
-    as likely to be relevant as the records left on average.
-    Mirrors `irrelevantRunThreshold` in `js/buscar`.
+    Each relevant record found starts a new run of irrelevant records, and K is the
+    number of relevant records missed under the null hypothesis. Below log(alpha), the
+    chances that the runs of a screening stop below the target sum to at most alpha,
+    whenever each record screened is at least as likely to be relevant as the records
+    left on average. Mirrors `exactRunH0` in `js/buscar`.
     """
-    K = math.floor(relevant / tau + 1 - relevant)
-    return _level_split(K, 1 - confidence)
+    if log_p == -math.inf or log_p >= 0:
+        return min(log_p, 0.0)
+    return min(0.0, log_p - math.log(-math.expm1(log_p / K)))
 
 
 def plugin_stop(
@@ -258,7 +244,7 @@ def plugin_stop(
     urn of the window plus the unscreened records, as in `buscarpy.calculate_h0`.
     With "exact", only the window from the first grid point with the relevant
     records found at d_j, the run of irrelevant records, is tested,
-    at the threshold of `run_threshold`.
+    with the adjusted p of `exact_log_p`.
     Returns the estimate and its grid index (-1 if the test never rejects).
     """
     R = N * p
@@ -303,6 +289,7 @@ def _plugin_run_stop(
     first: int,
 ) -> tuple[Estimate, int]:
     """`plugin_stop` for the exact test, tested from grid index `first`."""
+    log_alpha = math.log(alpha)
     start = 0
     for j in range(1, len(g)):
         if r[j] != r[j - 1]:
@@ -314,7 +301,6 @@ def _plugin_run_stop(
             continue
         M = round_half_up(N - d[start])
         K = math.floor(r[j] / tau + 1) - r[j]
-        log_a = math.log(run_threshold(r[j], tau, 1 - alpha))
-        if K > M or hypergeom_logcdf(0, M, K, n) < log_a:
+        if K > M or exact_log_p(hypergeom_logcdf(0, M, K, n), K) < log_alpha:
             return Estimate(d[j] / N, g[j]), j
     return Estimate(1.0, 1.0), -1

@@ -3,8 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { irrelevantRunH0, irrelevantRunThreshold } from "../../js/buscar/src/index.mjs";
+import { exactRunH0, irrelevantRunH0 } from "../../js/buscar/src/index.mjs";
 import {
+  adjustmentSentence,
   alphaOf,
   curveStart,
   furtherRecords,
@@ -15,8 +16,6 @@ import {
   pText,
   pValue,
   runTest,
-  thresholdSentence,
-  thresholdText,
   urnSentence,
   validate,
   verdictSentence,
@@ -143,58 +142,52 @@ test("pCurve rises with the recall target and ends at 100%", () => {
   assert.equal(c.find(([t]) => t === 95)[1], runTest(old).p);
 });
 
-test("the exact test keeps p and lowers the threshold", () => {
+test("the exact test adjusts p and keeps alpha", () => {
   const original = runTest(old);
   const exact = runTest(old, "exact");
-  assert.equal(exact.p, original.p);
-  assert.equal(original.threshold, 0.05);
-  assert.equal(exact.threshold, irrelevantRunThreshold(95, 0.95, 0.95));
-  assert.equal(thresholdText(exact.threshold), "0.0233");
-  assert.equal(thresholdText(original.threshold), "0.05");
-  // A run whose p lies between the two thresholds stops only under the original test.
+  assert.equal(exact.raw, original.p);
+  assert.equal(exact.p, exactRunH0(2000, 1000, 95, 100, 0.95));
+  assert.equal(exact.alpha, 0.05);
+  // A run whose p is below alpha and whose adjusted p is not stops only under the original test.
   const between = { ...old, run: 700 };
-  assert.ok(runTest(between).p < 0.05 && runTest(between).p >= exact.threshold);
+  assert.ok(runTest(between).p < 0.05 && runTest(between, "exact").p >= 0.05);
   assert.equal(runTest(between).stop, true);
   assert.equal(runTest(between, "exact").stop, false);
 });
 
-test("furtherRecords under the exact test reaches the exact criterion's threshold", () => {
+test("furtherRecords under the exact test brings the adjusted p below alpha", () => {
   for (const v of [old, { ...old, relevant: 20, run: 0 }, { ...old, N: 50000, conf: 99 }]) {
     const x = furtherRecords(v, "exact");
-    const { threshold } = runTest(v, "exact");
-    const p = (n) => irrelevantRunH0(v.N, v.screened + n, v.relevant, v.run + n, v.tau / 100);
-    assert.ok(p(x) < threshold);
-    assert.ok(p(x - 1) >= threshold);
+    const alpha = alphaOf(v.conf);
+    const p = (n) => exactRunH0(v.N, v.screened + n, v.relevant, v.run + n, v.tau / 100);
+    assert.ok(p(x) < alpha);
+    assert.ok(p(x - 1) >= alpha);
     assert.ok(x > furtherRecords(v));
   }
 });
 
-test("the exact sentences name the exact criterion's threshold", () => {
+test("the exact sentences name the adjusted p", () => {
   assert.match(
     verdictSentence(old, "exact"),
-    /^Screening should continue\. With p = 0\.564, not below the exact criterion's threshold of 0\.0233/,
+    /^Screening should continue\. With adjusted p = 1, not below 0\.05/,
   );
   assert.match(
     methodsSentence(old, "exact"),
-    /a = 0\.0233, which solves a = 0\.05 × \(1 − a\^\(1\/6\)\)/,
+    /we adjusted p to p \/ \(1 − p\^\(1\/6\)\), capped at 1/,
   );
   assert.match(methodsSentence(old, "exact"), /for the 6 relevant records missed/);
-  assert.doesNotMatch(methodsSentence(old), /exact/);
-  assert.match(
-    thresholdSentence(old),
-    /^The exact criterion's threshold 0\.0233 is the value of a/,
-  );
+  assert.match(methodsSentence(old, "exact"), /With adjusted p = /);
+  assert.doesNotMatch(methodsSentence(old), /exact|adjusted/);
+  assert.match(adjustmentSentence(old), /p \/ \(1 − p\^\(1\/6\)\)/);
+  assert.match(adjustmentSentence(old), /turns p = 0\.564 into adjusted p = /);
 });
 
-test("pCurve gives each target its threshold", () => {
+test("pCurve gives the exact criterion's adjusted p, which rises with the target", () => {
   const original = pCurve(old, 80);
   const exact = pCurve(old, 80, "exact");
-  assert.ok(original.every(([, , a]) => a === 0.05));
-  exact.forEach(([t, q, a], i) => {
-    assert.equal(q, original[i][1]);
-    assert.equal(a, irrelevantRunThreshold(95, t / 100, 0.95));
-    if (i > 0) assert.ok(a >= exact[i - 1][2], `t=${t}`);
+  exact.forEach(([t, q], i) => {
+    assert.equal(q, exactRunH0(2000, 1000, 95, 100, t / 100));
+    assert.ok(q >= original[i][1], `t=${t}`);
+    if (i > 0) assert.ok(q >= exact[i - 1][1], `t=${t}`);
   });
-  // At 100% no relevant record may be missed, so K is 1 and a = alpha / (1 + alpha).
-  assert.ok(Math.abs(exact.at(-1)[2] - 0.05 / 1.05) < 1e-12);
 });

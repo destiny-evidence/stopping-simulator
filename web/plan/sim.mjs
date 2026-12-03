@@ -2,7 +2,7 @@
 // or its exact test.
 // Mirrors src/stopping_sim/sim.py; random streams differ between the two.
 import { hypergeomLogcdf } from "../buscar/hypergeom.mjs";
-import { irrelevantRunThreshold } from "../buscar/index.mjs";
+import { exactLogP } from "./calc.mjs";
 
 // Tests that stop a simulated review: buscar's criterion as buscarpy computes it,
 // and the exact test on the run of irrelevant records.
@@ -193,11 +193,12 @@ export function runLogP(positions, n, N, tau) {
 }
 
 // Whether the test rejects the null hypothesis after the first n records: "original" when
-// minLogP is below log alpha, "exact" when runLogP is below the log of irrelevantRunThreshold.
+// minLogP is below log alpha, "exact" when runLogP, adjusted by exactLogP, is below log alpha.
 export function rejects(positions, n, N, tau, alpha, test) {
   if (test === "exact") {
     const r = countBelow(positions, n);
-    return runLogP(positions, n, N, tau) < Math.log(irrelevantRunThreshold(r, tau, 1 - alpha));
+    const K = Math.floor(r / tau + 1) - r;
+    return exactLogP(runLogP(positions, n, N, tau), K) < Math.log(alpha);
   }
   if (test !== "original") throw new RangeError(`unknown test ${test}`);
   const logAlpha = Math.log(alpha);
