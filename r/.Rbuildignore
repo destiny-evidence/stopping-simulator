@@ -3,4 +3,5 @@
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
-^\.github$
+^\.readthedocs\.yaml$
+^environment\.yml$

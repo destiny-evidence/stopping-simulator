@@ -22,4 +22,4 @@ pip install "buscarpy[plot]"
 
 Read the full documentation [here](https://buscarpy.readthedocs.io/en/latest/).
 
-An R package is available [here](https://mcallaghan.github.io/buscarR/)
+An R package is available [here](https://buscarr.readthedocs.io/en/latest/)
