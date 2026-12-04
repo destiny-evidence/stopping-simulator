@@ -12,6 +12,13 @@ build:
     # Tags let hatch-vcs derive the package version shown in the docs
     post_checkout:
       - git fetch --unshallow --tags || true
+      # Pull request builds that change nothing in py/ are cancelled
+      - |
+        if [ "$READTHEDOCS_VERSION_TYPE" = "external" ] \
+          && git fetch --quiet origin main \
+          && git diff --quiet FETCH_HEAD...HEAD -- py/; then
+          exit 183
+        fi
     pre_create_environment:
       - asdf plugin add uv
       - asdf install uv 0.13.10
