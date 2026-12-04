@@ -23,8 +23,9 @@ build:
       - conda env create --quiet --prefix "$HOME/r-env" --file r/environment.yml
     build:
       html:
+        # The environment's bin on PATH also gives rmarkdown its pandoc
         - >-
-          conda run --prefix "$HOME/r-env" Rscript -e
+          PATH="$HOME/r-env/bin:$PATH" Rscript -e
           'pkgdown::build_site("r", override = list(destination =
           file.path(Sys.getenv("READTHEDOCS_OUTPUT"), "html")))'
 
