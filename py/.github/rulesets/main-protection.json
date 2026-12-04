@@ -1,0 +1,54 @@
+{
+  "name": "protect main",
+  "target": "BRANCH",
+  "enforcement": "ACTIVE",
+  "conditions": {
+    "refName": {
+      "include": ["refs/heads/main"],
+      "exclude": []
+    }
+  },
+  "bypassActors": [
+    {
+      "repositoryRoleDatabaseId": 5,
+      "bypassMode": "ALWAYS"
+    }
+  ],
+  "rules": [
+    {
+      "type": "DELETION"
+    },
+    {
+      "type": "NON_FAST_FORWARD"
+    },
+    {
+      "type": "REQUIRED_STATUS_CHECKS",
+      "parameters": {
+        "requiredStatusChecks": {
+          "strictRequiredStatusChecksPolicy": false,
+          "requiredStatusChecks": [
+            { "context": "lint", "integrationId": 15368 },
+            { "context": "test (3.11)", "integrationId": 15368 },
+            { "context": "test (3.12)", "integrationId": 15368 },
+            { "context": "test (3.13)", "integrationId": 15368 },
+            { "context": "test (3.14)", "integrationId": 15368 },
+            { "context": "test-lowest", "integrationId": 15368 },
+            { "context": "build", "integrationId": 15368 }
+          ]
+        }
+      }
+    },
+    {
+      "type": "PULL_REQUEST",
+      "parameters": {
+        "pullRequest": {
+          "requiredApprovingReviewCount": 0,
+          "dismissStaleReviewsOnPush": false,
+          "requireCodeOwnerReview": false,
+          "requireLastPushApproval": false,
+          "requiredReviewThreadResolution": false
+        }
+      }
+    }
+  ]
+}

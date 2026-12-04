@@ -1,0 +1,73 @@
+[build-system]
+build-backend = "hatchling.build"
+requires = [ "hatch-vcs", "hatchling" ]
+
+[project]
+name = "buscarpy"
+description = "Calculate reliable stopping criteria for machine-learning prioritised screening in systematic reviews"
+readme = "README.md"
+authors = [
+  { name = "Max Callaghan", email = "callaghan@mcc-berlin.net" },
+]
+requires-python = ">=3.11"
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+]
+dynamic = [ "version" ]
+dependencies = [ "numpy>=1.23.2", "scipy>=1.9.2" ]
+optional-dependencies.plot = [ "matplotlib>=3.6" ]
+urls."Bug Tracker" = "https://github.com/pik-ecs/buscarpy/issues"
+urls.Documentation = "https://buscarpy.readthedocs.io/"
+urls.Homepage = "https://github.com/pik-ecs/buscarpy"
+
+[dependency-groups]
+dev = [
+  "buscarpy[plot]",
+  "pandas>=2.1.1",
+  "prek>=0.5.11",
+  "pytest>=9.2",
+  "ruff>=0.15.22",
+  "ty>=0.0.94",
+]
+docs = [
+  "buscarpy[plot]",
+  "sphinx>=9.0.4",
+  "sphinx-gallery>=0.22.1",
+  "sphinxcontrib-apidoc>=0.6",
+]
+bench = [
+  "pytest-benchmark>=5.3.1",
+]
+
+[tool.hatch]
+version.source = "vcs"
+build.targets.wheel.packages = [ "src/buscarpy" ]
+
+[tool.uv]
+required-version = ">=0.13.6"
+exclude-newer = "P5D"
+
+[tool.ruff]
+force-exclude = true
+lint.select = [
+  "B",  # flake8-bugbear
+  "E",  # pycodestyle errors
+  "F",  # Pyflakes
+  "I",  # isort
+  "UP", # pyupgrade
+  "W",  # pycodestyle warnings
+]
+lint.per-file-ignores."docs/source/examples/*" = [ "E402" ]
+
+[tool.ty]
+environment.python-version = "3.11"
+
+[tool.pytest]
+addopts = [ "-ra" ]
+testpaths = [ "tests" ]

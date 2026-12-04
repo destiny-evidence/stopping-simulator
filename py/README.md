@@ -1,0 +1,25 @@
+# BuscarPy
+
+Buscarpy is a python library for implementing reliable stopping criteria
+to decide when to stop screening during machine learning prioritised screening.
+It is a python implementation of the 2020 paper
+[Statistical stopping criteria for automated screening in systematic reviews](https://doi.org/10.1186/s13643-020-01521-4>), written by Max Callaghan and Finn Müller-Hansen. Please cite this paper when using this package.
+
+buscarpy needs Python 3.11 or later.
+Add it to a [uv](https://docs.astral.sh/uv/) project, or install it into a virtual environment with pip:
+
+```sh
+uv add buscarpy
+pip install buscarpy
+```
+
+The plotting functions in `buscarpy.plotting` need matplotlib, which the `plot` extra installs:
+
+```sh
+uv add "buscarpy[plot]"
+pip install "buscarpy[plot]"
+```
+
+Read the full documentation [here](https://buscarpy.readthedocs.io/en/latest/).
+
+An R package is available [here](https://mcallaghan.github.io/buscarR/)
