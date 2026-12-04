@@ -32,7 +32,8 @@ so `uv run --project site prek run --refresh` is needed once after a project con
 
 `.github/workflows/ci.yml` runs the hooks and the tests on every push and pull request,
 installing its tools only from `mise.lock` and failing on a `uv.lock` that does not match its `pyproject.toml`.
-It runs buscarpy's check when `py/` or `spec/` changes.
+It runs buscarpy's check when `py/` or `spec/` changes,
+and buscarR's check when `r/` or `spec/` changes.
 Its `gate` job passes when every job that ran passed,
 so a ruleset can require that one check while the others are skipped.
 The workflow publishes `site/web/` to GitHub Pages from `main` when the gate passes.
@@ -43,11 +44,14 @@ Each package is versioned separately, by tags with the package name as prefix.
 `spec/conformance.json` holds buscarpy's values for a set of label sequences and runs of irrelevant records.
 `mise run conformance` writes it with `py/tests/make_conformance.py`,
 buscarpy's tests check that it is current, and the JS package's tests compare their values with it.
+buscarR's tests read a copy in `r/tests/testthat/`, which the conformance task writes and CI compares with the original,
+since R CMD check runs on the built package.
 `.github/workflows/buscarpy-check.yml` tests buscarpy on Python 3.11 to 3.14
 and with the lowest dependency versions its `pyproject.toml` allows.
 A tag `buscarpy-v<version>` runs `.github/workflows/buscarpy-release.yml`,
 which checks that the built version matches the tag, publishes to PyPI and creates a GitHub release.
 hatch-vcs reads the version from the latest `buscarpy-v` tag and ignores the other packages' tags.
+`.github/workflows/buscarR-check.yml` runs R CMD check on buscarR.
 
 Read the Docs builds the documentation of buscarpy with `py/.readthedocs.yaml`
 and of buscarR with `r/.readthedocs.yaml`, which installs R and pkgdown from conda-forge.

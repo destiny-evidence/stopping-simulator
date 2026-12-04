@@ -5,3 +5,5 @@
 ^pkgdown$
 ^\.readthedocs\.yaml$
 ^readthedocs$
+^LICENSE\.md$
+^README\.Rmd$

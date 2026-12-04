@@ -27,6 +27,8 @@ how many of the first documents have been screened}
 \value{
 p, a p-score for our null hypothesis. We can reject the null
 hypothesis (and stop screening) if p is below 1 - our confidence level.
+p is 0 when too few documents remain unscreened to hold the relevant
+documents the null hypothesis says were missed.
 }
 \description{
 Calculates a p-score for our null hypothesis h0, that we have
@@ -43,7 +45,7 @@ weights = rep(1,N)
 weights[1:r] <- bias
 set.seed(2023)
 docs <- sample(
-  docs, prob=weights, replace=F
+  docs, prob=weights, replace=FALSE
 )
 df <- data.frame(relevant=docs)
 df$seen <- 0

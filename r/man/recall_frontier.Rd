@@ -4,7 +4,7 @@
 \alias{recall_frontier}
 \title{Calculate recall frontier}
 \usage{
-recall_frontier(df, bias = 1)
+recall_frontier(df, bias = 1, plot = TRUE)
 }
 \arguments{
 \item{df}{A data.frame that contains the columns `relevant` and `seen`
@@ -19,7 +19,7 @@ have not yet been screened}
 were to select a random relevant document than a random irrelevant
 document. The higher this is, the better we think the machine learning went.}
 
-\item{plot}{Boolean describing whether to plot a graph (default=True).}
+\item{plot}{Boolean describing whether to plot a graph (default=TRUE).}
 }
 \value{
 A dataframe with a column `p` showing the p score for h0 calculated
@@ -39,7 +39,7 @@ weights = rep(1,N)
 weights[1:r] <- bias
 set.seed(2023)
 docs <- sample(
-  docs, prob=weights, replace=F
+  docs, prob=weights, replace=FALSE
 )
 df <- data.frame(relevant=docs)
 df$seen <- 0

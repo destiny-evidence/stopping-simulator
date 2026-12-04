@@ -4,3 +4,9 @@ export(calculate_h0)
 export(k_h0)
 export(recall_frontier)
 export(retrospective_h0)
+importFrom(graphics,
+  mtext,
+  par,
+  plot
+)
+importFrom(stats,phyper)
