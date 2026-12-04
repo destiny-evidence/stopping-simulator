@@ -1,215 +1,54 @@
-# stopping-sim
+# buscar
 
-## Getting started
+This repository holds implementations of the buscar stopping criterion for prioritised screening in systematic reviews
+(Callaghan & Müller-Hansen 2020) in Python, R and JavaScript, and the site built on them.
 
-Install dependencies and set up the development environment
-
-```
-uv sync
-uv add -e .
-```
+| Directory | Contents |
+|---|---|
+| [`site/`](site/) | The site at https://pik-ecs.github.io/buscar/ and the simulations behind its numbers |
+| [`py/`](py/) | buscarpy, the Python package, on [PyPI](https://pypi.org/project/buscarpy/) with [documentation](https://buscarpy.readthedocs.io/) |
+| [`r/`](r/) | buscarR, the R package, with [documentation](https://buscarr.readthedocs.io/) |
+| [`js/`](js/) | The criterion as a JavaScript package with no dependencies, used by the site |
+| [`spec/`](spec/) | buscarpy's values for shared cases, which the other implementations are tested against |
 
 ## Development
 
-Run code quality checks before committing:
+Node, uv, Biome and TypeScript are pinned in `mise.toml`, with checksums in `mise.lock`.
+`mise.toml` also defines the tasks, which `mise tasks` lists and the site's README describes.
+`mise run test` runs the tests of every project,
+and `mise run lint` runs the pre-commit hooks on all files.
 
-```
-uv run prek run --all-files
-```
-
+Each Python project has a `pyproject.toml`, a `uv.lock` and a `.pre-commit-config.yaml`,
+with prek, ruff and ty as dev dependencies.
+prek runs the root `.pre-commit-config.yaml` on the whole repository,
+and each project's config from the project's directory on that directory's files.
 The hooks check Python with ruff and ty,
-and JavaScript and JSON with Biome, configured in `biome.json`.
-tsc checks the JSDoc types of the buscar package against `js/buscar/tsconfig.json`.
-prek, ruff and ty are dev dependencies locked in `uv.lock`,
-and Biome and TypeScript are pinned in `mise.toml`, with checksums in `mise.lock`.
-CI runs the same hooks, and installs its tools only from `mise.lock`.
+JavaScript and JSON with Biome, configured in `biome.json`,
+and the JSDoc types of the JavaScript package with tsc, against `js/tsconfig.json`.
+`no-commit-to-branch` stops commits to `main`, which changes through pull requests.
+`uv run --project site prek install` installs the hooks in git.
+prek caches the list of project configs,
+so `uv run --project site prek run --refresh` is needed once after a project config is added.
 
-## Calculator
+`.github/workflows/ci.yml` runs the hooks and the tests on every push and pull request,
+installing its tools only from `mise.lock` and failing on a `uv.lock` that does not match its `pyproject.toml`.
+It runs buscarpy's check when `py/` or `spec/` changes.
+Its `gate` job passes when every job that ran passed,
+so a ruleset can require that one check while the others are skipped.
+The workflow publishes `site/web/` to GitHub Pages from `main` when the gate passes.
 
-The site in `web/` is static and has no build step.
-`web/index.html` is the landing page, which links to the four pages below, to the exact criterion's page and to buscarpy and buscarR.
-`web/exact/index.html` explains the exact criterion's adjusted p, the condition behind its bound and its cost in records saved,
-and is linked from the note beside the criterion picker on each page.
-The pages share the stylesheet `web/site.css`, with colour tokens for light and dark mode.
-`web/state.mjs` keeps a page's inputs in the URL hash and links the pages in the nav bar,
-`web/chart.mjs` holds helpers for charts drawn at the width of their container,
-and `web/fields.mjs` adds − and + buttons to the number inputs.
-The check page uses all three modules.
-The plan page uses `fields.mjs` and `state.mjs`, and has its own code for its charts.
-The drivers page uses `state.mjs` and `chart.mjs`,
-and the game page uses all three modules.
+## Package checks, releases and documentation
 
-The check, plan and drivers pages have a picker near the top that chooses the criterion, original or exact,
-and the game page has the same choice in its settings.
-The original criterion is the run test at 1 − the confidence level on the check page,
-and the lowest p over every window of the most recently screened records, as buscarpy computes it, on the other two pages.
-The exact criterion tests the run of irrelevant records since the last relevant one
-with the adjusted p of `exactRunH0` in the buscar package, at 1 − the confidence level.
-`state.mjs` keeps the choice in the URL hash as `test` (`original` or `exact`),
-carries it to the other pages through the nav bar,
-and shows the elements marked `data-test` for the chosen criterion.
+Each package is versioned separately, by tags with the package name as prefix.
+`spec/conformance.json` holds buscarpy's values for a set of label sequences and runs of irrelevant records.
+`mise run conformance` writes it with `py/tests/make_conformance.py`,
+buscarpy's tests check that it is current, and the JS package's tests compare their values with it.
+`.github/workflows/buscarpy-check.yml` tests buscarpy on Python 3.11 to 3.14
+and with the lowest dependency versions its `pyproject.toml` allows.
+A tag `buscarpy-v<version>` runs `.github/workflows/buscarpy-release.yml`,
+which checks that the built version matches the tag, publishes to PyPI and creates a GitHub release.
+hatch-vcs reads the version from the latest `buscarpy-v` tag and ignores the other packages' tags.
 
-`web/check/index.html` tests whether a review can stop screening now.
-It replaces the buscar web calculator at https://mcallaghan.github.io/buscar-app/
-and computes the same test, on the run of irrelevant records since the last relevant one,
-with `irrelevantRunH0` from the buscar package,
-with p unadjusted for the original criterion and adjusted for the exact one,
-at 1 − the confidence level.
-It reports p for the recall target set before screening,
-the number of further irrelevant records that would bring p below 1 − the confidence level,
-a sentence for the methods section of a review,
-and a curve of p against recall target with the same counts.
-Its logic is in `web/check/check.mjs`, tested by `tests/js/check.test.mjs`.
-
-`web/plan/index.html` is the plan page.
-It estimates how many records a review screens before the buscar stopping criterion fires,
-given the number of records, prevalence, ranking quality, target recall, confidence level and criterion.
-A review can screen a random sample of records first.
-The model ranks the records left after the sample with the same ROC curve,
-and the criterion is applied to the whole screened sequence from the end of the sample onwards.
-It shows an estimate from the expected recall curve as soon as an input changes,
-and replaces it with the median and a range of 200 simulated reviews,
-between the percentiles set by the confidence level (5th–95th at 95%),
-run in a Web Worker and updated as they complete.
-The inputs are stored in the URL hash, so a scenario can be shared as a link.
-The formulas are in `web/plan/calc.mjs` and the simulation in `web/plan/sim.mjs`,
-which mirror `src/stopping_sim/theory.py` and `src/stopping_sim/sim.py`.
-
-`web/drivers/index.html` is the drivers page, titled "What drives work savings?".
-It draws `calibration/savings.csv`, written by `mise run savings`, through the link `web/drivers/savings.csv`,
-with one panel per prevalence for the share and the number of records saved,
-and buttons for the three simulated stopping rules, 90% / 90%, 95% / 95% and 99% / 99%,
-under the criterion chosen with the picker.
-With the exact criterion chosen, the original is drawn faded behind it for comparison.
-A switch puts the number of records in the review and the number saved on linear scales, the default,
-or on log scales, kept in the URL hash as `scale`.
-It reads the number of records, target recall and confidence level from the URL hash,
-marks the number of records with a dashed line,
-and selects the stopping rule that matches the target recall and confidence level, if one was simulated.
-The figure is drawn by `web/drivers/savings.mjs`, tested by `tests/js/savings.test.mjs`.
-
-`web/game/index.html` is the game page, titled "Stopping by judgement", for teaching.
-Each round replays one screening order from Repke et al. (2026),
-drawing the relevant records found against the records screened in 25 seconds,
-with the y-axis scaled to the records found so far, so the total stays hidden.
-The player presses Stop once the target recall seems reached.
-The page then shows the recall at that point, the point where the target was reached
-and the stop of the full buscar criterion on the same order,
-applied after the random sample and then every `defaultStep(N)` records as in `mise run validate`,
-under the criterion chosen in the settings, original or exact.
-After the last round, a summary dialog compares the stops below the target
-with the number expected at the confidence level and with buscar's,
-marking each count with a cross where it exceeds the expected number,
-and gives the median share of records left unscreened.
-One strip per round marks the stop by judgement, the point where the target was reached and buscar's stop,
-as shares of the records screened.
-It has buttons to copy the results and a link to the sequence, and to start a new game with a new sequence,
-which the main button of the page never does.
-The target recall, confidence level, criterion, number of rounds and a sequence name are kept in the URL hash,
-and the criterion is carried to the other pages through the nav bar.
-The sequence name seeds the choice of orders, one per dataset,
-so players who open the same link play the same orders in the same rounds.
-The page reads `calibration/screenings.json` through the link `web/game/screenings.json`.
-Its logic is in `web/game/game.mjs`, tested by `tests/js/game.test.mjs`,
-which also checks that buscar's stops on every order match `calibration/stops.csv`.
-It is a static version of the SvelteKit app in destiny-evidence/stopping-game,
-which needed a server and a local database of runs.
-
-The workflow in `.github/workflows/pages.yml` runs the tests on every push and pull request,
-and publishes `web/` to GitHub Pages from `main` when they pass.
-
-## buscar package
-
-`js/buscar` holds the buscar stopping criterion as a JavaScript package with no dependencies.
-Its functions `calculateH0`, `recallFrontier` and `retrospectiveH0` follow buscarpy for bias 1,
-and `irrelevantRunH0` computes the test of the buscar web calculator
-from the counts of records screened, relevant records found
-and irrelevant records since the last relevant one.
-`exactRunH0` gives the adjusted p of the exact run test,
-which keeps the chance of stopping below the target over all the runs of a screening within 1 − the confidence level.
-The calculator pages import the package through `web/buscar`, a link to `js/buscar/src`,
-and the Pages workflow publishes the linked files.
-The package is marked private, so npm refuses to publish it.
-Its README describes the functions.
-
-## Tasks
-
-Node and uv versions are pinned in `mise.toml`, which also defines the project tasks:
-
-```
-mise run test         # Python and JS tests
-mise run fixtures     # regenerate tests/fixtures/theory.json after changing theory.py or sim.py
-mise run conformance  # regenerate js/buscar/test/conformance.json from buscarpy
-mise run fetch        # download the Zenodo stopping-evaluation results to data/
-mise run calibrate    # fit ROC curves to the downloaded rankings, writing calibration/
-mise run validate     # compare buscar stops on the rankings with simulations from the fits
-mise run screenings   # write the screening orders for the game to calibration/screenings.json
-mise run savings      # simulate the records saved by number of records and prevalence
-mise run savings:figure  # plot the records saved to figures/
-mise run serve        # serve the calculator at http://localhost:8000, revalidating every file on each load
-mise run lint         # pre-commit hooks on all files
-```
-
-## Data
-
-`mise run fetch` downloads the stopping-method evaluation results of Repke et al. (2026)
-from Zenodo record [18303280](https://doi.org/10.5281/zenodo.18303280) (CC-BY-4.0)
-to `data/zenodo-18303280`, which git ignores.
-The record holds one JSON file per screening dataset,
-with the screening order of each simulated review and the decisions of each stopping method.
-Files whose MD5 checksum matches the record are skipped,
-so rerunning the task completes or repairs a partial download.
-
-`mise run calibrate` fits the Lehmann, binormal and binormal-mixture ROC curves of `theory.py`
-to each screening order after its 500-record random start,
-with one hard-to-find AUC shared by all rankings.
-It writes the fits per ranking to `calibration/fits.csv`
-and the summed log-likelihood for each shared hard-to-find AUC to `calibration/hard_auc_profile.csv`.
-The `own_` columns of `fits.csv` refit the mixture with each ranking's best hard-to-find AUC,
-and `below_random_ll` is the best log-likelihood with a hard-to-find AUC below 0.5.
-`calibration/reviews.json` holds the ranking settings per ranking, each dataset weighted equally,
-and the calculator reads it through the link `web/plan/reviews.json` to show how each setting compares with the evaluation.
-Rankings without a significant hard-to-find group take the binormal fit,
-with no hard-to-find records and a hard-to-find AUC equal to the main AUC.
-
-`mise run validate` screens each whole order with the buscar criterion,
-applied from the end of its 500-record random start,
-and compares the stopping point and the point of reaching the target recall
-with 200 simulated reviews per fitted curve that screen a random sample of the same size first,
-at target recalls of 80–99% and 95% confidence.
-It writes the comparison per ranking to `calibration/stops.csv`
-and its summary per curve and target recall to `calibration/stops_summary.csv`.
-
-`mise run screenings` writes the 219 whole screening orders to `calibration/screenings.json` for the game page,
-with the dataset name, number of records, size of the random sample
-and the positions of the relevant records as gaps between them.
-The file is derived from the Zenodo record and shared under the same licence, CC-BY-4.0, with the citation below.
-
-`mise run savings` simulates 200 reviews for each combination of 1,000 to 50,000 records
-and 1%, 3% or 10% relevant records.
-Each review screens a random sample of 500 records first
-and ranks the rest with a ranking drawn from `calibration/reviews.json` with its weight,
-so the results also vary with ranking quality as it varied in the evaluation.
-The same reviews are stopped with the original and the exact criterion
-at recall targets and confidence levels of 90% / 90%, 95% / 95% and 99% / 99%.
-The records saved are the records left unscreened, with the random sample counted as screened.
-The task writes the 5th, 50th and 95th percentiles of the records saved, as a number and as a share of all records,
-the 5th and 50th percentiles of the recall at the stopping point,
-and the share of reviews that stopped below the target to `calibration/savings.csv`,
-with the criterion in its `test` column.
-`mise run savings:figure` plots the median and the 5th–95th percentile range of the records saved
-at a 95% recall target and 95% confidence under the original criterion
-to `figures/savings.svg` and `figures/savings.png`.
-The drivers page draws the same results for each of the three stopping rules.
-
-Repke, T., Tinsdeall, F., Danilenko, D., Graziosi, S., Müller-Hansen, F., Schmidt, L., Thomas, J. and van Valkenhoef, G. (2026).
-Don't stop me now, 'cause I'm having a good time screening:
-Evaluation of stopping methods for safe use of priority screening in systematic reviews.
-*Cochrane Evidence Synthesis and Methods*.
-https://doi.org/10.1002/cesm.70068
-
-The JS tests check the logic of the check page and the game page,
-and compare `web/plan/calc.mjs` and `web/plan/sim.mjs` with reference values
-in `tests/fixtures/theory.json`, written by the Python implementation.
-The package tests compare `js/buscar` with values from buscarpy 0.0.2
-in `js/buscar/test/conformance.json`, written by `stopping_sim.conformance`.
+Read the Docs builds the documentation of buscarpy with `py/.readthedocs.yaml`
+and of buscarR with `r/.readthedocs.yaml`, which installs R and pkgdown from conda-forge.
+Each project builds pull requests that change its directory and cancels the others.

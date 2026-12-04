@@ -1,0 +1,12 @@
+# R, pkgdown and the dependencies of buscarR from conda-forge,
+# for the documentation build on Read the Docs
+name: buscarr-docs
+channels:
+  - conda-forge
+dependencies:
+  - r-base =4.5
+  - r-biasedurn
+  - r-knitr
+  - r-pkgdown =2.2
+  - r-rmarkdown
+  - pandoc

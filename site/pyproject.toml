@@ -1,0 +1,53 @@
+[build-system]
+build-backend = "hatchling.build"
+requires = [ "hatch-vcs", "hatchling" ]
+
+[project]
+name = "stopping-sim"
+description = "Stopping criteria simulator"
+requires-python = ">=3.14"
+classifiers = [
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.14",
+]
+dynamic = [ "version" ]
+dependencies = [
+  "buscarpy>=0.0.2",
+  "matplotlib>=3.11.2",
+  "numpy>=2.5.5",
+  "scipy>=1.18.1",
+]
+
+[dependency-groups]
+dev = [
+  "prek>=0.5.12",
+  "pytest>=9.2",
+  "ruff>=0.15.22",
+  "ty>=0.0.94",
+]
+
+[tool.hatch]
+version.source = "vcs"
+version.raw-options.git_describe_command = "git describe --dirty --tags --long --match 'site-v*'"
+version.raw-options.root = ".."
+version.raw-options.tag_regex = "^site-v(?P<version>.+)$"
+build.targets.wheel.packages = [ "src/stopping_sim" ]
+
+[tool.uv]
+required-version = ">=0.13.6"
+sources.buscarpy = { path = "../py", editable = true }
+exclude-newer = "P5D"
+
+[tool.ruff]
+force-exclude = true
+lint.select = [
+  "B",  # flake8-bugbear
+  "E",  # pycodestyle errors
+  "F",  # Pyflakes
+  "I",  # isort
+  "UP", # pyupgrade
+  "W",  # pycodestyle warnings
+]
+
+[tool.ty]
+environment.python-version = "3.14"

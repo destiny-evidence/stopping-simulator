@@ -1,0 +1,32 @@
+# Read the Docs configuration file, set as the config file path in the project settings.
+# Its paths and commands are relative to the repository root.
+# See https://docs.readthedocs.io/en/stable/config-file/v2.html for details
+
+version: 2
+
+build:
+  os: ubuntu-24.04
+  tools:
+    # Provides conda, which installs R and pkgdown from conda-forge
+    python: "miniforge3-26.3"
+  jobs:
+    post_checkout:
+      # Pull request builds that change nothing in r/ are cancelled
+      - |
+        if [ "$READTHEDOCS_VERSION_TYPE" = "external" ] \
+          && git fetch --quiet origin main \
+          && git diff --quiet FETCH_HEAD...HEAD -- r/; then
+          exit 183
+        fi
+    # Replaces the default creation, so that the environment has a known prefix
+    create_environment:
+      - conda env create --quiet --prefix "$HOME/r-env" --file r/readthedocs/environment.yml
+    build:
+      html:
+        # The environment's bin on PATH also gives rmarkdown its pandoc.
+        # Read the Docs wraps each command in single quotes, so commands use none.
+        - PATH="$HOME/r-env/bin:$PATH" Rscript r/readthedocs/build.R
+
+# Required with a conda build tool
+conda:
+  environment: r/readthedocs/environment.yml

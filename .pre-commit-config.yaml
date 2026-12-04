@@ -1,26 +1,8 @@
+# Hooks for the whole repository. prek also runs the config in each project
+# directory, from that directory, on that directory's files.
 repos:
   - repo: local
     hooks:
-      - id: ruff-check
-        name: ruff check
-        entry: uv run ruff check
-        language: system
-        types_or: [python, pyi, jupyter]
-        require_serial: true
-      - id: ruff-format
-        name: ruff format
-        entry: uv run ruff format
-        language: system
-        types_or: [python, pyi, jupyter]
-        require_serial: true
-      - id: ty
-        name: ty check
-        entry: uv run ty check --quiet
-        language: system
-        types_or: [python, pyi, jupyter]
-        pass_filenames: false
-        always_run: true
-        require_serial: true
       - id: biome
         name: biome check
         entry: mise exec -- biome check --write --no-errors-on-unmatched --files-ignore-unknown=true
@@ -28,16 +10,14 @@ repos:
         types_or: [javascript, json]
         require_serial: true
       - id: tsc
-        name: tsc (js/buscar)
-        entry: mise exec -- tsc -p js/buscar
+        name: tsc (js)
+        entry: mise exec -- tsc -p js
         language: system
-        files: ^js/buscar/
+        files: ^js/
         pass_filenames: false
         require_serial: true
 
-
-  - repo: https://github.com/tox-dev/pyproject-fmt
-    rev: "b82a24a520c5d496cb7b23b4e9b63537c280f51b" #v2.27.0
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # v6.0.0
     hooks:
-      - id: pyproject-fmt
-        files: ^pyproject\.toml$
+      - id: no-commit-to-branch

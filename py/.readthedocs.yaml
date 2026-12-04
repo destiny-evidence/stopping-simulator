@@ -1,0 +1,33 @@
+# Read the Docs configuration file, set as the config file path in the project settings.
+# Its paths and commands are relative to the repository root.
+# See https://docs.readthedocs.io/en/stable/config-file/v2.html for details
+
+version: 2
+
+build:
+  os: ubuntu-24.04
+  tools:
+    python: "3.11"
+  jobs:
+    # Tags let hatch-vcs derive the package version shown in the docs
+    post_checkout:
+      - git fetch --unshallow --tags || true
+      # Pull request builds that change nothing in py/ are cancelled
+      - |
+        if [ "$READTHEDOCS_VERSION_TYPE" = "external" ] \
+          && git fetch --quiet origin main \
+          && git diff --quiet FETCH_HEAD...HEAD -- py/; then
+          exit 183
+        fi
+    pre_create_environment:
+      - asdf plugin add uv
+      - asdf install uv 0.13.10
+      - asdf global uv 0.13.10
+    create_environment:
+      - uv venv "${READTHEDOCS_VIRTUALENV_PATH}"
+    # Installs the checked-out package and the docs group from py/uv.lock
+    install:
+      - UV_PROJECT_ENVIRONMENT="${READTHEDOCS_VIRTUALENV_PATH}" uv sync --frozen --group docs --project py
+
+sphinx:
+  configuration: py/docs/source/conf.py
