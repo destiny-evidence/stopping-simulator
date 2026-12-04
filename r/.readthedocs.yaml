@@ -18,6 +18,7 @@ build:
           && git diff --quiet FETCH_HEAD...HEAD -- r/; then
           exit 183
         fi
+    # Replaces the default creation, so that the environment has a known prefix
     create_environment:
       - conda env create --quiet --prefix "$HOME/r-env" --file r/environment.yml
     build:
@@ -26,3 +27,7 @@ build:
           conda run --prefix "$HOME/r-env" Rscript -e
           'pkgdown::build_site("r", override = list(destination =
           file.path(Sys.getenv("READTHEDOCS_OUTPUT"), "html")))'
+
+# Required with a conda build tool
+conda:
+  environment: r/environment.yml
