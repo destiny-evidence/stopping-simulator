@@ -20,15 +20,13 @@ build:
         fi
     # Replaces the default creation, so that the environment has a known prefix
     create_environment:
-      - conda env create --quiet --prefix "$HOME/r-env" --file r/environment.yml
+      - conda env create --quiet --prefix "$HOME/r-env" --file r/readthedocs/environment.yml
     build:
       html:
-        # The environment's bin on PATH also gives rmarkdown its pandoc
-        - >-
-          PATH="$HOME/r-env/bin:$PATH" Rscript -e
-          'pkgdown::build_site("r", override = list(destination =
-          file.path(Sys.getenv("READTHEDOCS_OUTPUT"), "html")))'
+        # The environment's bin on PATH also gives rmarkdown its pandoc.
+        # Read the Docs wraps each command in single quotes, so commands use none.
+        - PATH="$HOME/r-env/bin:$PATH" Rscript r/readthedocs/build.R
 
 # Required with a conda build tool
 conda:
-  environment: r/environment.yml
+  environment: r/readthedocs/environment.yml

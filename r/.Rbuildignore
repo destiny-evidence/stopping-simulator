@@ -4,4 +4,4 @@
 ^docs$
 ^pkgdown$
 ^\.readthedocs\.yaml$
-^environment\.yml$
+^readthedocs$
