@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { hypergeomLogcdf } from "../../js/buscar/src/hypergeom.mjs";
+import { hypergeomLogcdf } from "../../../js/src/hypergeom.mjs";
 import { fprGrid, largeRLimit, makeRoc, oracle, pluginStop } from "../../web/plan/calc.mjs";
 import {
   binomial,

@@ -1,5 +1,5 @@
 // Hypergeometric log-CDF.
-// Mirrors `hypergeom_logcdf` in src/stopping_sim/theory.py.
+// Mirrors `hypergeom_logcdf` in site/src/stopping_sim/theory.py.
 
 // log Gamma(x) for x >= 0.5 (Lanczos, g = 7).
 const LANCZOS = [

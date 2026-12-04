@@ -1,4 +1,4 @@
-"""Check that js/buscar/test/conformance.json was written from the current cases."""
+"""Check that js/test/conformance.json was written from the current cases."""
 
 import json
 from importlib.metadata import version
@@ -6,7 +6,7 @@ from pathlib import Path
 
 from stopping_sim import conformance
 
-PATH = Path(__file__).parents[1] / "js" / "buscar" / "test" / "conformance.json"
+PATH = Path(__file__).parents[2] / "js" / "test" / "conformance.json"
 
 
 def test_conformance_cases_are_current():

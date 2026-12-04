@@ -1,28 +1,8 @@
-# stopping-sim
+# buscar site
 
-## Getting started
-
-Install dependencies and set up the development environment
-
-```
-uv sync
-uv add -e .
-```
-
-## Development
-
-Run code quality checks before committing:
-
-```
-uv run prek run --all-files
-```
-
-The hooks check Python with ruff and ty,
-and JavaScript and JSON with Biome, configured in `biome.json`.
-tsc checks the JSDoc types of the buscar package against `js/buscar/tsconfig.json`.
-prek, ruff and ty are dev dependencies locked in `uv.lock`,
-and Biome and TypeScript are pinned in `mise.toml`, with checksums in `mise.lock`.
-CI runs the same hooks, and installs its tools only from `mise.lock`.
+This directory holds the site at https://pik-ecs.github.io/buscar/ and the simulations behind its numbers.
+Paths below are relative to `site/`.
+The root README describes the development setup and the hooks.
 
 ## Calculator
 
@@ -115,31 +95,32 @@ which also checks that buscar's stops on every order match `calibration/stops.cs
 It is a static version of the SvelteKit app in destiny-evidence/stopping-game,
 which needed a server and a local database of runs.
 
-The workflow in `.github/workflows/pages.yml` runs the tests on every push and pull request,
-and publishes `web/` to GitHub Pages from `main` when they pass.
+The workflow in `.github/workflows/pages.yml` at the repository root runs the tests on every push and pull request,
+and publishes `site/web/` to GitHub Pages from `main` when they pass.
 
 ## buscar package
 
-`js/buscar` holds the buscar stopping criterion as a JavaScript package with no dependencies.
+`js/` at the repository root holds the buscar stopping criterion as a JavaScript package with no dependencies.
 Its functions `calculateH0`, `recallFrontier` and `retrospectiveH0` follow buscarpy for bias 1,
 and `irrelevantRunH0` computes the test of the buscar web calculator
 from the counts of records screened, relevant records found
 and irrelevant records since the last relevant one.
 `exactRunH0` gives the adjusted p of the exact run test,
 which keeps the chance of stopping below the target over all the runs of a screening within 1 − the confidence level.
-The calculator pages import the package through `web/buscar`, a link to `js/buscar/src`,
+The calculator pages import the package through `web/buscar`, a link to `../js/src`,
 and the Pages workflow publishes the linked files.
 The package is marked private, so npm refuses to publish it.
 Its README describes the functions.
 
 ## Tasks
 
-Node and uv versions are pinned in `mise.toml`, which also defines the project tasks:
+Node and uv versions are pinned in `mise.toml` at the repository root, which also defines the tasks below.
+They run from any directory of the repository, and the site's tasks run in `site/`.
 
 ```
 mise run test         # Python and JS tests
 mise run fixtures     # regenerate tests/fixtures/theory.json after changing theory.py or sim.py
-mise run conformance  # regenerate js/buscar/test/conformance.json from buscarpy
+mise run conformance  # regenerate ../js/test/conformance.json from buscarpy
 mise run fetch        # download the Zenodo stopping-evaluation results to data/
 mise run calibrate    # fit ROC curves to the downloaded rankings, writing calibration/
 mise run validate     # compare buscar stops on the rankings with simulations from the fits
@@ -211,5 +192,5 @@ https://doi.org/10.1002/cesm.70068
 The JS tests check the logic of the check page and the game page,
 and compare `web/plan/calc.mjs` and `web/plan/sim.mjs` with reference values
 in `tests/fixtures/theory.json`, written by the Python implementation.
-The package tests compare `js/buscar` with values from buscarpy 0.0.2
-in `js/buscar/test/conformance.json`, written by `stopping_sim.conformance`.
+The package tests compare `../js` with values from buscarpy 0.0.2
+in `../js/test/conformance.json`, written by `stopping_sim.conformance`.

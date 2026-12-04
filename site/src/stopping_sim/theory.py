@@ -4,7 +4,7 @@ Screening follows a fixed ranking whose quality is described by a ROC curve.
 Depths are fractions of the N records; recalls are fractions of the R = N * p
 relevant records.
 `web/plan/calc.mjs` mirrors this module line by line, except `hypergeom_logcdf`,
-which is mirrored in `js/buscar/src/hypergeom.mjs`.
+which is mirrored in `js/src/hypergeom.mjs`.
 `tests/fixtures/theory.json` written by `stopping_sim.fixtures` checks the two
 against each other.
 """
@@ -220,7 +220,7 @@ def exact_log_p(log_p: float, K: int) -> float:
     number of relevant records missed under the null hypothesis. Below log(alpha), the
     chances that the runs of a screening stop below the target sum to at most alpha,
     whenever each record screened is at least as likely to be relevant as the records
-    left on average. Mirrors `exactRunH0` in `js/buscar`.
+    left on average. Mirrors `exactRunH0` in `js/`.
     """
     if log_p == -math.inf or log_p >= 0:
         return min(log_p, 0.0)

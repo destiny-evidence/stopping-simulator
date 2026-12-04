@@ -8,7 +8,7 @@ Screening can stop once p is below 1 minus the confidence level.
 The functions follow the Python package [buscarpy](https://github.com/pik-ecs/buscarpy)
 for bias 1 and take the same arguments, with names in camelCase.
 The package is not published to npm yet.
-The calculator pages in this repository import it through the link `web/buscar`.
+The site in this repository imports it through the link `site/web/buscar`.
 
 ## Usage
 

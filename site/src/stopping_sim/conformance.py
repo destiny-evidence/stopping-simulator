@@ -1,7 +1,7 @@
-"""Write buscarpy's values for the tests of the JS package in `js/buscar`.
+"""Write buscarpy's values for the tests of the JS package in `js/`.
 
-Run as
-`uv run python -m stopping_sim.conformance js/buscar/test/conformance.json`.
+Run from `site/` as
+`uv run python -m stopping_sim.conformance ../js/test/conformance.json`.
 
 Label sequences are written as strings of 0s and 1s in screening order.
 buscarpy 0.0.2 returns NaN when too few records remain unscreened to hold the
@@ -168,6 +168,6 @@ def build() -> dict:
 
 
 if __name__ == "__main__":
-    path = Path(sys.argv[1] if len(sys.argv) > 1 else "js/buscar/test/conformance.json")
+    path = Path(sys.argv[1] if len(sys.argv) > 1 else "../js/test/conformance.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(build(), indent=1, allow_nan=False) + "\n")

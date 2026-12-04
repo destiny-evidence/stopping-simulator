@@ -13,52 +13,63 @@ depends = ["test:py", "test:js", "test:buscar"]
 
 [tasks."test:py"]
 description = "Run the Python tests"
+dir = "{{config_root}}/site"
 run = "uv run pytest"
 
 [tasks."test:js"]
 description = "Check the calculator JS against the Python reference values, the check page logic, the savings figure helpers and the stopping game"
+dir = "{{config_root}}/site"
 run = "node --test tests/js/calc.test.mjs tests/js/check.test.mjs tests/js/savings.test.mjs tests/js/game.test.mjs"
 
 [tasks."test:buscar"]
 description = "Check the buscar JS package against buscarpy's values"
-run = "node --test js/buscar/test/buscar.test.mjs"
+run = "node --test js/test/buscar.test.mjs"
 
 [tasks.fixtures]
 description = "Regenerate the reference values for the JS tests"
+dir = "{{config_root}}/site"
 run = "uv run python -m stopping_sim.fixtures tests/fixtures/theory.json"
 
 [tasks.conformance]
 description = "Regenerate buscarpy's values for the buscar JS package tests"
-run = "uv run python -m stopping_sim.conformance js/buscar/test/conformance.json"
+dir = "{{config_root}}/site"
+run = "uv run python -m stopping_sim.conformance ../js/test/conformance.json"
 
 [tasks.fetch]
-description = "Download the Zenodo stopping-evaluation results to data/"
+description = "Download the Zenodo stopping-evaluation results to site/data/"
+dir = "{{config_root}}/site"
 run = "uv run python -m stopping_sim.fetch data/zenodo-18303280"
 
 [tasks.calibrate]
-description = "Fit ROC curves to the Zenodo rankings, writing calibration/"
+description = "Fit ROC curves to the Zenodo rankings, writing site/calibration/"
+dir = "{{config_root}}/site"
 run = "uv run python -m stopping_sim.calibrate data/zenodo-18303280 calibration"
 
 [tasks.validate]
 description = "Compare buscar stops on the Zenodo rankings with simulations from the fits"
+dir = "{{config_root}}/site"
 run = "uv run python -m stopping_sim.validate data/zenodo-18303280 calibration"
 
 [tasks.screenings]
-description = "Write the Zenodo screening orders for the stopping game to calibration/screenings.json"
+description = "Write the Zenodo screening orders for the stopping game to site/calibration/screenings.json"
+dir = "{{config_root}}/site"
 run = "uv run python -m stopping_sim.screenings data/zenodo-18303280 calibration"
 
 [tasks.savings]
-description = "Simulate the records saved by number of records and prevalence, writing calibration/savings.csv"
+description = "Simulate the records saved by number of records and prevalence, writing site/calibration/savings.csv"
+dir = "{{config_root}}/site"
 run = "uv run python -m stopping_sim.savings calibration"
 
 [tasks."savings:figure"]
-description = "Plot calibration/savings.csv to figures/savings.svg and figures/savings.png"
+description = "Plot site/calibration/savings.csv to site/figures/savings.svg and site/figures/savings.png"
+dir = "{{config_root}}/site"
 run = "uv run python -m stopping_sim.savings_figure calibration/savings.csv figures/savings"
 
 [tasks.serve]
 description = "Serve the calculator at http://localhost:8000, revalidating every file on each load"
+dir = "{{config_root}}/site"
 run = "uv run python -m stopping_sim.serve web 8000"
 
 [tasks.lint]
 description = "Run the pre-commit hooks on all files"
-run = "uv run prek run --all-files"
+run = "uv run --project site prek run --all-files"

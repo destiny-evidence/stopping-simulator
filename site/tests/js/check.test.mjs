@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { exactRunH0, irrelevantRunH0 } from "../../js/buscar/src/index.mjs";
+import { exactRunH0, irrelevantRunH0 } from "../../../js/src/index.mjs";
 import {
   adjustmentSentence,
   alphaOf,

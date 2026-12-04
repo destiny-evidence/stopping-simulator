@@ -9,7 +9,7 @@ dist/
 venv/
 
 # Data
-/data/
+/site/data/
 
 # DVC
 .dvc/config.local

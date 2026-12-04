@@ -28,6 +28,7 @@ dev = [
 
 [tool.hatch]
 version.source = "vcs"
+version.raw-options.root = ".."
 build.targets.wheel.packages = [ "src/stopping_sim" ]
 
 [tool.uv]

@@ -1,5 +1,5 @@
 // Checks the package against buscarpy's values in conformance.json.
-// Run with `node --test js/buscar/test/buscar.test.mjs`.
+// Run with `node --test js/test/buscar.test.mjs`.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

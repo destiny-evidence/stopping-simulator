@@ -6,11 +6,11 @@
       "**/*.js",
       "**/*.mjs",
       "**/*.json",
-      "!tests/fixtures/theory.json",
-      "!js/buscar/test/conformance.json",
-      "!calibration",
-      "!web/plan/reviews.json",
-      "!web/game/screenings.json",
+      "!site/tests/fixtures/theory.json",
+      "!js/test/conformance.json",
+      "!site/calibration",
+      "!site/web/plan/reviews.json",
+      "!site/web/game/screenings.json",
       "!.mise"
     ]
   },

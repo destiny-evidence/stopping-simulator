@@ -127,7 +127,7 @@ def min_log_p(
 def run_log_p(positions: list[int], n: int, N: int, tau: float) -> float:
     """log p of the test on the run of irrelevant records after the first n records.
 
-    Mirrors `irrelevantRunH0` in `js/buscar`.
+    Mirrors `irrelevantRunH0` in `js/`.
     """
     r = bisect.bisect_left(positions, n)
     s = positions[r - 1] + 1 if r else 0
