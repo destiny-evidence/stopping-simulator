@@ -4,7 +4,7 @@ name: buscarr-docs
 channels:
   - conda-forge
 dependencies:
-  - r-base =4.6
+  - r-base =4.5
   - r-biasedurn
   - r-knitr
   - r-pkgdown =2.2
