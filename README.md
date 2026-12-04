@@ -9,6 +9,7 @@ This repository holds implementations of the buscar stopping criterion for prior
 | [`py/`](py/) | buscarpy, the Python package, on [PyPI](https://pypi.org/project/buscarpy/) with [documentation](https://buscarpy.readthedocs.io/) |
 | [`r/`](r/) | buscarR, the R package, with [documentation](https://buscarr.readthedocs.io/) |
 | [`js/`](js/) | The criterion as a JavaScript package with no dependencies, used by the site |
+| [`spec/`](spec/) | buscarpy's values for shared cases, which the other implementations are tested against |
 
 ## Development
 
@@ -36,6 +37,9 @@ and publishes `site/web/` to GitHub Pages from `main` when they pass.
 ## Package checks, releases and documentation
 
 Each package is versioned separately, by tags with the package name as prefix.
+`spec/conformance.json` holds buscarpy's values for a set of label sequences and runs of irrelevant records.
+`mise run conformance` writes it with `py/tests/make_conformance.py`,
+buscarpy's tests check that it is current, and the JS package's tests compare their values with it.
 `.github/workflows/buscarpy-check.yml` tests buscarpy on Python 3.11 to 3.14
 for pull requests and pushes that change `py/`.
 A tag `buscarpy-v<version>` runs `.github/workflows/buscarpy-release.yml`,

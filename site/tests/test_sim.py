@@ -22,11 +22,6 @@ def test_min_log_p_matches_buscarpy():
         for n in rng.sample(range(1, N + 1), 5):
             tau = rng.choice([0.8, 0.9, 0.95, 0.99])
             expected = calculate_h0(labels[:n], N, tau)
-            assert expected is not None
-            if math.isnan(expected):
-                # buscarpy returns NaN when a window's null count exceeds its urn;
-                # sim.min_log_p caps the count at the urn size and rejects.
-                continue
             got = math.exp(sim.min_log_p(positions, n, N, tau))
             if expected < 0.5:
                 assert math.isclose(got, expected, rel_tol=1e-7, abs_tol=1e-300)

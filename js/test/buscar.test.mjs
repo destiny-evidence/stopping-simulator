@@ -1,4 +1,4 @@
-// Checks the package against buscarpy's values in conformance.json.
+// Checks the package against buscarpy's values in spec/conformance.json.
 // Run with `node --test js/test/buscar.test.mjs`.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,7 +12,9 @@ import {
   retrospectiveH0,
 } from "../src/index.mjs";
 
-const fixtures = JSON.parse(readFileSync(new URL("./conformance.json", import.meta.url), "utf8"));
+const fixtures = JSON.parse(
+  readFileSync(new URL("../../spec/conformance.json", import.meta.url), "utf8"),
+);
 
 const REL = 1e-9;
 const ABS = 1e-12;
@@ -27,16 +29,11 @@ const closeAll = (as, bs, msg) => {
   });
 };
 
-// buscarpy 0.0.2 returns NaN, written as null, when too few records remain
-// unscreened to hold the relevant records h0 says were missed; h0 is then
-// impossible, and the package returns 0.
-const expectedP = (p) => (p === null ? 0 : p);
-
 for (const s of fixtures.sequences) {
   const labels = Array.from(s.labels, Number);
   test(`${s.name}: calculateH0`, () => {
     for (const { n, recall_target: t, p } of s.h0) {
-      close(calculateH0(labels.slice(0, n), s.N, t), expectedP(p), `n=${n} target=${t}`);
+      close(calculateH0(labels.slice(0, n), s.N, t), p, `n=${n} target=${t}`);
     }
   });
   test(`${s.name}: recallFrontier`, () => {
@@ -66,7 +63,7 @@ test("irrelevantRunH0 matches buscarpy", () => {
   for (const c of fixtures.irrelevant_run) {
     close(
       irrelevantRunH0(c.N, c.screened, c.relevant, c.run, c.recall_target),
-      expectedP(c.p),
+      c.p,
       JSON.stringify(c),
     );
   }

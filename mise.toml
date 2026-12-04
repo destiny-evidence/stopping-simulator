@@ -36,9 +36,9 @@ dir = "{{config_root}}/site"
 run = "uv run python -m stopping_sim.fixtures tests/fixtures/theory.json"
 
 [tasks.conformance]
-description = "Regenerate buscarpy's values for the buscar JS package tests"
-dir = "{{config_root}}/site"
-run = "uv run python -m stopping_sim.conformance ../js/test/conformance.json"
+description = "Regenerate spec/conformance.json, buscarpy's values for the other implementations"
+dir = "{{config_root}}/py"
+run = "uv run python tests/make_conformance.py"
 
 [tasks.fetch]
 description = "Download the Zenodo stopping-evaluation results to site/data/"

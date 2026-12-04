@@ -28,11 +28,14 @@ dev = [
 
 [tool.hatch]
 version.source = "vcs"
+version.raw-options.git_describe_command = "git describe --dirty --tags --long --match 'site-v*'"
 version.raw-options.root = ".."
+version.raw-options.tag_regex = "^site-v(?P<version>.+)$"
 build.targets.wheel.packages = [ "src/stopping_sim" ]
 
 [tool.uv]
 required-version = ">=0.13.6"
+sources.buscarpy = { path = "../py", editable = true }
 exclude-newer = "P5D"
 
 [tool.ruff]

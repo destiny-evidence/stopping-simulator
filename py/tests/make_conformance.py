@@ -1,12 +1,11 @@
-"""Write buscarpy's values for the tests of the JS package in `js/`.
+"""Write spec/conformance.json, buscarpy's values for the other implementations.
 
-Run from `site/` as
-`uv run python -m stopping_sim.conformance ../js/test/conformance.json`.
+Run with `uv run python tests/make_conformance.py` only when a change to the
+results is intended, and review the diff of the JSON file.
+The JS package tests against the file, and test_conformance.py checks that it
+holds buscarpy's current values.
 
 Label sequences are written as strings of 0s and 1s in screening order.
-buscarpy 0.0.2 returns NaN when too few records remain unscreened to hold the
-relevant records that h0 says were missed; such values are written as null,
-and recall frontiers and retrospective series that contain one are left out.
 
 The irrelevant-run cases are computed as
 `calculate_h0([1] * relevant + [0] * run, N - screened + relevant + run)`,
@@ -17,13 +16,12 @@ the urn holding the run is the one with the lowest p in that sequence.
 from __future__ import annotations
 
 import json
-import math
-import sys
-from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
 import buscarpy
+
+OUT = Path(__file__).parents[2] / "spec" / "conformance.json"
 
 RECALL_TARGETS = [0.8, 0.9, 0.95, 0.99]
 
@@ -71,37 +69,27 @@ IRRELEVANT_RUNS: list[tuple[int, int, int, int, float]] = [
 ]
 
 
-def _p(x: float | None) -> float | None:
-    """The p-value as a float, or None in place of NaN."""
-    return None if x is None or math.isnan(x) else float(x)
-
-
-def _all_finite(xs: list[float]) -> bool:
-    return not any(math.isnan(float(x)) for x in xs)
-
-
 def sequence(name: str, labels: list[int], N: int, prefixes: list[int]) -> dict:
     """buscarpy's outputs for one label sequence and its prefixes."""
     h0 = [
         {
             "n": n,
             "recall_target": t,
-            "p": _p(buscarpy.calculate_h0(labels[:n], N, t)),
+            "p": buscarpy.calculate_h0(labels[:n], N, t),
         }
         for n in prefixes
         for t in RECALL_TARGETS
     ]
     frontiers = []
     for n in prefixes:
-        f = buscarpy.recall_frontier(labels[:n], N, plot=False)
-        if _all_finite(f["p"]):
-            frontiers.append(
-                {
-                    "n": n,
-                    "recall_target": f["recall_target"],
-                    "p": list(map(float, f["p"])),
-                }
-            )
+        f = buscarpy.recall_frontier(labels[:n], N)
+        frontiers.append(
+            {
+                "n": n,
+                "recall_target": f["recall_target"],
+                "p": list(map(float, f["p"])),
+            }
+        )
     retrospective = []
     batch_size = max(1, len(labels) // 8)
     for t, confidence_level in RETROSPECTIVE:
@@ -111,18 +99,16 @@ def sequence(name: str, labels: list[int], N: int, prefixes: list[int]) -> dict:
             recall_target=t,
             batch_size=batch_size,
             confidence_level=confidence_level,
-            plot=False,
         )
-        if _all_finite(r["p"]):
-            retrospective.append(
-                {
-                    "recall_target": t,
-                    "batch_size": batch_size,
-                    "confidence_level": confidence_level,
-                    "batch_sizes": r["batch_sizes"].tolist(),
-                    "p": r["p"].tolist(),
-                }
-            )
+        retrospective.append(
+            {
+                "recall_target": t,
+                "batch_size": batch_size,
+                "confidence_level": confidence_level,
+                "batch_sizes": r["batch_sizes"].tolist(),
+                "p": r["p"].tolist(),
+            }
+        )
     return {
         "name": name,
         "N": N,
@@ -137,7 +123,7 @@ def cases() -> list[tuple[str, list[int], int, list[int]]]:
     """Name, labels, N and prefixes of each label sequence."""
     out = [(name, labels, N, [len(labels)]) for name, (labels, N) in LITERAL.items()]
     for name, (spec, prefixes) in GENERATED.items():
-        labels = buscarpy.generate_dataset(**spec)["relevant"].tolist()
+        labels = buscarpy.generate_dataset(**spec).tolist()
         out.append((name, labels, spec["N"], prefixes))
     return out
 
@@ -151,23 +137,14 @@ def build() -> dict:
             "relevant": relevant,
             "run": run,
             "recall_target": t,
-            "p": _p(
-                buscarpy.calculate_h0(
-                    [1] * relevant + [0] * run, N - screened + relevant + run, t
-                )
+            "p": buscarpy.calculate_h0(
+                [1] * relevant + [0] * run, N - screened + relevant + run, t
             ),
         }
         for N, screened, relevant, run, t in IRRELEVANT_RUNS
     ]
-    return {
-        "buscarpy": version("buscarpy"),
-        "scipy": version("scipy"),
-        "sequences": sequences,
-        "irrelevant_run": runs,
-    }
+    return {"sequences": sequences, "irrelevant_run": runs}
 
 
 if __name__ == "__main__":
-    path = Path(sys.argv[1] if len(sys.argv) > 1 else "../js/test/conformance.json")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(build(), indent=1, allow_nan=False) + "\n")
+    OUT.write_text(json.dumps(build(), indent=1, allow_nan=False) + "\n")

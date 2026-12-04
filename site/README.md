@@ -120,7 +120,7 @@ They run from any directory of the repository, and the site's tasks run in `site
 ```
 mise run test         # Python and JS tests
 mise run fixtures     # regenerate tests/fixtures/theory.json after changing theory.py or sim.py
-mise run conformance  # regenerate ../js/test/conformance.json from buscarpy
+mise run conformance  # regenerate ../spec/conformance.json from buscarpy in ../py
 mise run fetch        # download the Zenodo stopping-evaluation results to data/
 mise run calibrate    # fit ROC curves to the downloaded rankings, writing calibration/
 mise run validate     # compare buscar stops on the rankings with simulations from the fits
@@ -192,5 +192,4 @@ https://doi.org/10.1002/cesm.70068
 The JS tests check the logic of the check page and the game page,
 and compare `web/plan/calc.mjs` and `web/plan/sim.mjs` with reference values
 in `tests/fixtures/theory.json`, written by the Python implementation.
-The package tests compare `../js` with values from buscarpy 0.0.2
-in `../js/test/conformance.json`, written by `stopping_sim.conformance`.
+The site uses buscarpy from `../py` through a path source in `pyproject.toml`.

@@ -70,13 +70,13 @@ which this package does not implement.
 
 When fewer records remain unscreened than the relevant records h0 says were missed,
 h0 is impossible and the functions return p = 0.
-buscarpy 0.0.2 returns NaN in that case, and its development version returns 0.
+buscarpy 0.0.2 returns NaN in that case, and later versions return 0.
 
 ## Tests
 
-`node --test test/buscar.test.mjs` compares the functions with buscarpy 0.0.2
-on the values in `test/conformance.json`,
-which `mise run conformance` writes from the repository root.
+`node --test test/buscar.test.mjs` compares the functions with buscarpy
+on the values in `spec/conformance.json` at the repository root,
+which `mise run conformance` writes from buscarpy in `py/`.
 
 ## Reference
 

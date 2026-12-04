@@ -7,7 +7,7 @@
       "**/*.mjs",
       "**/*.json",
       "!site/tests/fixtures/theory.json",
-      "!js/test/conformance.json",
+      "!spec/conformance.json",
       "!py/tests/data/golden.json",
       "!site/calibration",
       "!site/web/plan/reviews.json",
