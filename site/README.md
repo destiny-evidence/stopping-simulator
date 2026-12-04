@@ -95,7 +95,7 @@ which also checks that buscar's stops on every order match `calibration/stops.cs
 It is a static version of the SvelteKit app in destiny-evidence/stopping-game,
 which needed a server and a local database of runs.
 
-The workflow in `.github/workflows/pages.yml` at the repository root runs the tests on every push and pull request,
+The workflow in `.github/workflows/ci.yml` at the repository root runs the tests on every push and pull request,
 and publishes `site/web/` to GitHub Pages from `main` when they pass.
 
 ## buscar package

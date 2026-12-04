@@ -30,9 +30,12 @@ and the JSDoc types of the JavaScript package with tsc, against `js/tsconfig.jso
 prek caches the list of project configs,
 so `uv run --project site prek run --refresh` is needed once after a project config is added.
 
-The workflow in `.github/workflows/pages.yml` runs the hooks and the tests on every push and pull request,
-installing its tools only from `mise.lock`,
-and publishes `site/web/` to GitHub Pages from `main` when they pass.
+`.github/workflows/ci.yml` runs the hooks and the tests on every push and pull request,
+installing its tools only from `mise.lock` and failing on a `uv.lock` that does not match its `pyproject.toml`.
+It runs buscarpy's check when `py/` or `spec/` changes.
+Its `gate` job passes when every job that ran passed,
+so a ruleset can require that one check while the others are skipped.
+The workflow publishes `site/web/` to GitHub Pages from `main` when the gate passes.
 
 ## Package checks, releases and documentation
 
@@ -41,7 +44,7 @@ Each package is versioned separately, by tags with the package name as prefix.
 `mise run conformance` writes it with `py/tests/make_conformance.py`,
 buscarpy's tests check that it is current, and the JS package's tests compare their values with it.
 `.github/workflows/buscarpy-check.yml` tests buscarpy on Python 3.11 to 3.14
-for pull requests and pushes that change `py/`.
+and with the lowest dependency versions its `pyproject.toml` allows.
 A tag `buscarpy-v<version>` runs `.github/workflows/buscarpy-release.yml`,
 which checks that the built version matches the tag, publishes to PyPI and creates a GitHub release.
 hatch-vcs reads the version from the latest `buscarpy-v` tag and ignores the other packages' tags.

@@ -1,23 +1,11 @@
 name: buscarpy check
 
+# Called by ci.yml when py/ or spec/ changes, and by buscarpy-release.yml
 on:
-  pull_request:
-    paths:
-      - "py/**"
-      - ".github/workflows/buscarpy-*.yml"
-  push:
-    branches: [main]
-    paths:
-      - "py/**"
-      - ".github/workflows/buscarpy-*.yml"
   workflow_call:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 defaults:
   run:
