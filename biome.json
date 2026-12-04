@@ -8,6 +8,7 @@
       "**/*.json",
       "!site/tests/fixtures/theory.json",
       "!js/test/conformance.json",
+      "!py/tests/data/golden.json",
       "!site/calibration",
       "!site/web/plan/reviews.json",
       "!site/web/game/screenings.json",

@@ -5,7 +5,7 @@ The buscar stopping criterion for prioritised screening in systematic reviews
 It computes a p-value for the hypothesis h0 that screening has missed its recall target.
 Screening can stop once p is below 1 minus the confidence level.
 
-The functions follow the Python package [buscarpy](https://github.com/pik-ecs/buscarpy)
+The functions follow the Python package [buscarpy](https://github.com/pik-ecs/buscar/tree/main/py)
 for bias 1 and take the same arguments, with names in camelCase.
 The package is not published to npm yet.
 The site in this repository imports it through the link `site/web/buscar`.

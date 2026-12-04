@@ -22,9 +22,9 @@ classifiers = [
 dynamic = [ "version" ]
 dependencies = [ "numpy>=1.23.2", "scipy>=1.9.2" ]
 optional-dependencies.plot = [ "matplotlib>=3.6" ]
-urls."Bug Tracker" = "https://github.com/pik-ecs/buscarpy/issues"
+urls."Bug Tracker" = "https://github.com/pik-ecs/buscar/issues"
 urls.Documentation = "https://buscarpy.readthedocs.io/"
-urls.Homepage = "https://github.com/pik-ecs/buscarpy"
+urls.Homepage = "https://github.com/pik-ecs/buscar/tree/main/py"
 
 [dependency-groups]
 dev = [
@@ -47,6 +47,9 @@ bench = [
 
 [tool.hatch]
 version.source = "vcs"
+version.raw-options.git_describe_command = "git describe --dirty --tags --long --match 'buscarpy-v*'"
+version.raw-options.root = ".."
+version.raw-options.tag_regex = "^buscarpy-v(?P<version>.+)$"
 build.targets.wheel.packages = [ "src/buscarpy" ]
 
 [tool.uv]

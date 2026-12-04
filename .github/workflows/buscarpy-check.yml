@@ -1,9 +1,15 @@
-name: check
+name: buscarpy check
 
 on:
   pull_request:
+    paths:
+      - "py/**"
+      - ".github/workflows/buscarpy-*.yml"
   push:
     branches: [main]
+    paths:
+      - "py/**"
+      - ".github/workflows/buscarpy-*.yml"
   workflow_call:
 
 permissions:
@@ -12,6 +18,10 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: py
 
 jobs:
   lint:
@@ -24,6 +34,7 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-dependency-glob: py/uv.lock
       - run: uv sync --locked
       - run: uv run prek run --all-files --show-diff-on-failure
         env:
@@ -43,6 +54,7 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-dependency-glob: py/uv.lock
           python-version: ${{ matrix.python }}
       - run: uv run --frozen pytest
 
@@ -71,6 +83,7 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: true
+          cache-dependency-glob: py/uv.lock
       - run: uv build
       - name: Import the built wheel
         run: >-

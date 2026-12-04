@@ -8,22 +8,27 @@ biome = "2.6.9"
 lockfile = true
 
 [tasks.test]
-description = "Run the Python and JS tests"
-depends = ["test:py", "test:js", "test:buscar"]
+description = "Run the tests of every project"
+depends = ["test:site", "test:site-js", "test:js", "test:py"]
 
-[tasks."test:py"]
-description = "Run the Python tests"
+[tasks."test:site"]
+description = "Run the site's Python tests"
 dir = "{{config_root}}/site"
 run = "uv run pytest"
 
-[tasks."test:js"]
+[tasks."test:site-js"]
 description = "Check the calculator JS against the Python reference values, the check page logic, the savings figure helpers and the stopping game"
 dir = "{{config_root}}/site"
 run = "node --test tests/js/calc.test.mjs tests/js/check.test.mjs tests/js/savings.test.mjs tests/js/game.test.mjs"
 
-[tasks."test:buscar"]
+[tasks."test:js"]
 description = "Check the buscar JS package against buscarpy's values"
 run = "node --test js/test/buscar.test.mjs"
+
+[tasks."test:py"]
+description = "Run the buscarpy tests"
+dir = "{{config_root}}/py"
+run = "uv run pytest"
 
 [tasks.fixtures]
 description = "Regenerate the reference values for the JS tests"

@@ -1,19 +1,22 @@
-name: release
+name: buscarpy release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["buscarpy-v*"]
 
 permissions:
   contents: read
 
 jobs:
   check:
-    uses: ./.github/workflows/check.yml
+    uses: ./.github/workflows/buscarpy-check.yml
 
   build:
     needs: check
     runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: py
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,11 +34,11 @@ jobs:
           built=$(uv run --isolated --no-project --with dist/*.whl \
             python -c "import importlib.metadata as m; print(m.version('buscarpy'))")
           echo "tag $TAG, built $built"
-          test "$built" = "${TAG#v}"
+          test "$built" = "${TAG#buscarpy-v}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
-          path: dist/
+          path: py/dist/
           if-no-files-found: error
 
   publish:
@@ -68,4 +71,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --verify-tag --generate-notes
+        # The notes start at the previous buscarpy tag, skipping the other packages' tags
+        run: |
+          prev=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/buscarpy-v" --jq '.[].ref' \
+            | sed 's|^refs/tags/||' | sort -V | grep -x -B1 "$TAG" | head -n 1)
+          start=()
+          if [ -n "$prev" ] && [ "$prev" != "$TAG" ]; then start=(--notes-start-tag "$prev"); fi
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" \
+            --verify-tag --generate-notes "${start[@]}"

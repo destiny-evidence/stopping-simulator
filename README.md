@@ -1,11 +1,12 @@
 # buscar
 
-This repository holds the buscar stopping criterion for prioritised screening in systematic reviews
-(Callaghan & Müller-Hansen 2020) and the site built on it.
+This repository holds implementations of the buscar stopping criterion for prioritised screening in systematic reviews
+(Callaghan & Müller-Hansen 2020) and the site built on them.
 
 | Directory | Contents |
 |---|---|
 | [`site/`](site/) | The site at https://pik-ecs.github.io/buscar/ and the simulations behind its numbers |
+| [`py/`](py/) | buscarpy, the Python package, on [PyPI](https://pypi.org/project/buscarpy/) with [documentation](https://buscarpy.readthedocs.io/) |
 | [`js/`](js/) | The criterion as a JavaScript package with no dependencies, used by the site |
 
 ## Development
@@ -24,7 +25,19 @@ JavaScript and JSON with Biome, configured in `biome.json`,
 and the JSDoc types of the JavaScript package with tsc, against `js/tsconfig.json`.
 `no-commit-to-branch` stops commits to `main`, which changes through pull requests.
 `uv run --project site prek install` installs the hooks in git.
+prek caches the list of project configs,
+so `uv run --project site prek run --refresh` is needed once after a project config is added.
 
 The workflow in `.github/workflows/pages.yml` runs the hooks and the tests on every push and pull request,
 installing its tools only from `mise.lock`,
 and publishes `site/web/` to GitHub Pages from `main` when they pass.
+
+## Releases
+
+Each package is versioned separately, by tags with the package name as prefix.
+`.github/workflows/buscarpy-check.yml` tests buscarpy on Python 3.11 to 3.14
+for pull requests and pushes that change `py/`.
+A tag `buscarpy-v<version>` runs `.github/workflows/buscarpy-release.yml`,
+which checks that the built version matches the tag, publishes to PyPI and creates a GitHub release.
+hatch-vcs reads the version from the latest `buscarpy-v` tag and ignores the other packages' tags.
+Read the Docs builds the documentation with `py/.readthedocs.yaml`.

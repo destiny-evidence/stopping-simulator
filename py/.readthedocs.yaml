@@ -1,4 +1,5 @@
-# Read the Docs configuration file
+# Read the Docs configuration file, set as the config file path in the project settings.
+# Its paths and commands are relative to the repository root.
 # See https://docs.readthedocs.io/en/stable/config-file/v2.html for details
 
 version: 2
@@ -17,9 +18,9 @@ build:
       - asdf global uv 0.13.10
     create_environment:
       - uv venv "${READTHEDOCS_VIRTUALENV_PATH}"
-    # Installs the checked-out package and the docs group from uv.lock
+    # Installs the checked-out package and the docs group from py/uv.lock
     install:
-      - UV_PROJECT_ENVIRONMENT="${READTHEDOCS_VIRTUALENV_PATH}" uv sync --frozen --group docs
+      - UV_PROJECT_ENVIRONMENT="${READTHEDOCS_VIRTUALENV_PATH}" uv sync --frozen --group docs --project py
 
 sphinx:
-  configuration: docs/source/conf.py
+  configuration: py/docs/source/conf.py
