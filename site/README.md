@@ -103,9 +103,9 @@ and publishes the versioned site to GitHub Pages from `main` when they pass.
 The site is versioned by tags `site-v<version>`, from which hatch-vcs also reads the version of this Python project.
 `mise run pages` runs `stopping_sim.pages`, which builds the published site in `_site/` from git.
 The `web/` directory of each tag is copied to `_site/<version>/` and that of the working tree to `_site/dev/`.
-The newest release that is not a pre-release is also copied to the root of `_site/`,
-so the unversioned addresses show it,
-and `dev/` is copied there while there is no such release.
+Each page of the newest release that is not a pre-release, or of `dev/` while there is no such release,
+gets a page at its unversioned address that redirects to it, keeping the query and the hash with the page's inputs,
+so every address in the browser names a version.
 Each copy holds a `version.json` with its version, its directory and the path from the copy up to the site root,
 where `versions.json` lists the newest release, the version of `dev/` and every release.
 Every page loads `web/versions.mjs`, which reads these files to add a version picker to the end of the nav bar.

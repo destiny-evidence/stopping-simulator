@@ -1,7 +1,8 @@
 import json
 import os
+import re
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -23,6 +24,13 @@ def commit(repo: Path, page: str, tag: str | None = None) -> None:
 
 def read(path: Path):
     return json.loads(path.read_text())
+
+
+def redirects_to(page: Path) -> str:
+    """Target of a redirect page's canonical link."""
+    found = re.search(r'<link rel="canonical" href="([^"]*)">', page.read_text())
+    assert found, page
+    return found[1]
 
 
 @pytest.fixture
@@ -61,18 +69,18 @@ def test_build(repo, tmp_path):
     assert (out / "0.1.0/index.html").read_text() == "0.1.0"
     assert (out / "0.2.0rc1/index.html").read_text() == "0.2.0rc1"
     assert (out / "dev/index.html").read_text() == "working tree"
-    assert (out / "index.html").read_text() == "0.1.0"
     assert sorted(p.name for p in out.iterdir()) == [
         "0.1.0",
         "0.2.0rc1",
-        "buscar",
         "check",
         "dev",
         "index.html",
-        "version.json",
         "versions.json",
     ]
-    for copy in (out, out / "0.1.0", out / "dev"):
+    assert [p.name for p in (out / "check").iterdir()] == ["index.html"]
+    assert redirects_to(out / "index.html") == "0.1.0/"
+    assert redirects_to(out / "check/index.html") == "../0.1.0/check/"
+    for copy in (out / "0.1.0", out / "dev"):
         assert not (copy / "buscar").is_symlink()
         assert (copy / "buscar/index.mjs").read_text() == "export {};\n"
         assert not (copy / "check/reviews.json").is_symlink()
@@ -82,11 +90,6 @@ def test_build(repo, tmp_path):
         "latest": "0.1.0",
         "dev": "0.2.0rc2.dev1+gabc",
         "releases": ["0.2.0rc1", "0.1.0"],
-    }
-    assert read(out / "version.json") == {
-        "version": "0.1.0",
-        "dir": "0.1.0",
-        "root": "./",
     }
     assert read(out / "0.1.0/version.json") == {
         "version": "0.1.0",
@@ -113,21 +116,23 @@ def test_releases_sort_by_version(repo):
         pages.releases(repo)
 
 
-def test_without_release_the_root_is_dev(repo, tmp_path):
+def test_without_release_the_root_redirects_to_dev(repo, tmp_path):
     commit(repo, "main", "site-v0.1.0rc1")
     out = tmp_path / "out"
     pages.build(repo, out, "0.1.0rc2.dev1+gabc")
 
-    assert (out / "index.html").read_text() == "main"
+    assert redirects_to(out / "check/index.html") == "../dev/check/"
     assert read(out / "versions.json")["latest"] is None
-    assert read(out / "version.json") == {
-        "version": "0.1.0rc2.dev1+gabc",
-        "dir": "dev",
-        "root": "./",
-    }
 
 
-def test_root_copy_must_not_overwrite_a_version(repo, tmp_path):
+def test_redirect_keeps_page_query_and_hash():
+    page = pages.redirect(PurePosixPath("check/notes.html"), "0.2.0")
+    target = "../0.2.0/check/notes.html"
+    assert f'href="{target}"' in page
+    assert f'location.replace("{target}" + location.search + location.hash)' in page
+
+
+def test_redirects_must_not_overwrite_a_version(repo, tmp_path):
     (repo / "site/web/dev").mkdir()
     (repo / "site/web/dev/index.html").write_text("a page named dev")
     commit(repo, "main")

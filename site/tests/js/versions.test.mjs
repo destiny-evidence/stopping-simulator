@@ -38,7 +38,6 @@ test("pickerOptions lists dev, then the releases with the latest marked", () => 
 test("bannerText names dev, pre-releases and earlier releases", () => {
   const info = (version, dir = version) => ({ version, dir, root: "../" });
   assert.equal(bannerText(info("0.2.0"), index), null);
-  assert.equal(bannerText({ ...info("0.2.0"), root: "./" }, index), null);
   assert.match(bannerText(info("0.3.0.dev4+gabc", "dev"), index), /^Development version 0\.3\.0/);
   assert.equal(bannerText(info("0.3.0rc1"), index), "Pre-release 0.3.0rc1 of the site.");
   assert.equal(bannerText(info("0.1.0"), index), "Version 0.1.0 of the site, an earlier release.");
