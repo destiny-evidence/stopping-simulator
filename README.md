@@ -43,7 +43,18 @@ built by `mise run pages` from every `site-v*` tag and from `main`, as `site/REA
 
 ## Package checks, releases and documentation
 
-Each package is versioned separately, by tags with the package name as prefix.
+Each package is released separately, by tags with the package name as prefix:
+`buscarpy-v*`, `buscarR-v*`, `js-v*` and `site-v*`.
+The packages share their minor version, which names the criteria they compute
+and the values in `spec/conformance.json` that they match.
+When a criterion or those values change, every package moves to the next minor version,
+and each package releases patch versions on its own.
+
+| Minor version | Criteria |
+| --- | --- |
+| 0.1 | The original criterion (Callaghan and Müller-Hansen 2020). The JS package and the site also offer the exact criterion as early work. |
+| 0.2 | The original and the exact criterion in every package (planned). |
+
 `spec/conformance.json` holds buscarpy's values for a set of label sequences and runs of irrelevant records.
 `mise run conformance` writes it with `py/tests/make_conformance.py`,
 buscarpy's tests check that it is current, and the JS package's tests compare their values with it.
