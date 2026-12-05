@@ -80,13 +80,25 @@ async function existing(url, fallback) {
   }
 }
 
+/** @type {Promise<CopyInfo | null> | undefined} */
+let loaded;
+
+/**
+ * The version.json of this copy, or null without one, read once per page.
+ * @returns {Promise<CopyInfo | null>}
+ */
+export function copyInfo() {
+  loaded ??= fetch(new URL("version.json", import.meta.url), { cache: "no-cache" }).then(
+    (response) => (response.ok ? response.json() : null),
+  );
+  return loaded;
+}
+
 /** Adds the picker to the end of the nav bar, and the banner below the bar. */
 export async function showVersions() {
+  const info = await copyInfo();
+  if (info === null) return;
   const copyRoot = new URL("./", import.meta.url);
-  const response = await fetch(new URL("version.json", copyRoot), { cache: "no-cache" });
-  if (!response.ok) return;
-  /** @type {CopyInfo} */
-  const info = await response.json();
   const siteRoot = new URL(info.root, copyRoot);
   /** @type {VersionIndex} */
   const index = await (

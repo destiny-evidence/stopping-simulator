@@ -39,6 +39,8 @@ It reports p for the recall target set before screening,
 the number of further irrelevant records that would bring p below 1 − the confidence level,
 a sentence for the methods section of a review,
 and a curve of p against recall target with the same counts.
+On the published site the methods sentence ends with the site's version
+and the versioned address of the page with the inputs, from the copy's `version.json`.
 Its logic is in `web/check/check.mjs`, tested by `tests/js/check.test.mjs`.
 
 `web/plan/index.html` is the plan page.

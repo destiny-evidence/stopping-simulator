@@ -205,10 +205,13 @@ export function urnSentence(v) {
 
 /**
  * A sentence for the methods section of a review, for valid inputs.
+ * With `source`, it ends with the calculator's version and the address of the page
+ * with the inputs.
  * @param {Inputs} v
  * @param {"original" | "exact"} [test]
+ * @param {{ version: string, url: string } | null} [source]
  */
-export function methodsSentence(v, test = "original") {
+export function methodsSentence(v, test = "original", source = null) {
   const { p, stop, missed } = runTest(v, test);
   const exact =
     test === "exact"
@@ -223,7 +226,11 @@ export function methodsSentence(v, test = "original") {
     `applied to the irrelevant records screened since the last relevant one. ` +
     exact +
     `With ${pText(p, pName(test))}, we ${stop ? "rejected" : "could not reject"} the null hypothesis ` +
-    `that recall was below ${fmt(v.tau)}%, at a confidence level of ${fmt(v.conf)}%.`
+    `that recall was below ${fmt(v.tau)}%, at a confidence level of ${fmt(v.conf)}%.` +
+    (source
+      ? ` We computed ${pName(test)} with version ${source.version} of the buscar calculator ` +
+        `(${source.url}).`
+      : "")
   );
 }
 
