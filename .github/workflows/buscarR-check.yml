@@ -27,8 +27,13 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
         with:
           working-directory: r
-          extra-packages: any::rcmdcheck
+          # roxygen2 at the version that wrote man/ and NAMESPACE, in r/DESCRIPTION
+          extra-packages: any::rcmdcheck, roxygen2@8.1.2
           needs: check
+      - name: Check that man/ and NAMESPACE are current
+        run: |
+          Rscript -e 'roxygen2::roxygenise("r")'
+          git diff --exit-code -- r/man r/NAMESPACE r/DESCRIPTION
       - uses: r-lib/actions/check-r-package@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
         with:
           working-directory: r

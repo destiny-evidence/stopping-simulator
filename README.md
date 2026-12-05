@@ -53,7 +53,9 @@ and with the lowest dependency versions its `pyproject.toml` allows.
 A tag `buscarpy-v<version>` runs `.github/workflows/buscarpy-release.yml`,
 which checks that the built version matches the tag, publishes to PyPI and creates a GitHub release.
 hatch-vcs reads the version from the latest `buscarpy-v` tag and ignores the other packages' tags.
-`.github/workflows/buscarR-check.yml` runs R CMD check on buscarR.
+`.github/workflows/buscarR-check.yml` runs R CMD check on buscarR
+and fails when roxygen2 would change `man/` or `NAMESPACE`.
+`.git-blame-ignore-revs` lists formatting-only commits for `git blame` and GitHub.
 
 Read the Docs builds the documentation of buscarpy with `py/.readthedocs.yaml`
 and of buscarR with `r/.readthedocs.yaml`, which installs R and pkgdown from conda-forge.
