@@ -85,7 +85,7 @@ calculate_h0 <- function(
   }
 
   r_seen <- sum(docs)
-  n_vec <- seq(1:length(docs))
+  n_vec <- seq_along(docs)
   k_vec <- cumsum(rev(docs))
   r_al_vec <- r_seen - k_vec
   k_hat_vec <- vapply(
@@ -209,12 +209,12 @@ retrospective_h0 <- function(
     bias = bias
   )
   h0_df <- data.frame(seen = batches, p = p)
-  if (plot == TRUE) {
+  if (plot) {
     par(mfrow = c(2, 1))
     par(oma = c(4, 0, 0, 0))
     par(mar = c(2, 2, 1, 1))
     par(
-      tck = -.02 # Reduce tick length
+      tck = -0.02 # Reduce tick length
     )
     plot(
       cumsum(df[df$seen == 1, "relevant"]),
@@ -231,7 +231,7 @@ retrospective_h0 <- function(
       type = 'b',
       ylab = 'p H0',
       xlab = 'Documents seen',
-      xlim = c(0, nrow(df)),
+      xlim = c(0, nrow(df))
     )
     mtext('Documents screened', side = 1, outer = TRUE, line = 2)
   }
