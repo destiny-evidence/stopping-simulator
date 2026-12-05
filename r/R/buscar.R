@@ -8,8 +8,8 @@
 #' @param r_seen The total number of relevant documents seen.
 #' @param recall_target The recall target.
 #' @return k The smallest integer compatible with our null hypothesis
-k_h0 <- function(r_al, r_seen, recall_target){
-  return(floor(r_seen/recall_target-r_al+1))
+k_h0 <- function(r_al, r_seen, recall_target) {
+  return(floor(r_seen / recall_target - r_al + 1))
 }
 
 #' Calculate h0
@@ -54,8 +54,11 @@ k_h0 <- function(r_al, r_seen, recall_target){
 #' df$seen[1:1000] <- 1
 #' calculate_h0(df)
 calculate_h0 <- function(
-    df, recall_target=0.95, bias=1, seen_docs=NULL
-    ) {
+  df,
+  recall_target = 0.95,
+  bias = 1,
+  seen_docs = NULL
+) {
   # Check dataframe in structured properly
   if (!"relevant" %in% colnames(df)) {
     stop("Dataframe must contain a column named 'relevant'")
@@ -66,17 +69,17 @@ calculate_h0 <- function(
 
   N <- nrow(df)
   if (is.null(seen_docs)) {
-    docs <- df[df$seen==1,"relevant"]
+    docs <- df[df$seen == 1, "relevant"]
   } else {
     docs <- df$relevant[1:seen_docs]
   }
 
-  if (length(docs)==0) {
+  if (length(docs) == 0) {
     stop("Dataframe must contain more than zero screened documents")
   }
 
   for (val in unique(docs)) {
-    if (!val %in% c(1,0)) {
+    if (!val %in% c(1, 0)) {
       stop(paste0("screened docs can only contain values 1 and 0, found ", val))
     }
   }
@@ -85,17 +88,29 @@ calculate_h0 <- function(
   n_vec <- seq(1:length(docs))
   k_vec <- cumsum(rev(docs))
   r_al_vec <- r_seen - k_vec
-  k_hat_vec <- vapply(r_al_vec, k_h0, numeric(1),
-                      recall_target=recall_target, r_seen=r_seen)
-  red_ball_vec <- N-(length(docs)-n_vec)-k_hat_vec
+  k_hat_vec <- vapply(
+    r_al_vec,
+    k_h0,
+    numeric(1),
+    recall_target = recall_target,
+    r_seen = r_seen
+  )
+  red_ball_vec <- N - (length(docs) - n_vec) - k_hat_vec
   if (any(red_ball_vec < 0)) {
     return(0)
   }
-  if (bias==1) {
+  if (bias == 1) {
     p_vec <- phyper(k_vec, k_hat_vec, red_ball_vec, n_vec)
   } else {
-    odds <- rep(bias,length(docs))
-    p_vec <- mapply(BiasedUrn::pWNCHypergeo, k_vec, k_hat_vec, red_ball_vec, n_vec, odds)
+    odds <- rep(bias, length(docs))
+    p_vec <- mapply(
+      BiasedUrn::pWNCHypergeo,
+      k_vec,
+      k_hat_vec,
+      red_ball_vec,
+      n_vec,
+      odds
+    )
   }
   n <- which.min(p_vec)
   return(p_vec[n])
@@ -127,20 +142,20 @@ calculate_h0 <- function(
 #' df$seen <- 0
 #' df$seen[1:20000] <- 1
 #' recall_df <- recall_frontier(df)
-recall_frontier <- function(df, bias=1, plot=TRUE) {
-  recall_targets <- seq(0.01,0.99,0.005)
-  p <- sapply(recall_targets, calculate_h0, df=df, bias=bias)
-  recall_df <- data.frame(target=recall_targets, p=p)
+recall_frontier <- function(df, bias = 1, plot = TRUE) {
+  recall_targets <- seq(0.01, 0.99, 0.005)
+  p <- sapply(recall_targets, calculate_h0, df = df, bias = bias)
+  recall_df <- data.frame(target = recall_targets, p = p)
   if (plot) {
-    plot_recall_df <- recall_df[recall_df$p>0.001,]
+    plot_recall_df <- recall_df[recall_df$p > 0.001, ]
     plot(
       plot_recall_df$target,
       plot_recall_df$p,
-      type='b',
-      main='p score for H0 across recall targets',
-      xlab='Recall target',
-      ylab='p score',
-      pch=21
+      type = 'b',
+      main = 'p score for H0 across recall targets',
+      xlab = 'Recall target',
+      ylab = 'p score',
+      pch = 21
     )
   }
   return(recall_df)
@@ -177,18 +192,24 @@ recall_frontier <- function(df, bias=1, plot=TRUE) {
 #' df$seen <- 0
 #' df$seen[1:30000] <- 1
 #' h0_df <- retrospective_h0(df)
-retrospective_h0 <- function(df, recall_target=0.95, bias=1, batch_size=1000, plot=TRUE) {
-  n_seen <- nrow(df[df$seen==1,])
+retrospective_h0 <- function(
+  df,
+  recall_target = 0.95,
+  bias = 1,
+  batch_size = 1000,
+  plot = TRUE
+) {
+  n_seen <- nrow(df[df$seen == 1, ])
   batches <- seq(batch_size, n_seen, batch_size)
   p <- sapply(
     batches,
     calculate_h0,
-    df=df,
-    recall_target=recall_target,
-    bias=bias
+    df = df,
+    recall_target = recall_target,
+    bias = bias
   )
-  h0_df <- data.frame(seen=batches, p=p)
-  if (plot==TRUE) {
+  h0_df <- data.frame(seen = batches, p = p)
+  if (plot == TRUE) {
     par(mfrow = c(2, 1))
     par(oma = c(4, 0, 0, 0))
     par(mar = c(2, 2, 1, 1))
@@ -196,21 +217,21 @@ retrospective_h0 <- function(df, recall_target=0.95, bias=1, batch_size=1000, pl
       tck = -.02 # Reduce tick length
     )
     plot(
-      cumsum(df[df$seen==1,"relevant"]),
-      type='l',
-      main="Relevant documents identified",
-      xlab="",
-      ylab="Relevant  documents seen",
-      xlim=c(0,nrow(df))
+      cumsum(df[df$seen == 1, "relevant"]),
+      type = 'l',
+      main = "Relevant documents identified",
+      xlab = "",
+      ylab = "Relevant  documents seen",
+      xlim = c(0, nrow(df))
     )
     plot(
       h0_df$seen,
       h0_df$p,
-      main='p score for H0',
-      type='b',
-      ylab='p H0',
-      xlab='Documents seen',
-      xlim=c(0,nrow(df)),
+      main = 'p score for H0',
+      type = 'b',
+      ylab = 'p H0',
+      xlab = 'Documents seen',
+      xlim = c(0, nrow(df)),
     )
     mtext('Documents screened', side = 1, outer = TRUE, line = 2)
   }
