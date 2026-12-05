@@ -8,8 +8,8 @@
 #' @param r_seen The total number of relevant documents seen.
 #' @param recall_target The recall target.
 #' @return k The smallest integer compatible with our null hypothesis
-k_h0 <- function(r_al, r_seen, recall_target){
-  return(floor(r_seen/recall_target-r_al+1))
+k_h0 <- function(r_al, r_seen, recall_target) {
+  return(floor(r_seen / recall_target - r_al + 1))
 }
 
 #' Calculate h0
@@ -18,6 +18,7 @@ k_h0 <- function(r_al, r_seen, recall_target){
 #' missed our recall target `recall_target`.
 #'
 #' @export
+#' @importFrom stats phyper
 #' @param df A data.frame that contains the columns `relevant` and `seen`
 #' The dataframe should have as many rows as there are documents, and be
 #' ordered in the order dictated by the ML prioritisation algorithm.
@@ -33,6 +34,8 @@ k_h0 <- function(r_al, r_seen, recall_target){
 #' how many of the first documents have been screened
 #' @return p, a p-score for our null hypothesis. We can reject the null
 #' hypothesis (and stop screening) if p is below 1 - our confidence level.
+#' p is 0 when too few documents remain unscreened to hold the relevant
+#' documents the null hypothesis says were missed.
 #' @examples
 #' N <- 60000 # number of documents
 #' prevalence <- 0.01 # prevalence of relevant documents
@@ -44,15 +47,18 @@ k_h0 <- function(r_al, r_seen, recall_target){
 #' weights[1:r] <- bias
 #' set.seed(2023)
 #' docs <- sample(
-#'   docs, prob=weights, replace=F
+#'   docs, prob=weights, replace=FALSE
 #' )
 #' df <- data.frame(relevant=docs)
 #' df$seen <- 0
 #' df$seen[1:1000] <- 1
 #' calculate_h0(df)
 calculate_h0 <- function(
-    df, recall_target=0.95, bias=1, seen_docs=NULL
-    ) {
+  df,
+  recall_target = 0.95,
+  bias = 1,
+  seen_docs = NULL
+) {
   # Check dataframe in structured properly
   if (!"relevant" %in% colnames(df)) {
     stop("Dataframe must contain a column named 'relevant'")
@@ -63,37 +69,48 @@ calculate_h0 <- function(
 
   N <- nrow(df)
   if (is.null(seen_docs)) {
-    docs <- df[df$seen==1,"relevant"]
+    docs <- df[df$seen == 1, "relevant"]
   } else {
     docs <- df$relevant[1:seen_docs]
   }
 
-  if (length(docs)==N) {
-    print(length(docs))
-    print(N)
-    stop("Dataframe must contain more than zero unseen documents")
-  } else if (length(docs)==0) {
+  if (length(docs) == 0) {
     stop("Dataframe must contain more than zero screened documents")
   }
 
   for (val in unique(docs)) {
-    if (!val %in% c(1,0)) {
+    if (!val %in% c(1, 0)) {
       stop(paste0("screened docs can only contain values 1 and 0, found ", val))
     }
   }
 
   r_seen <- sum(docs)
-  n_vec <- seq(1:length(docs))
+  n_vec <- seq_along(docs)
   k_vec <- cumsum(rev(docs))
   r_al_vec <- r_seen - k_vec
-  k_hat_vec <- vapply(r_al_vec, k_h0, numeric(1),
-                      recall_target=recall_target, r_seen=r_seen)
-  red_ball_vec <- N-(length(docs)-n_vec)-k_hat_vec
-  if (bias==1) {
+  k_hat_vec <- vapply(
+    r_al_vec,
+    k_h0,
+    numeric(1),
+    recall_target = recall_target,
+    r_seen = r_seen
+  )
+  red_ball_vec <- N - (length(docs) - n_vec) - k_hat_vec
+  if (any(red_ball_vec < 0)) {
+    return(0)
+  }
+  if (bias == 1) {
     p_vec <- phyper(k_vec, k_hat_vec, red_ball_vec, n_vec)
   } else {
-    odds <- rep(bias,length(docs))
-    p_vec <- mapply(BiasedUrn::pWNCHypergeo, k_vec, k_hat_vec, red_ball_vec, n_vec, odds)
+    odds <- rep(bias, length(docs))
+    p_vec <- mapply(
+      BiasedUrn::pWNCHypergeo,
+      k_vec,
+      k_hat_vec,
+      red_ball_vec,
+      n_vec,
+      odds
+    )
   }
   n <- which.min(p_vec)
   return(p_vec[n])
@@ -104,7 +121,8 @@ calculate_h0 <- function(
 #' Calculates p scores across different recall targets
 #' @export
 #' @inheritParams calculate_h0
-#' @param plot Boolean describing whether to plot a graph (default=True).
+#' @importFrom graphics plot
+#' @param plot Boolean describing whether to plot a graph (default=TRUE).
 #' @returns A dataframe with a column `p` showing the p score for h0 calculated
 #' given each recall target `target`
 #' @examples
@@ -118,26 +136,28 @@ calculate_h0 <- function(
 #' weights[1:r] <- bias
 #' set.seed(2023)
 #' docs <- sample(
-#'   docs, prob=weights, replace=F
+#'   docs, prob=weights, replace=FALSE
 #' )
 #' df <- data.frame(relevant=docs)
 #' df$seen <- 0
 #' df$seen[1:20000] <- 1
 #' recall_df <- recall_frontier(df)
-recall_frontier <- function(df, bias=1) {
-  recall_targets <- seq(0.01,0.99,0.005)
-  p <- sapply(recall_targets, calculate_h0, df=df)
-  recall_df <- data.frame(target=recall_targets, p=p)
-  plot_recall_df <- recall_df[recall_df$p>0.001,]
-  plot(
-    plot_recall_df$target,
-    plot_recall_df$p,
-    type='b',
-    main='p score for H0 across recall targets',
-    xlab='Recall target',
-    ylab='p score',
-    pch=21
-  )
+recall_frontier <- function(df, bias = 1, plot = TRUE) {
+  recall_targets <- seq(0.01, 0.99, 0.005)
+  p <- sapply(recall_targets, calculate_h0, df = df, bias = bias)
+  recall_df <- data.frame(target = recall_targets, p = p)
+  if (plot) {
+    plot_recall_df <- recall_df[recall_df$p > 0.001, ]
+    plot(
+      plot_recall_df$target,
+      plot_recall_df$p,
+      type = 'b',
+      main = 'p score for H0 across recall targets',
+      xlab = 'Recall target',
+      ylab = 'p score',
+      pch = 21
+    )
+  }
   return(recall_df)
 }
 
@@ -151,7 +171,8 @@ recall_frontier <- function(df, bias=1) {
 #' @param batch_size The p score will calculated every `batch_size` documents.
 #' Smaller batches will result in greater granularity but larger computation
 #' time (default=1000).
-#' @param plot Boolean describing whether to plot a graph (default=True).
+#' @importFrom graphics mtext par plot
+#' @param plot Boolean describing whether to plot a graph (default=TRUE).
 #' @returns A dataframe with a column `p` showing the p score for h0 calculated
 #' at number of screened documents in column `seen`
 #' @examples
@@ -165,46 +186,52 @@ recall_frontier <- function(df, bias=1) {
 #' weights[1:r] <- bias
 #' set.seed(2023)
 #' docs <- sample(
-#'   docs, prob=weights, replace=F
+#'   docs, prob=weights, replace=FALSE
 #' )
 #' df <- data.frame(relevant=docs)
 #' df$seen <- 0
 #' df$seen[1:30000] <- 1
 #' h0_df <- retrospective_h0(df)
-retrospective_h0 <- function(df, recall_target=0.95, bias=1, batch_size=1000, plot=TRUE) {
-  n_seen <- nrow(df[df$seen==1,])
+retrospective_h0 <- function(
+  df,
+  recall_target = 0.95,
+  bias = 1,
+  batch_size = 1000,
+  plot = TRUE
+) {
+  n_seen <- nrow(df[df$seen == 1, ])
   batches <- seq(batch_size, n_seen, batch_size)
   p <- sapply(
     batches,
     calculate_h0,
-    df=df,
-    recall_target=recall_target,
-    bias=bias
+    df = df,
+    recall_target = recall_target,
+    bias = bias
   )
-  h0_df <- data.frame(seen=batches, p=p)
-  if (plot==TRUE) {
+  h0_df <- data.frame(seen = batches, p = p)
+  if (plot) {
     par(mfrow = c(2, 1))
     par(oma = c(4, 0, 0, 0))
     par(mar = c(2, 2, 1, 1))
     par(
-      tck = -.02 # Reduce tick length
+      tck = -0.02 # Reduce tick length
     )
     plot(
-      cumsum(df[df$seen==1,"relevant"]),
-      type='l',
-      main="Relevant documents identified",
-      xlab="",
-      ylab="Relevant  documents seen",
-      xlim=c(0,nrow(df))
+      cumsum(df[df$seen == 1, "relevant"]),
+      type = 'l',
+      main = "Relevant documents identified",
+      xlab = "",
+      ylab = "Relevant  documents seen",
+      xlim = c(0, nrow(df))
     )
     plot(
       h0_df$seen,
       h0_df$p,
-      main='p score for H0',
-      type='b',
-      ylab='p H0',
-      xlab='Documents seen',
-      xlim=c(0,nrow(df)),
+      main = 'p score for H0',
+      type = 'b',
+      ylab = 'p H0',
+      xlab = 'Documents seen',
+      xlim = c(0, nrow(df))
     )
     mtext('Documents screened', side = 1, outer = TRUE, line = 2)
   }

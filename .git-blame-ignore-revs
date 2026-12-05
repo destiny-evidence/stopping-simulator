@@ -1,0 +1,4 @@
+# Formatting-only commits, which git blame --ignore-revs-file and GitHub skip
+
+# Format buscarR with Air
+f6b1d624ab145e9d632ddbd5d6b8333971b276d4

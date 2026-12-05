@@ -31,7 +31,7 @@ document. The higher this is, the better we think the machine learning went.}
 Smaller batches will result in greater granularity but larger computation
 time (default=1000).}
 
-\item{plot}{Boolean describing whether to plot a graph (default=True).}
+\item{plot}{Boolean describing whether to plot a graph (default=TRUE).}
 }
 \value{
 A dataframe with a column `p` showing the p score for h0 calculated
@@ -53,7 +53,7 @@ weights = rep(1,N)
 weights[1:r] <- bias
 set.seed(2023)
 docs <- sample(
-  docs, prob=weights, replace=F
+  docs, prob=weights, replace=FALSE
 )
 df <- data.frame(relevant=docs)
 df$seen <- 0

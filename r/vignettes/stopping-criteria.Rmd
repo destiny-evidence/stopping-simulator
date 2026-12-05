@@ -56,7 +56,7 @@ weights = rep(1,N)
 weights[1:r] <- bias
 set.seed(2023)
 docs <- sample(
-  docs, prob=weights, replace=F
+  docs, prob=weights, replace=FALSE
 )
 
 df <- data.frame(relevant=docs)

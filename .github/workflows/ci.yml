@@ -20,6 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       py: ${{ steps.paths.outputs.py }}
+      r: ${{ steps.paths.outputs.r }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,6 +34,7 @@ jobs:
           # Every check runs for a manual run, or when the base commit is unknown
           if [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "py=true" >> "$GITHUB_OUTPUT"
+            echo "r=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed=$(git diff --name-only "$BASE" HEAD)
@@ -41,6 +43,11 @@ jobs:
             echo "py=true" >> "$GITHUB_OUTPUT"
           else
             echo "py=false" >> "$GITHUB_OUTPUT"
+          fi
+          if grep -qE '^(r/|spec/|\.github/workflows/(ci|buscarR-check)\.yml$)' <<< "$changed"; then
+            echo "r=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "r=false" >> "$GITHUB_OUTPUT"
           fi
 
   test:
@@ -65,11 +72,16 @@ jobs:
     if: needs.changes.outputs.py == 'true'
     uses: ./.github/workflows/buscarpy-check.yml
 
+  buscarR:
+    needs: changes
+    if: needs.changes.outputs.r == 'true'
+    uses: ./.github/workflows/buscarR-check.yml
+
   # The one check for rulesets to require, since the others are skipped when
   # their files are unchanged
   gate:
     if: always()
-    needs: [changes, test, buscarpy]
+    needs: [changes, test, buscarpy, buscarR]
     runs-on: ubuntu-24.04
     steps:
       - name: Fail unless every job that ran passed

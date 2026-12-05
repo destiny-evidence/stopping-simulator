@@ -5,3 +5,6 @@
 ^pkgdown$
 ^\.readthedocs\.yaml$
 ^readthedocs$
+^LICENSE\.md$
+^README\.Rmd$
+^\.pre-commit-config\.yaml$

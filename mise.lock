@@ -96,6 +96,98 @@ url = "https://github.com/biomejs/biome/releases/download/%40biomejs/biome%402.6
 url_api = "https://api.github.com/repos/biomejs/biome/releases/assets/787684776"
 provenance = "github-attestations"
 
+[[tools."github:etiennebacher/jarl"]]
+version = "0.7.1"
+backend = "github:etiennebacher/jarl"
+specifiers = ["0.7.1"]
+
+[tools."github:etiennebacher/jarl"."platforms.linux-arm64"]
+checksum = "sha256:f961bd8f42d3eaf2857f233f2198af1aed51325791ef99527830ead9ffa0838d"
+checksum_source = "mise-versions"
+url = "https://github.com/etiennebacher/jarl/releases/download/0.7.1/jarl-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/etiennebacher/jarl/releases/assets/660719858"
+
+[tools."github:etiennebacher/jarl"."platforms.linux-arm64-musl"]
+checksum = "sha256:097a71c9a9182836747ee6be6b4376d4ca8efad77e65b471bc0bd668415a65ce"
+checksum_source = "mise-versions"
+url = "https://github.com/etiennebacher/jarl/releases/download/0.7.1/jarl-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/etiennebacher/jarl/releases/assets/660719866"
+
+[tools."github:etiennebacher/jarl"."platforms.linux-x64"]
+checksum = "sha256:5aba4e47baec90cecb4aa4fc11ab71ca3d177d0265b3d7b6fe8cc54b7965b6a9"
+url = "https://github.com/etiennebacher/jarl/releases/download/0.7.1/jarl-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/etiennebacher/jarl/releases/assets/660719916"
+
+[tools."github:etiennebacher/jarl"."platforms.linux-x64-musl"]
+checksum = "sha256:5e8795f497a3653e166ea92846f5575bd1e91748252b0546a1e8e35365071194"
+checksum_source = "mise-versions"
+url = "https://github.com/etiennebacher/jarl/releases/download/0.7.1/jarl-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/etiennebacher/jarl/releases/assets/660719942"
+
+[tools."github:etiennebacher/jarl"."platforms.macos-arm64"]
+checksum = "sha256:7012ed5fabe118769a43b93e9a197a44cb7d21756f7e80beb9235efa1bc3b834"
+checksum_source = "mise-versions"
+url = "https://github.com/etiennebacher/jarl/releases/download/0.7.1/jarl-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/etiennebacher/jarl/releases/assets/660719853"
+
+[tools."github:etiennebacher/jarl"."platforms.macos-x64"]
+checksum = "sha256:32b79a5466b0477a28b9fdaf150fe5371478b710eaa9b14df0e5716fedb7e0fd"
+checksum_source = "mise-versions"
+url = "https://github.com/etiennebacher/jarl/releases/download/0.7.1/jarl-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/etiennebacher/jarl/releases/assets/660719884"
+
+[tools."github:etiennebacher/jarl"."platforms.windows-x64"]
+checksum = "sha256:062a5358d2e3d2d7c21ba36ebc86fe52c71e38bdf509a484040db69c97a222ec"
+checksum_source = "mise-versions"
+url = "https://github.com/etiennebacher/jarl/releases/download/0.7.1/jarl-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/etiennebacher/jarl/releases/assets/660719908"
+
+[[tools."github:posit-dev/air"]]
+version = "0.13.0"
+backend = "github:posit-dev/air"
+specifiers = ["0.13.0"]
+
+[tools."github:posit-dev/air"."platforms.linux-arm64"]
+checksum = "sha256:73edf12b8c21f4499257ca8008e6ebbb039d7709891ecd01305d5c42d37c2654"
+checksum_source = "mise-versions"
+url = "https://github.com/posit-dev/air/releases/download/0.13.0/air-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/posit-dev/air/releases/assets/702325243"
+
+[tools."github:posit-dev/air"."platforms.linux-arm64-musl"]
+checksum = "sha256:73edf12b8c21f4499257ca8008e6ebbb039d7709891ecd01305d5c42d37c2654"
+checksum_source = "mise-versions"
+url = "https://github.com/posit-dev/air/releases/download/0.13.0/air-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/posit-dev/air/releases/assets/702325243"
+
+[tools."github:posit-dev/air"."platforms.linux-x64"]
+checksum = "sha256:3909b12870df0b6a44e3f40376cd59aca373791c0abedd02dcbda7b136e4573c"
+url = "https://github.com/posit-dev/air/releases/download/0.13.0/air-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/posit-dev/air/releases/assets/702325364"
+
+[tools."github:posit-dev/air"."platforms.linux-x64-musl"]
+checksum = "sha256:3909b12870df0b6a44e3f40376cd59aca373791c0abedd02dcbda7b136e4573c"
+checksum_source = "mise-versions"
+url = "https://github.com/posit-dev/air/releases/download/0.13.0/air-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/posit-dev/air/releases/assets/702325364"
+
+[tools."github:posit-dev/air"."platforms.macos-arm64"]
+checksum = "sha256:43a063302643c49c2e0eb98162a4a3e9388be1113252ff647e817378c251354f"
+checksum_source = "mise-versions"
+url = "https://github.com/posit-dev/air/releases/download/0.13.0/air-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/posit-dev/air/releases/assets/702325244"
+
+[tools."github:posit-dev/air"."platforms.macos-x64"]
+checksum = "sha256:f49a1659147224000da9d87b9a13dafc49170b7f40c5b6a90d4d874827c4329f"
+checksum_source = "mise-versions"
+url = "https://github.com/posit-dev/air/releases/download/0.13.0/air-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/posit-dev/air/releases/assets/702325320"
+
+[tools."github:posit-dev/air"."platforms.windows-x64"]
+checksum = "sha256:5a72240c5899440bc57fde421f0444840365ebad9f55e4f971fc73ee2281f828"
+checksum_source = "mise-versions"
+url = "https://github.com/posit-dev/air/releases/download/0.13.0/air-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/posit-dev/air/releases/assets/702325352"
+
 [[tools.node]]
 version = "22.23.5"
 backend = "core:node"

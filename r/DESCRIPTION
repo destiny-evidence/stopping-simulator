@@ -1,9 +1,9 @@
 Package: buscarR
 Type: Package
 Title: Calculate reliable stopping criteria for users of machine-learning prioritised screening in systematic reviews
-Version: 0.1.0
+Version: 0.1.1
 Author: Max Callaghan
-Maintainer: Max Callaghan <callaghan@mcc-berlin.net>
+Maintainer: Max Callaghan <max.callaghan@pik-potsdam.de>
 Description: When we do machine learning-prioritised screening in a systematic review, we 
   can only save work if we have a method for deciding when to stop. 
   buscarR offers an implementation of the stopping criteria we suggested in 
@@ -15,11 +15,16 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
 Imports:
-    BiasedUrn
+    BiasedUrn,
+    graphics,
+    stats
 Suggests: 
     knitr,
-    rmarkdown
+    rmarkdown,
+    testthat (>= 3.0.0),
+    jsonlite
 VignetteBuilder: knitr
-RoxygenNote: 7.2.2
 URL: https://buscarr.readthedocs.io/en/latest/, https://github.com/pik-ecs/buscar
 BugReports: https://github.com/pik-ecs/buscar/issues
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2
