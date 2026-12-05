@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hypothesis test for stopping prioritised screening · buscar</title>
 <link rel="stylesheet" href="../site.css">
+<script type="module">import { showVersions } from "../versions.mjs"; showVersions();</script>
 <style>
   .verdict.keep .icon { color: var(--stop); }
   .verdict .icon svg { display: inline-block; vertical-align: -2px; }
@@ -213,7 +214,8 @@
 <script type="module">
 import { addSteppers } from "../fields.mjs";
 import { linear, niceStep, onWidthChange, textWidth, ticks, track, widthOf } from "../chart.mjs";
-import { chosenTest, clearHash, copyButton, linkPages, readHash, watchTest, writeHash } from "../state.mjs";
+import { chosenTest, clearHash, copyButton, formHash, linkPages, readHash, watchTest, writeHash } from "../state.mjs";
+import { copyInfo } from "../versions.mjs";
 import {
   CITATION,
   FIELDS,
@@ -241,6 +243,16 @@ document.getElementById("citation").textContent = CITATION;
 function read() {
   return parse(Object.fromEntries(new FormData(form)));
 }
+
+// The calculator's version and the address of this page with the inputs, for the methods
+// sentence, once version.json has been read; without one, the sentence names neither.
+let version = null;
+copyInfo().then((info) => {
+  version = info?.version ?? null;
+  if (version !== null) update();
+});
+const source = () =>
+  version === null ? null : { version, url: `${location.origin}${location.pathname}${formHash(form)}` };
 
 // Each input's note shows its error while the input is invalid.
 function showErrors(errors) {
@@ -308,7 +320,7 @@ function render(v) {
   }
   setVerdict(stop ? "ok" : "keep", stop ? "tick" : "arrow", verdictSentence(v, test));
   text("urn", exact ? `${urnSentence(v)} ${adjustmentSentence(v)}` : urnSentence(v));
-  text("methods-text", methodsSentence(v, test));
+  text("methods-text", methodsSentence(v, test, source()));
   drawn = v;
   drawCurve();
 }

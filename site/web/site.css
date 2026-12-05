@@ -22,6 +22,10 @@ a { color: var(--accent); }
 .site-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
 .site-nav a.wordmark { color: var(--accent); font-weight: 700; font-size: 1.15rem; letter-spacing: 0.01em; margin-right: auto; border: 0; }
 .site-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.site-nav select.version { font: inherit; font-size: 0.85rem; color: var(--muted); background: var(--bg); border: 1px solid var(--field); border-radius: 6px; padding: 0.1rem 0.3rem; cursor: pointer; }
+.site-nav select.version:hover { color: var(--ink); border-color: var(--field-hover); }
+.site-nav select.version:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.version-notice { background: var(--stop-tint); box-shadow: inset 4px 0 var(--stop); border-radius: 8px; padding: 0.5rem 1rem; margin: 0 0 1.4rem; font-size: 0.9rem; }
 @media (max-width: 480px) {
   .site-nav .wordmark { flex-basis: 100%; }
 }

@@ -43,16 +43,24 @@ export function watchTest(onChange = () => {}) {
 }
 
 /**
- * Writes the non-empty inputs of a form and the picker's choice to the URL hash.
+ * The non-empty inputs of a form and the picker's choice, as a URL hash.
  * @param {HTMLFormElement} form
  */
-export function writeHash(form) {
+export function formHash(form) {
   const params = new URLSearchParams();
   for (const [name, value] of new FormData(form)) {
     if (typeof value === "string" && value !== "") params.set(name, value);
   }
   if (testRadios().length) params.set("test", chosenTest());
-  history.replaceState(null, "", `#${params}`);
+  return `#${params}`;
+}
+
+/**
+ * Writes the non-empty inputs of a form and the picker's choice to the URL hash.
+ * @param {HTMLFormElement} form
+ */
+export function writeHash(form) {
+  history.replaceState(null, "", formHash(form));
 }
 
 /**

@@ -178,6 +178,16 @@ test("the exact sentences name the adjusted p", () => {
   assert.match(methodsSentence(old, "exact"), /for the 6 relevant records missed/);
   assert.match(methodsSentence(old, "exact"), /With adjusted p = /);
   assert.doesNotMatch(methodsSentence(old), /exact|adjusted/);
+  assert.doesNotMatch(methodsSentence(old), /calculator/);
+  const source = { version: "0.1.0", url: "https://example.org/buscar/0.1.0/check/#N=2000" };
+  assert.match(
+    methodsSentence(old, "original", source),
+    /95%\. We computed p with version 0\.1\.0 of the buscar calculator \(https:\/\/example\.org\/buscar\/0\.1\.0\/check\/#N=2000\)\.$/,
+  );
+  assert.match(
+    methodsSentence(old, "exact", source),
+    /We computed adjusted p with version 0\.1\.0/,
+  );
   assert.match(adjustmentSentence(old), /p \/ \(1 − p\^\(1\/6\)\)/);
   assert.match(adjustmentSentence(old), /turns p = 0\.564 into adjusted p = /);
 });

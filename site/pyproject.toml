@@ -15,6 +15,7 @@ dependencies = [
   "buscarpy>=0.0.2",
   "matplotlib>=3.11.2",
   "numpy>=2.5.5",
+  "packaging>=26.3",
   "scipy>=1.18.1",
 ]
 
@@ -37,6 +38,8 @@ build.targets.wheel.packages = [ "src/stopping_sim" ]
 required-version = ">=0.13.6"
 sources.buscarpy = { path = "../py", editable = true }
 exclude-newer = "P5D"
+# Rebuild the package, and with it the version from hatch-vcs, when the commit or the tags change
+cache-keys = [ { file = "pyproject.toml" }, { git = { commit = true, tags = true } } ]
 
 [tool.ruff]
 force-exclude = true
