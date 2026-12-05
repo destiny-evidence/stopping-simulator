@@ -108,6 +108,10 @@ so the unversioned addresses show it,
 and `dev/` is copied there while there is no such release.
 Each copy holds a `version.json` with its version, its directory and the path from the copy up to the site root,
 where `versions.json` lists the newest release, the version of `dev/` and every release.
+Every page loads `web/versions.mjs`, which reads these files to add a version picker to the end of the nav bar.
+The picker opens the same page with the same inputs in the chosen version, or that version's landing page if it lacks the page.
+On `dev/`, on pre-releases and on earlier releases, a banner below the nav bar links to the same page in the newest release.
+Without `version.json`, as under `mise run serve`, the pages show neither.
 The version of `dev/` is the one hatch-vcs gives the working tree, such as `0.1.1.dev3+g7d81266`.
 The build reads `web/` from every tag, so the directory stays in place once tagged.
 
