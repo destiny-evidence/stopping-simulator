@@ -96,7 +96,7 @@ It is a static version of the SvelteKit app in destiny-evidence/stopping-game,
 which needed a server and a local database of runs.
 
 The workflow in `.github/workflows/ci.yml` at the repository root runs the tests on every push and pull request,
-and publishes the versioned site to GitHub Pages from `main` when they pass.
+and publishes the versioned site to GitHub Pages when they pass on a push to `main` or of a `site-v*` tag.
 
 ## Versions
 
@@ -114,6 +114,8 @@ On `dev/`, on pre-releases and on earlier releases, a banner below the nav bar l
 Without `version.json`, as under `mise run serve`, the pages show neither.
 The version of `dev/` is the one hatch-vcs gives the working tree, such as `0.1.1.dev3+g7d81266`.
 The build reads `web/` from every tag, so the directory stays in place once tagged.
+A release is published by pushing its tag, and the deploy job checks out `main` for `dev/` on every trigger.
+The `github-pages` environment allows deploys from `main` and from `site-v*` tags.
 
 ## buscar package
 
