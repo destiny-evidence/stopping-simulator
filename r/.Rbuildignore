@@ -7,3 +7,4 @@
 ^readthedocs$
 ^LICENSE\.md$
 ^README\.Rmd$
+^\.pre-commit-config\.yaml$

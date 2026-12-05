@@ -1,0 +1,15 @@
+repos:
+  - repo: local
+    hooks:
+      - id: air
+        name: air format
+        entry: mise exec -- air format
+        language: system
+        types: [r]
+        require_serial: true
+      - id: jarl
+        name: jarl check
+        entry: mise exec -- jarl check
+        language: system
+        files: \.(R|Rmd)$
+        require_serial: true
