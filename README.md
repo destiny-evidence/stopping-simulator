@@ -35,7 +35,8 @@ installing its tools only from `mise.lock` and failing on a `uv.lock` that does 
 It runs buscarpy's check when `py/` or `spec/` changes.
 Its `gate` job passes when every job that ran passed,
 so a ruleset can require that one check while the others are skipped.
-The workflow publishes `site/web/` to GitHub Pages from `main` when the gate passes.
+When the gate passes on `main`, the workflow publishes the versioned site to GitHub Pages,
+built by `mise run pages` from every `site-v*` tag and from `main`, as `site/README.md` describes.
 
 ## Package checks, releases and documentation
 

@@ -11,6 +11,9 @@ venv/
 # Data
 /site/data/
 
+# Versioned site, built by `mise run pages`
+/site/_site/
+
 # DVC
 .dvc/config.local
 .dvc/tmp/

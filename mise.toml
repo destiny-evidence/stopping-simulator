@@ -75,6 +75,17 @@ description = "Serve the calculator at http://localhost:8000, revalidating every
 dir = "{{config_root}}/site"
 run = "uv run python -m stopping_sim.serve web 8000"
 
+[tasks.pages]
+description = "Build the versioned site from the site-v* tags and the working tree in site/_site/"
+dir = "{{config_root}}/site"
+run = "uv run python -m stopping_sim.pages _site"
+
+[tasks."pages:serve"]
+description = "Build the versioned site and serve it at http://localhost:8000"
+depends = ["pages"]
+dir = "{{config_root}}/site"
+run = "uv run python -m stopping_sim.serve _site 8000"
+
 [tasks.lint]
 description = "Run the pre-commit hooks on all files"
 run = "uv run --project site prek run --all-files"

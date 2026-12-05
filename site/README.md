@@ -96,7 +96,20 @@ It is a static version of the SvelteKit app in destiny-evidence/stopping-game,
 which needed a server and a local database of runs.
 
 The workflow in `.github/workflows/ci.yml` at the repository root runs the tests on every push and pull request,
-and publishes `site/web/` to GitHub Pages from `main` when they pass.
+and publishes the versioned site to GitHub Pages from `main` when they pass.
+
+## Versions
+
+The site is versioned by tags `site-v<version>`, from which hatch-vcs also reads the version of this Python project.
+`mise run pages` runs `stopping_sim.pages`, which builds the published site in `_site/` from git.
+The `web/` directory of each tag is copied to `_site/<version>/` and that of the working tree to `_site/dev/`.
+The newest release that is not a pre-release is also copied to the root of `_site/`,
+so the unversioned addresses show it,
+and `dev/` is copied there while there is no such release.
+Each copy holds a `version.json` with its version, its directory and the path from the copy up to the site root,
+where `versions.json` lists the newest release, the version of `dev/` and every release.
+The version of `dev/` is the one hatch-vcs gives the working tree, such as `0.1.1.dev3+g7d81266`.
+The build reads `web/` from every tag, so the directory stays in place once tagged.
 
 ## buscar package
 
@@ -108,7 +121,7 @@ and irrelevant records since the last relevant one.
 `exactRunH0` gives the adjusted p of the exact run test,
 which keeps the chance of stopping below the target over all the runs of a screening within 1 − the confidence level.
 The calculator pages import the package through `web/buscar`, a link to `../js/src`,
-and the Pages workflow publishes the linked files.
+and the Pages build copies the linked files.
 The package is marked private, so npm refuses to publish it.
 Its README describes the functions.
 
@@ -128,6 +141,8 @@ mise run screenings   # write the screening orders for the game to calibration/s
 mise run savings      # simulate the records saved by number of records and prevalence
 mise run savings:figure  # plot the records saved to figures/
 mise run serve        # serve the calculator at http://localhost:8000, revalidating every file on each load
+mise run pages        # build the versioned site in _site/ from the site-v* tags and the working tree
+mise run pages:serve  # build the versioned site and serve it at http://localhost:8000
 mise run lint         # pre-commit hooks on all files
 ```
 
